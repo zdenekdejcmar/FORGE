@@ -18,6 +18,10 @@ export const audioProfiles = [
   { id: 'sanctuary', name: 'Mystic Sanctuary', root: 110, notes: [0, 7, 14, 17, 12, 19, 14, 7], beat: 0.94, brightness: 0.10 },
   { id: 'warrior', name: 'Warrior’s Hall', root: 98, notes: [0, 0, 7, 12, 10, 7, 5, 3], beat: 0.52, brightness: 0.30 },
   { id: 'asiru', name: 'ASIRU Soundtrack', root: 130.81, notes: [0, 3, 10, 15, 14, 7, 12, 7], beat: 0.63, brightness: 0.24 },
+  { id: 'workshop', name: 'Arcane Workshop', root: 98, notes: [0, 7, 15, 14, 3, 12, 10, 5], beat: 0.71, brightness: 0.32 },
+  { id: 'citadel', name: 'Emerald Citadel', root: 130.81, notes: [0, 4, 7, 12, 16, 14, 9, 7], beat: 0.84, brightness: 0.18 },
+  { id: 'monastery', name: 'Obsidian Monastery', root: 82.41, notes: [0, 5, 12, 14, 7, 17, 12, 7], beat: 1.03, brightness: 0.13 },
+  { id: 'hunt', name: 'Trail of Embers', root: 110, notes: [0, 7, 12, 10, 3, 7, 14, 12], beat: 0.55, brightness: 0.29 },
 ] as const;
 export type Profile = typeof audioProfiles[number];
 
@@ -55,7 +59,11 @@ export function synthesizeMusic(profile: Profile) {
     const tone = tones[beat % tones.length];
     const melody = Math.sin(tone * elapsed) + profile.brightness * Math.sin(tone * elapsed * 2);
     const bass = Math.sin(bassTones[Math.floor(beat / 8)] * bassElapsed);
-    wave.setInt16(44 + index * 2, 32767 * (0.25 * melody * envelope + 0.16 * bass * bassEnvelope), true);
+    const harmony = Math.sin(tone * .5 * elapsed) * .07 * envelope;
+    const drum = profile.brightness > .22 && beat % 2 === 0
+      ? .13 * Math.sin(2 * Math.PI * (49 * elapsed + 2.4 * (1 - Math.exp(-13 * elapsed)))) * Math.exp(-18 * elapsed) * Math.min(elapsed * 120, 1)
+      : 0;
+    wave.setInt16(44 + index * 2, 32767 * (0.25 * melody * envelope + harmony + drum + 0.16 * bass * bassEnvelope), true);
   }
   return new Blob([bytes], { type: 'audio/wav' });
 }

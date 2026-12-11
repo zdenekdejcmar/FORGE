@@ -1,14 +1,19 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { importLocalTracks, listLocalTracks, removeLocalTrack, type LocalTrack } from './library';
 import { audioProfiles, effectNotes, synthesizeMusic, type Effect } from './synthesis';
 import './audio.css';
 
-type Settings = { muted: boolean; focus: boolean; loop: boolean; music: number; effects: number; mystic: boolean; track: string };
-const defaults: Settings = { muted: true, focus: false, loop: true, music: 35, effects: 50, mystic: false, track: 'obsidian' };
+const modes = ['adaptive','fixed','off'] as const;
+const intensity = ['subtle','standard','grandiose'] as const;
+type Settings = { muted: boolean; focus: boolean; loop: boolean; shuffle: boolean; music: number; effects: number;
+  mystic: boolean; track: string; rockstarTrack: string; mode: typeof modes[number]; intensity: typeof intensity[number] };
+const defaults: Settings = { muted:true, focus:false, loop:true, shuffle:false, music:35, effects:50, mystic:false,
+  track:'obsidian', rockstarTrack:'', mode:'adaptive', intensity:'standard' };
 type Feedback = { effect: Effect; title: string; xp?: number; level?: number; extraEffect?: Effect };
-type AudioActions = { effect: (name: Effect) => void; feedback: (event: Feedback) => void };
-const AudioContextValue = createContext<AudioActions>({ effect: () => undefined, feedback: () => undefined });
+type AudioActions = { effect: (name: Effect) => void; feedback: (event: Feedback) => void; silencePrivate: () => void };
+const AudioContextValue = createContext<AudioActions>({ effect: () => undefined, feedback: () => undefined, silencePrivate: () => undefined });
 
 function readSettings(key: string) {
   try {
@@ -16,9 +21,12 @@ function readSettings(key: string) {
     const getVolume = (candidate: unknown, fallback: number) =>
       typeof candidate === 'number' && Number.isFinite(candidate) ? Math.min(100, Math.max(0, candidate)) : fallback;
     return {
-      muted: raw.muted !== false, focus: raw.focus === true, loop: raw.loop !== false,
+      muted: raw.muted !== false, focus: raw.focus === true, loop: raw.loop !== false, shuffle:raw.shuffle === true,
       music: getVolume(raw.music, defaults.music), effects: getVolume(raw.effects, defaults.effects),
       mystic: raw.mystic === true, track: typeof raw.track === 'string' ? raw.track : defaults.track,
+      rockstarTrack: typeof raw.rockstarTrack === 'string' ? raw.rockstarTrack : '',
+      mode: raw.mode && modes.includes(raw.mode) ? raw.mode : defaults.mode,
+      intensity: raw.intensity && intensity.includes(raw.intensity) ? raw.intensity : defaults.intensity,
     };
   } catch { return defaults; }
 }
@@ -34,6 +42,7 @@ export function ForgeAudio({ children }: { children: ReactNode }) {
 }
 
 function AccountAudio({ owner, children }: { owner: string; children: ReactNode }) {
+  const { pathname } = useLocation();
   const storageKey = `forge-audio:${owner}`;
   const [settings, setSettings] = useState(() => readSettings(storageKey));
   const [local, setLocal] = useState<LocalTrack[]>([]);
@@ -45,33 +54,73 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
   const source = useRef<{ id: string; url: string }>();
   const context = useRef<AudioContext>();
   const output = useRef<GainNode>();
+  const privateVoices = useRef(new Set<OscillatorNode>());
+  const resume = useRef<Promise<void>>();
   const playingUntil = useRef(0);
+  const latest = useRef(settings);
+  const musicGain = useRef(1);
+  const fade = useRef<{ outgoing: HTMLAudioElement; frame: number; timer: number; url: string; progress: number }>();
+  const duckTimer = useRef<number>();
+  const blobs = useRef(new Map<string, Blob>());
   const mounted = useRef(false);
   const playlist = [...audioProfiles, ...local];
-  const selected = playlist.find((track) => track.id === settings.track) ?? audioProfiles[1];
+  const room = pathname.split('/')[1] === 'realms' ? pathname.split('/')[2] : pathname.split('/')[1];
+  const roomTracks: Record<string,string> = {mystic:'sanctuary',warrior:'warrior',developer:'workshop',rockstar:'asiru',
+    sovereign:'citadel',discipline:'monastery',inventory:'tavern',hunt:'hunt'};
+  const adaptiveId = room === 'rockstar' && local.some(({id}) => id === settings.rockstarTrack)
+    ? settings.rockstarTrack : roomTracks[room] ?? 'obsidian';
+  const selected = playlist.find((track) => track.id === (settings.mode === 'adaptive' ? adaptiveId : settings.track)) ?? audioProfiles[1];
+  const silencePrivate = useCallback(() => {
+    for (const voice of privateVoices.current) voice.stop();
+    privateVoices.current.clear();
+  }, []);
+
+  function stopFade() {
+    if (!fade.current) return;
+    const transition = fade.current;
+    fade.current = undefined;
+    window.cancelAnimationFrame(transition.frame);
+    window.clearTimeout(transition.timer);
+    transition.outgoing.pause();
+    transition.outgoing.removeAttribute('src');
+    transition.outgoing.load();
+    URL.revokeObjectURL(transition.url);
+  }
+
+  function updateMusicVolume() {
+    const volume = latest.current.music / 100 * musicGain.current;
+    if (audio.current) audio.current.volume = volume * (fade.current?.progress ?? 1);
+    if (fade.current) fade.current.outgoing.volume = volume * (1 - fade.current.progress);
+  }
 
   useEffect(() => {
     mounted.current = true;
     void listLocalTracks(owner).then((tracks) => { if (mounted.current) setLocal(tracks); }).catch(() => undefined);
     return () => {
       mounted.current = false;
+      stopFade();
+      window.clearTimeout(duckTimer.current);
       if (source.current) URL.revokeObjectURL(source.current.url);
       source.current = undefined;
       void context.current?.close().catch(() => undefined);
       context.current = undefined;
       output.current = undefined;
       playingUntil.current = 0;
+      resume.current = undefined;
     };
   }, [owner]);
 
   useEffect(() => {
+    latest.current = settings;
     try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* In-memory settings remain active. */ }
     if (audio.current) {
       audio.current.muted = settings.muted || settings.focus;
-      audio.current.volume = settings.music / 100;
       audio.current.loop = settings.loop;
-      if (settings.focus) audio.current.pause();
+      if (settings.focus || settings.mode === 'off') audio.current.pause();
     }
+    if (fade.current) fade.current.outgoing.muted = settings.muted || settings.focus || settings.mode === 'off';
+    if (settings.focus || settings.mode === 'off') stopFade();
+    updateMusicVolume();
     if (output.current) output.current.gain.value = settings.muted || settings.focus ? 0 : settings.effects / 100;
   }, [settings, storageKey]);
 
@@ -89,31 +138,53 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
         output.current.gain.value = settings.effects / 100;
         output.current.connect(context.current.destination);
       }
-      if (context.current.state === 'suspended') void context.current.resume().catch(() => undefined);
+      if (context.current.state === 'suspended' && !resume.current) {
+        resume.current = context.current.resume().catch(() => undefined).finally(() => { resume.current = undefined; });
+      }
     } catch { /* A missing or restricted audio system does not interrupt gameplay. */ }
   }
 
-  function playEffects(names: Effect[]) {
-    if (settings.muted || settings.focus) return;
+  function playEffects(names: Effect[], priority = false) {
+    if (latest.current.muted || latest.current.focus) return;
     try {
       const engine = context.current;
       const master = output.current;
-      if (!engine || !master || engine.state !== 'running' || engine.currentTime < playingUntil.current) return;
-      const tones = names.filter((name) => name !== 'mystic' || settings.mystic).flatMap((name) => effectNotes[name]);
-      const start = engine.currentTime;
-      const duration = tones.length > 1 ? 0.15 : 0.09;
+      if (!engine || !master) return;
+      if (engine.state !== 'running') {
+        if (priority && resume.current) void resume.current.then(() => {
+          if (engine.state === 'running') playEffects(names,priority);
+        });
+        return;
+      }
+      if (!priority && engine.currentTime < playingUntil.current) return;
+      const tones = names.filter((name) => name !== 'mystic' || latest.current.mystic).flatMap((name) => effectNotes[name]);
+      if (!tones.length) return;
+      const start = priority ? Math.max(engine.currentTime,playingUntil.current) : engine.currentTime;
+      const style = latest.current.intensity;
+      const duration = priority ? style === 'grandiose' ? .19 : style === 'subtle' ? .10 : .14 : .10;
+      if (priority) {
+        musicGain.current = .42;
+        updateMusicVolume();
+        window.clearTimeout(duckTimer.current);
+        duckTimer.current = window.setTimeout(() => { musicGain.current = 1; updateMusicVolume(); },
+          (start - engine.currentTime + tones.length * duration + .12) * 1000);
+      }
       playingUntil.current = start + tones.length * duration;
       tones.forEach((frequency, index) => {
         const begins = start + index * duration;
         const oscillator = engine.createOscillator();
         const envelope = engine.createGain();
-        oscillator.type = 'sine';
+        oscillator.type = priority && style !== 'subtle' ? 'triangle' : 'sine';
         oscillator.frequency.value = frequency;
         envelope.gain.setValueAtTime(0.001, begins);
-        envelope.gain.exponentialRampToValueAtTime(0.23, begins + 0.018);
+        envelope.gain.exponentialRampToValueAtTime(priority ? .29 : .19, begins + 0.018);
         envelope.gain.exponentialRampToValueAtTime(0.001, begins + duration);
         oscillator.connect(envelope).connect(master);
-        oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect(); };
+        if (names.includes('mystic')) privateVoices.current.add(oscillator);
+        oscillator.onended = () => {
+          privateVoices.current.delete(oscillator);
+          oscillator.disconnect(); envelope.disconnect();
+        };
         oscillator.start(begins);
         oscillator.stop(begins + duration);
       });
@@ -128,25 +199,51 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
     setNotice(event);
     const sounds: Effect[] = [event.effect];
     if (event.extraEffect) sounds.push(event.extraEffect);
-    if (event.xp) sounds.push('xp');
+    if (event.xp && event.effect !== 'quest') sounds.push('xp');
     if (event.level) sounds.push('level');
-    playEffects(sounds);
+    playEffects(sounds,event.effect !== 'accepted');
   }
 
-  function select(id: string, start: boolean) {
+  function select(id: string, start: boolean, manual = true) {
     const track = playlist.find((item) => item.id === id);
     const element = audio.current;
     if (!track || !element) return;
     setError('');
-    setSettings((state) => ({ ...state, track: id }));
+    if (manual) setSettings((state) => ({ ...state, track:id, mode:'fixed' }));
     try {
       if (source.current?.id !== id) {
-        const blob = 'blob' in track ? track.blob : synthesizeMusic(track);
+        let blob = 'blob' in track ? track.blob : blobs.current.get(id);
+        if (!blob && !('blob' in track)) {
+          blob = synthesizeMusic(track);
+          blobs.current.set(id, blob);
+        }
+        if (!blob) return;
         const url = URL.createObjectURL(blob);
         const previous = source.current;
+        stopFade();
+        if (previous && start && !element.paused && !settings.muted && !settings.focus) {
+          const outgoing = new Audio(previous.url);
+          outgoing.currentTime = element.currentTime;
+          outgoing.loop = settings.loop;
+          const transition = {outgoing,frame:0,timer:0,url:previous.url,progress:0};
+          fade.current = transition;
+          void outgoing.play().catch(() => undefined);
+          const began = performance.now();
+          const tick = (now: number) => {
+            if (fade.current !== transition) return;
+            transition.progress = Math.max(0,Math.min(1,(now - began) / 850));
+            updateMusicVolume();
+            if (transition.progress >= 1) stopFade();
+            else transition.frame = window.requestAnimationFrame(tick);
+          };
+          transition.frame = window.requestAnimationFrame(tick);
+          transition.timer = window.setTimeout(() => {
+            if (fade.current === transition) { stopFade(); updateMusicVolume(); }
+          }, 950);
+        } else if (previous) URL.revokeObjectURL(previous.url);
         element.src = url;
         source.current = { id, url };
-        if (previous) URL.revokeObjectURL(previous.url);
+        updateMusicVolume();
       }
       if (start && !settings.focus) void element.play().catch((failure: unknown) => {
         if (!(failure instanceof Error && failure.name === 'AbortError')) setError('Hudbu se nepodařilo přehrát.');
@@ -156,9 +253,16 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
     }
   }
 
+  useEffect(() => {
+    if (settings.mode !== 'adaptive' || !playing || source.current?.id === selected.id) return;
+    const timer = window.setTimeout(() => select(selected.id, true, false), 180);
+    return () => window.clearTimeout(timer);
+  }, [selected.id, settings.mode, playing]);
+
   function skip(direction: number, start = playing) {
     const index = playlist.findIndex(({ id }) => id === selected.id);
-    select(playlist[(index + direction + playlist.length) % playlist.length].id, start);
+    const step = settings.shuffle && playlist.length > 1 ? 1 + Math.floor(Math.random() * (playlist.length - 1)) : direction;
+    select(playlist[(index + step + playlist.length) % playlist.length].id, start);
   }
 
   async function importFiles(files: FileList) {
@@ -187,14 +291,14 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
     finally { setLibraryBusy(false); }
   }
 
-  return <AudioContextValue.Provider value={{ effect, feedback }}>
+  return <AudioContextValue.Provider value={{ effect, feedback, silencePrivate }}>
     <div className="forge-experience" onPointerDownCapture={() => { if (!settings.muted && !settings.focus) unlock(); }}
       onKeyDownCapture={(event) => {
         if (!settings.muted && !settings.focus) unlock();
         if (event.key === 'Escape') setNotice(undefined);
       }}>
       {children}
-      {notice && <aside className={`forge-feedback${notice.level ? ' level-up' : ''}`} aria-label="Herní odměna">
+      {notice && <aside className={`forge-feedback${notice.level ? ' level-up' : ''}`} data-intensity={settings.intensity} data-effect={notice.effect} aria-label="Herní odměna">
         <div role="status"><strong>{notice.level ? `Nová úroveň ${notice.level}` : notice.title}</strong>
           {typeof notice.xp === 'number' && notice.xp > 0 && <span>+{notice.xp} XP</span>}
         </div>
@@ -202,13 +306,16 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
       </aside>}
       <footer className="forge-audio" lang="cs" aria-label="Ovládání zvuku">
         <audio ref={audio} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-          onEnded={() => { if (!settings.loop) skip(1, true); }}
+          onEnded={() => {
+            if (!settings.loop && settings.mode === 'fixed') skip(1,true);
+            else setPlaying(false);
+          }}
           onError={() => { setPlaying(false); setError('Skladbu se nepodařilo přehrát.'); }} />
         <div className="audio-transport">
           <button type="button" onClick={() => skip(-1)} aria-label="Předchozí skladba">‹</button>
-          <button type="button" disabled={settings.focus} onClick={() => {
-            if (playing) audio.current?.pause();
-            else select(selected.id, true);
+          <button type="button" disabled={settings.focus || settings.mode === 'off'} onClick={() => {
+            if (playing) { stopFade(); audio.current?.pause(); }
+            else select(selected.id, true, false);
           }}>{playing ? 'Pozastavit' : 'Přehrát'}</button>
           <button type="button" onClick={() => skip(1)} aria-label="Další skladba">›</button>
           <button type="button" aria-pressed={settings.muted} onClick={() => {
@@ -218,8 +325,18 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
           <details className="audio-settings">
             <summary>{selected.name}</summary>
             <div className="audio-options">
+              <label>Režim hudby<select value={settings.mode} onChange={(event) => {
+                const mode = event.target.value as Settings['mode'];
+                setSettings((state) => ({...state,mode,track:mode === 'fixed' ? selected.id : state.track}));
+              }}><option value="adaptive">Adaptivní podle lokace</option><option value="fixed">Uzamknout soundtrack</option><option value="off">Hudba vypnutá</option></select></label>
               <label>Playlist<select value={selected.id} onChange={(event) => select(event.target.value, playing)}>
                 {playlist.map((track) => <option key={track.id} value={track.id}>{track.name}</option>)}
+              </select></label>
+              {local.length > 0 && <label>Vlastní hudba v Rockstar<select value={settings.rockstarTrack} onChange={(event) =>
+                setSettings({...settings,rockstarTrack:event.target.value})}><option value="">Původní Rockstar motiv</option>
+                {local.map(({id,name}) => <option value={id} key={id}>{name}</option>)}</select></label>}
+              <label>Intenzita oslav<select value={settings.intensity} onChange={(event) => setSettings({...settings,intensity:event.target.value as Settings['intensity']})}>
+                <option value="subtle">Jemná</option><option value="standard">Standardní</option><option value="grandiose">Velkolepá</option>
               </select></label>
               <label>Hudba<input type="range" min="0" max="100" value={settings.music}
                 onChange={(event) => setSettings({ ...settings, music: Number(event.target.value) })} /></label>
@@ -229,6 +346,8 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
                 onChange={(event) => setSettings({ ...settings, focus: event.target.checked })} /> Režim soustředění</label>
               <label><input type="checkbox" checked={settings.loop}
                 onChange={(event) => setSettings({ ...settings, loop: event.target.checked })} /> Opakovat skladbu</label>
+              <label><input type="checkbox" checked={settings.shuffle}
+                onChange={(event) => setSettings({ ...settings, shuffle: event.target.checked })} /> Náhodné pořadí</label>
               <label><input type="checkbox" checked={settings.mystic}
                 onChange={(event) => setSettings({ ...settings, mystic: event.target.checked })} /> Zvuk soukromých milníků</label>
               <label>Importovat vlastní nebo licencované audio<input type="file" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a" multiple

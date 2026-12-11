@@ -48,5 +48,11 @@
 }
 .forge-feedback span { display: block; }
 .forge-feedback.level-up { border-width: 2px; box-shadow: 0 0 2rem #e8ba6750; font-size: 1.18rem; }
+.forge-feedback[data-effect='quest'], .forge-feedback[data-effect='opponent'], .forge-feedback.level-up {
+  background:radial-gradient(ellipse at top,#57302f,#231827 76%); border-color:#dfae70;
+}
+.forge-feedback[data-intensity='grandiose'] { border-width:2px; box-shadow:0 0 3rem #dd994a66; animation:forge-grandeur .65s ease-out; }
+.forge-feedback[data-intensity='subtle'] { animation:none; }
+@keyframes forge-grandeur { from { opacity:0; transform:translateY(12px) scale(.96); } 55% { opacity:1; transform:none; } }
 @keyframes forge-reward { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .forge-feedback { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .forge-feedback[data-intensity] { animation: none; } }

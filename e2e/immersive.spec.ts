@@ -4,6 +4,7 @@ import { qaApiUrl } from '../scripts/qa-environment';
 import { audioProfiles, synthesizeMusic } from '../apps/web/src/features/audio/synthesis';
 
 test('audio follows navigation, respects focus, and persists imported audio and preferences', async ({ page }) => {
+  page.on('pageerror',(error) => console.error('Browser error:',error.message));
   const signup = await page.request.post(`${qaApiUrl}/auth/register`, {
     data: { email: `audio-${randomUUID()}@forge.test`, password: 'TestPass123!' },
   });
@@ -20,6 +21,12 @@ test('audio follows navigation, respects focus, and persists imported audio and 
   await page.addInitScript(({ token, user }) => {
     localStorage.setItem('forge-token', token);
     localStorage.setItem('forge-user', JSON.stringify(user));
+    const instances: HTMLAudioElement[] = [];
+    Object.defineProperty(window,'outgoingAudio',{value:instances});
+    const NativeAudio = window.Audio;
+    window.Audio = class extends NativeAudio {
+      constructor(src?: string) { super(src); instances.push(this); }
+    };
   }, session);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -36,6 +43,21 @@ test('audio follows navigation, respects focus, and persists imported audio and 
   await expect(page).toHaveURL(/\/quests$/);
   await expect(audio).toHaveAttribute('src', source!);
   await expect(page.getByRole('button', { name: 'Pozastavit' })).toBeVisible();
+  await page.getByRole('navigation',{name:'Hlavní navigace'}).getByRole('link',{name:'Arény',exact:true}).click();
+  await page.getByRole('link',{name:/Mystic/}).click();
+  await expect(page.locator('.audio-settings > summary')).toHaveText('Mystic Sanctuary');
+  await expect.poll(() => audio.getAttribute('src')).not.toBe(source);
+  await expect.poll(() => page.evaluate(() => {
+    const decks = (window as unknown as {outgoingAudio:HTMLAudioElement[]}).outgoingAudio;
+    return decks.length > 0;
+  })).toBe(true);
+  await page.getByRole('navigation',{name:'Hlavní navigace'}).getByRole('link',{name:'Questy',exact:true}).click();
+  await expect(page.locator('.audio-settings > summary')).toHaveText('Obsidian Dragon');
+  await expect.poll(() => audio.evaluate((element) => element.paused)).toBe(false);
+  await expect.poll(() => page.evaluate(() => {
+    const decks = (window as unknown as {outgoingAudio:HTMLAudioElement[]}).outgoingAudio;
+    return decks.every((deck) => deck.paused);
+  })).toBe(true);
   await page.getByRole('button', { name: 'Dokončit quest', exact: true }).click();
   const reward = page.getByRole('complementary', { name: 'Herní odměna' });
   await expect(reward.getByText('Nová úroveň 2')).toBeVisible();
@@ -50,7 +72,7 @@ test('audio follows navigation, respects focus, and persists imported audio and 
   await expect(settings.getByLabel('Playlist')).toHaveValue('sanctuary');
   const wave = Buffer.from(await synthesizeMusic(audioProfiles[0]).arrayBuffer());
   await settings.getByLabel(/Importovat vlastní/).setInputFiles({ name: 'Original-QA.wav', mimeType: 'audio/wav', buffer: wave });
-  await expect(settings.getByRole('option', { name: 'Original-QA.wav' })).toHaveCount(1);
+  await expect(settings.getByLabel('Playlist').getByRole('option', { name: 'Original-QA.wav' })).toHaveCount(1);
   await settings.getByLabel('Hudba', { exact: true }).fill('24');
   await settings.getByLabel('Režim soustředění').check();
   await expect.poll(() => audio.evaluate((element) => element.paused)).toBe(true);
@@ -59,7 +81,7 @@ test('audio follows navigation, respects focus, and persists imported audio and 
   await page.locator('.audio-settings > summary').click();
   await expect(settings.getByLabel('Režim soustředění')).toBeChecked();
   await expect(settings.getByLabel('Hudba', { exact: true })).toHaveValue('24');
-  await expect(settings.getByRole('option', { name: 'Original-QA.wav' })).toHaveCount(1);
+  await expect(settings.getByLabel('Playlist').getByRole('option', { name: 'Original-QA.wav' })).toHaveCount(1);
   await settings.getByLabel('Režim soustředění').uncheck();
   await settings.getByRole('button', { name: 'Ztlumit' }).click();
   await expect.poll(() => audio.evaluate((element) => element.muted)).toBe(true);
