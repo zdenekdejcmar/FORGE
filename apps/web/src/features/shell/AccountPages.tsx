@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import CampaignSettingsForm from '../character/CampaignSettingsForm';
 import { displayDate, kilograms, WarriorSummary } from '../living/WarriorPage';
 import { useInventory } from '../living/useInventory';
+import CharacterViewer from '../living/CharacterViewer';
 import Guide from './Guide';
 import { ActionButton, ActionLink, Icon, Meter, SectionHeading } from './ui';
 import EraEditor, { useEras } from './EraEditor';
@@ -49,7 +50,7 @@ export function StatsPage() {
   const attributes = useQuery({ queryKey: ['attributes'], queryFn: () => api.getAttributes(token!), enabled: !!token });
   return <main className="page-shell obs-page">
     <header className="obs-page-title"><h1>Statistiky</h1></header>
-    <div className="obs-progress-links"><ActionLink to="/journal?kind=xp" primary>Historie XP</ActionLink><ActionLink to="/checkins">Historie check-inů</ActionLink></div>
+    <div className="obs-progress-links"><ActionLink to="/journal?kind=xp" primary>Historie XP</ActionLink><ActionLink to="/checkins">Historie check-inů</ActionLink><ActionLink to="/realms/rockstar">Sociální statistiky</ActionLink></div>
     {token && user && <WarriorSummary token={token} userId={user.id} />}
     <ArenaProgress />
     <section className="panel"><SectionHeading title="Atributy" />
@@ -98,10 +99,11 @@ export function CharacterPage() {
           {progress.data && <><div className="obs-progress-links"><ActionLink to="/stats">Úroveň {progress.data.level}</ActionLink>
             <ActionLink to="/journal?kind=xp">{progress.data.totalXp} XP</ActionLink></div>
             <Meter label="Postup k další úrovni" value={progress.data.progressPercent} /><p>{progress.data.xpRemaining} XP do další úrovně</p></>}
-          <p>{character.data.title || loadout.find((item) => item.slot === 'title')?.name}</p>
           {character.data.motto && <p>{character.data.motto}</p>}
           <div className="obs-progress-links"><ActionLink to="/inventory">Výbava</ActionLink><ActionButton onClick={() => setEditing(!editing)}>Upravit profil</ActionButton></div>
         </div>
+        <CharacterViewer name={character.data.name} title={character.data.title} era={activeEra?.name ?? campaign.data?.phase?.name}
+          level={progress.data?.level} xp={progress.data?.totalXp} inventory={inventory.data} compact/>
       </section> : <ActionLink primary to="/onboarding">Vytvořit postavu</ActionLink>}
     {editing && character.data && <form className="panel obs-page-grid" onSubmit={(event) => {
       event.preventDefault();
@@ -154,9 +156,9 @@ export function AchievementsPage() {
       {filter !== 'records' && inventory.data && <><h3>Odměny postavy</h3>
         <div className="obs-page-grid">{equipment.map((item) => {
           const earned = inventory.data.unlocked.includes(item.id);
-          return <Link key={item.id} className={`obs-trophy-card${earned ? '' : ' locked'}`} data-rarity={item.level && item.level >= 3 ? 'rare' : 'common'} to="/inventory">
-            <Icon name={item.slot === 'emblem' ? 'shield' : 'trophy'} size={32} />
-            <span className="obs-status">{item.level && item.level >= 3 ? 'Vzácná' : 'Běžná'} · {earned ? 'Odemčeno' : 'Uzamčeno'}</span>
+          return <Link key={item.id} className={`obs-trophy-card${earned ? '' : ' locked'}`} data-rarity={item.rarity} data-item={item.id} to="/inventory">
+            <div className="equipment-illustration" aria-hidden="true"><Icon name={item.slot === 'emblem' ? 'shield' : 'trophy'} size={32}/></div>
+            <span className="obs-status">{{common:'Běžná',rare:'Vzácná',epic:'Epická',legendary:'Legendární'}[item.rarity]} · {earned ? 'Odemčeno' : 'Uzamčeno'}</span>
             <strong>{item.name}</strong><small>{item.requirement}</small>
           </Link>;
         })}</div></>}

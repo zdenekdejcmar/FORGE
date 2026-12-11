@@ -84,6 +84,15 @@ async function request<T>(
   }
 }
 
+export function requestBattlenetToken(clientId: string, clientSecret: string, fetcher: typeof fetch) {
+  const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
+  return request(fetcher, 'oauth', 'https://oauth.battle.net/token', tokenSchema, {
+    method:'POST',
+    headers:{ Authorization:`Basic ${credentials}`, 'Content-Type':'application/x-www-form-urlencoded' },
+    body:'grant_type=client_credentials',
+  });
+}
+
 export function createHearthstoneAdapter(
   clientId?: string,
   clientSecret?: string,
@@ -118,15 +127,7 @@ export function createHearthstoneAdapter(
     }
 
     if (!token || token.validUntil <= Date.now()) {
-      const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
-      const result = await request(fetcher, 'oauth', 'https://oauth.battle.net/token', tokenSchema, {
-        method: 'POST',
-        headers: {
-          Authorization: `Basic ${credentials}`,
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: 'grant_type=client_credentials',
-      });
+      const result = await requestBattlenetToken(clientId, clientSecret, fetcher);
       if (!result.ok) return recordFailure(result);
       token = {
         value: result.data.access_token,

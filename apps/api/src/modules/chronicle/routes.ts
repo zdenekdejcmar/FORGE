@@ -68,7 +68,8 @@ const chronicleRoutes: FastifyPluginAsync = async (app) => {
   });
 
   app.post('/search', async (request) => {
-    const { query } = z.object({ query: z.string().trim().min(2).max(100) }).strict().parse(request.body);
+    const { query, screenShare } = z.object({ query: z.string().trim().min(2).max(100),
+      screenShare: z.boolean().default(false) }).strict().parse(request.body);
     const userId = request.user!.id;
     const results = await app.db.execute<SearchResult>(sql`
       SELECT id, kind, title, context FROM (
@@ -77,7 +78,7 @@ const chronicleRoutes: FastifyPluginAsync = async (app) => {
         SELECT id, 'arena', name, NULL FROM arenas WHERE user_id = ${userId} AND deleted_at IS NULL
         UNION ALL
         SELECT id, 'entry', title, realm FROM realm_entries
-          WHERE user_id = ${userId} AND realm IN ('developer', 'rockstar')
+          WHERE NOT ${screenShare} AND user_id = ${userId} AND realm IN ('developer', 'rockstar')
         UNION ALL
         SELECT performance_id, 'record',
           CASE lift WHEN 'bench' THEN 'Bench press' WHEN 'squat' THEN 'Squat' WHEN 'deadlift' THEN 'Deadlift' END,

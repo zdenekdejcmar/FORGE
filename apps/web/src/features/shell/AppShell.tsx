@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { realmIds, realms, type RealmId } from '@forge/domain';
 import { navigation, quickActions } from './navigation';
 import { ActionButton, Icon } from './ui';
+import RedAlert from '../hunt/RedAlert';
 import './obsidian.css';
 
 function locationGroup(path: string) {
@@ -11,10 +12,10 @@ function locationGroup(path: string) {
   return path;
 }
 
-export default function AppShell({ children, privacy, onPrivacy, onSearch }: {
-  children: ReactNode; privacy: boolean; onPrivacy: () => void; onSearch: () => void;
+export default function AppShell({ children, privacy, onPrivacy, onSearch, owner }: {
+  children: ReactNode; privacy: boolean; onPrivacy: () => void; onSearch: () => void; owner: string;
 }) {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, search, key } = useLocation();
   const group = locationGroup(pathname);
   const title = navigation.find(({ path }) => path === group)?.title ?? 'Postava';
   const deepRealm = pathname.split('/')[2] as RealmId;
@@ -26,6 +27,12 @@ export default function AppShell({ children, privacy, onPrivacy, onSearch }: {
   });
   const more = useRef<HTMLDialogElement>(null);
   const quick = useRef<HTMLDialogElement>(null);
+  const privacyHelp = useRef<HTMLDialogElement>(null);
+  const [wallpaper,setWallpaper] = useState(() => {
+    try { return localStorage.getItem('forge-wallpaper:' + owner) ?? 'normal'; } catch { return 'normal'; }
+  });
+  const scene = realmIds.includes(deepRealm) ? deepRealm : pathname.startsWith('/warrior') ? 'warrior'
+    : pathname === '/hunt' ? 'hunt' : pathname === '/inventory' ? 'inventory' : 'home';
   const appNav = navigation.map(({ path, title: label, icon }) =>
     <Link key={path} to={path} aria-current={path === group ? 'page' : undefined} title={label}
       aria-label={label} className={path === group ? 'obs-nav-link current' : 'obs-nav-link'} onClick={() => more.current?.close()}>
@@ -38,7 +45,7 @@ export default function AppShell({ children, privacy, onPrivacy, onSearch }: {
     quick.current?.close();
   }, [pathname, hash]);
 
-  return <div className={`obs-shell${collapsed ? ' obs-shell-compact' : ''}`} lang="cs">
+  return <div className={`obs-shell${collapsed ? ' obs-shell-compact' : ''}`} lang="cs" data-scene={scene} data-wallpaper={wallpaper}>
     <aside className="obs-sidebar">
       <Link to="/" className="obs-brand" aria-label="FORGE – Domů"><span className="obs-brand-mark"><Icon name="brand" size={25} /></span><strong>FORGE</strong></Link>
       <nav aria-label="Hlavní navigace">{appNav}</nav>
@@ -57,7 +64,8 @@ export default function AppShell({ children, privacy, onPrivacy, onSearch }: {
         </div>
         <div className="obs-tools">
           <ActionButton aria-haspopup="dialog" aria-label="Hledat" onClick={onSearch}><Icon name="search" /><span>Hledat</span><kbd>Ctrl K</kbd></ActionButton>
-          <ActionButton aria-label="Režim soukromí" aria-pressed={privacy} onClick={onPrivacy}><Icon name="shield" /><span>Soukromí</span></ActionButton>
+          <ActionButton aria-label="Režim soukromí" title="Skrýt soukromé panely a metriky při sdílení obrazovky" aria-pressed={privacy} onClick={onPrivacy}><Icon name="shield" /><span>Soukromí</span></ActionButton>
+          <RedAlert owner={owner} privacy={privacy} requested={new URLSearchParams(search).get('alert') === '1' ? key : undefined}/>
           <ActionButton className="obs-quick-trigger" primary aria-haspopup="dialog" aria-label="Rychlé akce" onClick={() => quick.current?.showModal()}>＋ <span>Rychlé akce</span></ActionButton>
         </div>
       </header>
@@ -79,6 +87,17 @@ export default function AppShell({ children, privacy, onPrivacy, onSearch }: {
       <nav aria-label="Rychlé akce">{quickActions.map(({path,title: label,icon}) =>
         <Link className="obs-nav-link" to={path} key={path} onClick={() => quick.current?.close()}><Icon name={icon}/>{label}</Link>,
       )}</nav>
+      <label>Pozadí lokací<select value={wallpaper} onChange={(e) => {
+        setWallpaper(e.target.value);
+        try { localStorage.setItem('forge-wallpaper:' + owner,e.target.value); } catch { /* The preference still applies in this tab. */ }
+      }}><option value="normal">Výrazné</option><option value="soft">Jemné</option><option value="off">Vypnuto</option></select></label>
+      <ActionButton onClick={() => {quick.current?.close(); privacyHelp.current?.showModal();}}>Co skrývá Soukromí</ActionButton>
+    </dialog>
+    <dialog className="obs-dialog" ref={privacyHelp} aria-labelledby="privacy-help-title">
+      <div className="obs-section-heading"><h2 id="privacy-help-title">Soukromí při sdílení</h2><ActionButton onClick={() => privacyHelp.current?.close()}>Zavřít</ActionButton></div>
+      <p>Soukromí skryje osobní deníky, finance, reflexe, Daily Hunt, sociální metriky a soukromý tracker. RED ALERT zůstane dostupný s praktickými kroky a bez osobních polí.</p>
+      <p>Po vypnutí soukromí zůstane čas závazku zakrytý, dokud znovu nestiskneš Odkrýt. Přístup k uloženým datům dál řídí tvůj účet.</p>
+      <ActionButton aria-pressed={privacy} onClick={onPrivacy}>{privacy ? 'Ukončit soukromí' : 'Připravit sdílení obrazovky'}</ActionButton>
     </dialog>
   </div>;
 }

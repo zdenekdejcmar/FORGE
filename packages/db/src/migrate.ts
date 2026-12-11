@@ -4,6 +4,7 @@ import { livingCharacterMigration } from './migrations/003-living-character.js';
 import { realmsMigration } from './migrations/004-realms.js';
 import { equipmentMigration } from './migrations/005-equipment.js';
 import { connectedRealmsMigration } from './migrations/007-connected-realms.js';
+import { livingWorldMigration } from './migrations/008-living-world.js';
 import { defaultDatabaseUrl, forgeEnvironment } from './environment.js';
 import { Client } from 'pg';
 
@@ -261,7 +262,9 @@ CREATE INDEX IF NOT EXISTS idx_xp_transactions_quest
 
 async function main() {
   await client.connect();
-  if (process.argv.includes('--connected-realms-only')) {
+  if (process.argv.includes('--living-world-only')) {
+    await client.query(livingWorldMigration);
+  } else if (process.argv.includes('--connected-realms-only')) {
     await client.query(connectedRealmsMigration);
   } else if (process.argv.includes('--ascension-identity-only')) {
     await client.query(ascensionIdentityMigration);
@@ -280,6 +283,7 @@ async function main() {
       await client.query(equipmentMigration);
       await client.query(ascensionIdentityMigration);
       await client.query(connectedRealmsMigration);
+      await client.query(livingWorldMigration);
     }
   }
   console.log('Migrations applied.');

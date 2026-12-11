@@ -25,6 +25,14 @@ export default function QuestsPage() {
   const [type, setType] = useState('MAIN');
   const [difficulty, setDifficulty] = useState('HARD');
   const [xpReward, setXpReward] = useState(50);
+  const templateTitle = params.get('title');
+  const templateArena = params.get('arena');
+  useEffect(() => {
+    if (templateTitle && showForm) {
+      setTitle(templateTitle.slice(0, 150));
+      setArenaId(templateArena ?? '');
+    }
+  }, [templateTitle, templateArena, showForm]);
 
   const arenasQuery = useQuery({ queryKey: ['arenas'], queryFn: () => api.getArenas(token!), enabled: !!token });
   const questsQuery = useQuery({ queryKey: ['quests'], queryFn: () => api.getQuests(token!), enabled: !!token });
@@ -34,7 +42,11 @@ export default function QuestsPage() {
 
   function showQuestForm(show: boolean) {
     const updated = new URLSearchParams(params);
-    if (show) updated.set('new', '1'); else updated.delete('new');
+    if (show) updated.set('new', '1'); else {
+      updated.delete('new');
+      updated.delete('title');
+      updated.delete('arena');
+    }
     setParams(updated);
   }
 
@@ -47,7 +59,7 @@ export default function QuestsPage() {
     },
   });
   const arenas = arenasQuery.data ?? [];
-  const effectiveArena = arenaId || arenas[0]?.id || '';
+  const effectiveArena = arenas.find(({id}) => id === arenaId)?.id ?? arenas[0]?.id ?? '';
   const createQuest = useMutation({
     mutationFn: () => api.createQuest(token!, { title: title.trim(), arenaId: effectiveArena, type, difficulty, xpReward, status: 'ACTIVE' }),
     onSuccess: (quest) => {

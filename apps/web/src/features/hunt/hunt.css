@@ -1,0 +1,32 @@
+.hunt-form, .hunt-history, .hunt-slot, .hunt-slot-fields { display:grid; gap:.85rem; min-width:0; }
+.hunt-form > button { justify-self:start; }
+.hunt-form label, .hunt-slot label { min-width:0; }
+.hunt-form :is(input:not([type='checkbox']),select,textarea), .hunt-slot :is(input,select,textarea) { width:100%; min-width:0; }
+.hunt-form textarea { min-height:5rem; resize:vertical; }
+.hunt-slots { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:1rem; }
+.hunt-slot { align-content:start; margin:0; padding:1rem; border:1px solid #765865; border-radius:.6rem; background:linear-gradient(120deg,#301e29,#1d1720); overflow-wrap:anywhere; }
+.hunt-slot legend { color:var(--obs-gold-light); padding:0 .45rem; font:700 1.32rem var(--obs-heading); }
+.hunt-slot h3, .hunt-slot p { margin:0; }
+.hunt-slot > button { justify-self:start; }
+.hunt-creature { display:grid; min-width:0; gap:.55rem; margin:0; }
+.hunt-creature figcaption { display:grid; gap:.1rem; color:var(--obs-muted); }
+.hunt-creature figcaption strong { color:var(--obs-gold-light); font:700 1.33rem var(--obs-heading); }
+.hunt-creature-art { display:grid; place-items:center; width:100%; aspect-ratio:1; border:1px solid #a87b6d; border-radius:.4rem; overflow:hidden; background:#241826 url('/art/living-world/creature-atlas.jpg') 0 0/300% 200% no-repeat; }
+.hunt-creature[data-creature='shadow'] .hunt-creature-art { background-position:50% 0; }
+.hunt-creature[data-creature='ooze'] .hunt-creature-art { background-position:100% 0; }
+.hunt-creature[data-creature='construct'] .hunt-creature-art { background-position:0 100%; }
+.hunt-creature[data-creature='frost'] .hunt-creature-art { background-position:50% 100%; }
+.hunt-creature[data-creature='dragon'] .hunt-creature-art { background-position:100% 100%; }
+.hunt-creature-art svg { display:none; }
+.hunt-creature-compact { grid-template-columns:4.25rem minmax(0,1fr); align-items:center; }
+.hunt-creature-compact .hunt-creature-art { aspect-ratio:1; }
+.obs-dialog.forge-alert { width:min(580px,calc(100% - 1rem)); }
+.forge-alert :is(textarea, select) { display:block; min-width:0; width:100%; }
+.forge-alert textarea { min-height:5rem; }
+.forge-alert ol { padding-left:1.3rem; }
+.forge-alert li + li { margin-top:.4rem; }
+.rockstar-trend { margin:.75rem 0; }
+.rockstar-trend figcaption { color:var(--obs-gold-light); }
+.rockstar-trend ol { padding:0; list-style:none; display:grid; gap:.3rem; }
+.rockstar-trend li { display:grid; align-items:center; grid-template-columns:auto minmax(0,1fr) auto; gap:.55rem; font-size:.8rem; }
+.rockstar-trend meter { width:100%; min-width:0; }

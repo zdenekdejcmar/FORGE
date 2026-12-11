@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import { usePrivacyMode } from '../journal/ForgeTools';
 import { connectionInfo, connectionQuery, connectionStatus } from '../living/ConnectedRealms';
 import { ActionButton, ActionLink, Icon } from './ui';
+import WowIntegration from './WowIntegration';
 
 function ProviderCard({ connection, token }: { connection: ConnectionView; token: string }) {
   const { provider, status, accountName, lastSync, snapshots } = connection;
@@ -101,6 +102,7 @@ export default function IntegrationsPage() {
       {privacy && <p role="status">Připojené účty jsou v režimu soukromí skryté.</p>}
       {!privacy && connected.isPending && <p role="status">Načítám připojení…</p>}
       {connected.isError && <p role="alert">Připojení se nepodařilo načíst. <ActionButton onClick={() => void connected.refetch()}>Načíst znovu</ActionButton></p>}
+      {token && <WowIntegration token={token} privacy={privacy}/>}
       {!privacy && token && connected.data?.map((row) => <ProviderCard key={row.provider} connection={row} token={token} />)}
     </div>
   </main>;

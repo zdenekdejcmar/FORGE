@@ -8,6 +8,7 @@ import DailyCheckin from './DailyCheckin';
 import CreateFairEnemy from './CreateFairEnemy';
 import CampaignSettingsForm from './CampaignSettingsForm';
 import SeasonPanel from '../hearthstone/SeasonPanel';
+import CharacterViewer from '../living/CharacterViewer';
 import MysticTracker from '../living/MysticTracker';
 import { kilograms, WarriorSummary } from '../living/WarriorPage';
 import { RealmLinks } from '../living/RealmPage';
@@ -105,7 +106,6 @@ export default function DashboardPage() {
   const phase = settings.phase;
   const day = phase ? phaseDay(phase.startsOn, now) : 0;
   const equipped = inventory.data?.equipped;
-  const earnedTitle = equipment.find((item) => item.id === equipped?.title)?.name;
   const emblem = equipment.find((item) => item.id === equipped?.emblem);
 
   const characterError = characterQuery.error;
@@ -151,8 +151,7 @@ export default function DashboardPage() {
             {character.faction && <span>{character.faction}</span>}</div>
           <div className="hero-profile" data-frame={equipped?.frame}>
             {character.avatarUrl && <img src={character.avatarUrl} alt="" referrerPolicy="no-referrer" />}
-            <div><h1 id="hero-name">{character.name}</h1>{character.title && <p>{character.title}</p>}
-              {earnedTitle && <p className="equipped-title">{earnedTitle}</p>}</div>
+            <div><h1 id="hero-name">{character.name}</h1></div>
             {emblem && <span className="equipped-emblem" role="img" aria-label={emblem.name}>{emblem.glyph}</span>}
           </div>
           {phase?.checkpointOn && <p className="hero-checkpoint">Checkpoint <time dateTime={phase.checkpointOn}>{dateLabel.format(new Date(phase.checkpointOn))}</time></p>}
@@ -165,9 +164,11 @@ export default function DashboardPage() {
           {rebirth && <p className="dashboard-muted">Zrození · {rebirth}</p>}
           {(character.motto || activeEra?.motto) && <p className="dashboard-kicker hero-motto">{character.motto || activeEra?.motto}</p>}
           <div className="obs-progress-links"><ActionLink primary to="/#journey-title">Dnešní cesta <Icon name="arrow" size={16} /></ActionLink>
+            <ActionLink to="/hunt">Daily Hunt</ActionLink>
             <ActionLink to="/character?edit=1">Editor postavy</ActionLink>
             <ActionLink to="/#tracker"><Icon name="moon" size={16} /> Mystic tracker</ActionLink></div>
         </div>
+        <CharacterViewer name={character.name} title={character.title} inventory={inventory.data} compact/>
       </section>
 
       <div className="obs-record-strip">

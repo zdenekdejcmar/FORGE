@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import type { ConnectedProvider, ConnectionStatus, Metric } from '@forge/domain';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ConnectedProvider, ConnectionStatus, ConnectionView, Metric } from '@forge/domain';
 import { api } from '../../lib/api';
 import { ActionButton, ActionLink, SectionHeading } from '../shell/ui';
 import { usePrivacyMode } from '../journal/ForgeTools';
@@ -64,9 +64,34 @@ function MetricList({ values }: { values: Metric[] }) {
     : <p className="obs-empty">Služba neposkytla hodnoty.</p>;
 }
 
+function SnapshotTrends({ snapshots }: { snapshots: ConnectionView['snapshots'] }) {
+  const labels = [...new Set(snapshots.flatMap(({data}) => data.metrics.map(({name}) => name)))];
+  return <details><summary>Vývoj metrik v čase (UTC)</summary>
+    {labels.map((name) => {
+      const points = [...snapshots].reverse().flatMap(({day,data}) => {
+        const metric = data.metrics.find((item) => item.name === name);
+        return metric ? [{day,value:metric.value}] : [];
+      });
+      if (points.length < 2) return null;
+      const max = Math.max(1,...points.map(({value}) => value));
+      return <figure className="rockstar-trend" key={name}>
+        <figcaption>{name} · {points[0].day} až {points.at(-1)?.day}</figcaption>
+        <ol>{points.map(({day,value}) => <li key={day}><time dateTime={day}>{day}</time>
+          <meter min={0} max={max} value={value} aria-label={name + ' ' + day}/><strong>{value.toLocaleString('cs-CZ')}</strong></li>)}</ol>
+      </figure>;
+    })}
+  </details>;
+}
+
 export function RockstarConnections({ token }: { token: string }) {
   const privacy = usePrivacyMode();
   const connections = useQuery(connectionQuery(privacy ? null : token));
+  const client = useQueryClient();
+  const sync = useMutation({
+    mutationFn:(provider:ConnectedProvider) => api.connectionOperation(token,provider,'sync'),
+    onSuccess:(updated) => client.setQueryData<ConnectionView[]>(connectionQuery(token).queryKey,
+      (current) => current?.map((row) => row.provider === updated.provider ? updated : row)),
+  });
   return <section className="panel" aria-label="Rockstar Command Center">
     <SectionHeading title="Rockstar Command Center"><ActionLink to="/integrations">Spravovat připojení</ActionLink></SectionHeading>
     {privacy && <p>Připojené účty a jejich metriky jsou v režimu soukromí skryté.</p>}
@@ -79,6 +104,10 @@ export function RockstarConnections({ token }: { token: string }) {
         return <article className="obs-stat-tile" key={provider}>
           <h3>{info.name}</h3>
           <p>{accountName || connectionStatus[status]}</p>
+          {status !== 'NOT_CONFIGURED' && status !== 'DISCONNECTED' && <ActionButton disabled={sync.isPending} onClick={() => sync.mutate(provider)}>
+            {sync.isPending && sync.variables === provider ? 'Synchronizuji…' : 'Obnovit metriky'}
+          </ActionButton>}
+          {sync.isError && sync.variables === provider && <p role="alert">{sync.error.message}</p>}
           {accountName && status !== 'CONNECTED' && <p>{connectionStatus[status]}</p>}
           {latest && lastSync ? <>
             {latest.icon && <img className="obs-provider-icon" src={latest.icon} alt="" referrerPolicy="no-referrer" />}
@@ -100,9 +129,7 @@ export function RockstarConnections({ token }: { token: string }) {
                 {provider === 'youtube' && <ActionLink to={'?new=content&video=' + encodeURIComponent(item.id) + '#zaznam'}>Připojit k obsahovému projektu</ActionLink>}
               </li>)}</ul>
             </details>}
-            {snapshots.length > 1 && <details><summary>Vývoj metrik v čase (UTC)</summary>
-              {snapshots.map(({day,data}) => <section key={day}><h4><time dateTime={day}>{day}</time></h4><MetricList values={data.metrics}/></section>)}
-            </details>}
+            {snapshots.length > 1 && <SnapshotTrends snapshots={snapshots}/>}
           </> : <ActionLink to={'/integrations#' + provider}>Průvodce · {info.name}</ActionLink>}
         </article>;
       })}

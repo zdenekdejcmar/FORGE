@@ -4,6 +4,7 @@ import { realmIds, realms, type SearchResult } from '@forge/domain';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../../lib/api';
 import AppShell from '../shell/AppShell';
+import { useForgeAudio } from '../audio/ForgeAudio';
 import { navigation, quickActions } from '../shell/navigation';
 import './chronicle.css';
 
@@ -40,10 +41,12 @@ function AccountTools({ token, userId, children }: { token: string; userId: stri
   });
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const {silencePrivate} = useForgeAudio();
 
   useEffect(() => {
     try { localStorage.setItem(privacyKey, privacy ? 'on' : 'off'); } catch { /* The preference still applies in this tab. */ }
-  }, [privacyKey, privacy]);
+    if (privacy) silencePrivate();
+  }, [privacyKey, privacy, silencePrivate]);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -62,7 +65,7 @@ function AccountTools({ token, userId, children }: { token: string; userId: stri
     }
   }, [open]);
   return <PrivacyContext.Provider value={privacy}>
-    <AppShell privacy={privacy} onPrivacy={() => setPrivacy((active) => !active)} onSearch={() => setOpen(true)}>
+    <AppShell owner={userId} privacy={privacy} onPrivacy={() => setPrivacy((active) => !active)} onSearch={() => setOpen(true)}>
       {children}
     </AppShell>
     <dialog className="forge-command" ref={dialog} onClose={() => setOpen(false)} aria-labelledby="forge-command-label">
@@ -77,17 +80,18 @@ function CommandSearch({ token, close }: { token: string; close: () => void }) {
   const [search, setSearch] = useState<{ query: string; results: SearchResult[]; error: boolean }>();
   const trimmed = query.trim();
   const local = destinations.filter(({ title }) => title.toLocaleLowerCase('cs').includes(trimmed.toLocaleLowerCase('cs')));
-  const remote = search?.query === trimmed ? search.results : [];
+  const privacy = usePrivacyMode();
+  const remote = search?.query === trimmed ? search.results.filter(({kind}) => !privacy || kind !== 'entry') : [];
   useEffect(() => {
     if (trimmed.length < 2) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      void api.search(token, trimmed, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]))
+      void api.search(token, trimmed, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),privacy)
         .then((results) => { if (!controller.signal.aborted) setSearch({ query: trimmed, results, error: false }); })
         .catch(() => { if (!controller.signal.aborted) setSearch({ query: trimmed, results: [], error: true }); });
     }, 180);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [token, trimmed]);
+  }, [token, trimmed, privacy]);
 
   const actions = [...local, ...remote.map(searchAction)];
   function choose(path: string) { close(); navigate(path); }

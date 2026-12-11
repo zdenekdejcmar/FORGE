@@ -1,0 +1,38 @@
+.obs-workspace .obsidian-dashboard .dragon-hero, .obs-workspace .obs-profile-cover {
+  display:grid; grid-template-columns:minmax(0,1.05fr) minmax(170px,.72fr); align-items:center; gap:clamp(.65rem,2vw,2rem);
+}
+.living-character { display:grid; grid-template-columns:minmax(150px,320px) minmax(0,1fr); align-items:center; gap:clamp(.8rem,3vw,2rem); margin:0; min-width:0; }
+.living-character.living-character-compact { grid-template-columns:minmax(0,1fr); justify-self:center; width:min(100%,235px); }
+.living-character-art { position:relative; isolation:isolate; display:grid; border:1px solid #88634e; border-radius:.6rem; overflow:hidden; background:#241723; }
+.living-character-art img { display:block; width:100%; height:auto; }
+.living-character[data-frame='antique-gold'] .living-character-art { box-shadow:0 0 0 2px #644029,0 0 0 4px #dca969,0 0 28px #ecb15c66; }
+.living-character-title { position:absolute; inset:auto .45rem .45rem; padding:.35rem .45rem; text-align:center;
+  background:#21151af1; color:#ffe2ae; border:1px solid #b98f54; border-radius:.35rem; font:700 clamp(1.05rem,2vw,1.55rem)/1.1 var(--obs-heading); }
+.living-character-insignia { position:absolute; left:45%; top:28%; display:grid; place-items:center; width:29px; height:29px; color:#ffe3a2;
+  background:#3c2923; border:1px solid #e6b778; border-radius:50%; box-shadow:0 0 13px #d39a55; }
+.living-character-slots { display:grid; gap:.55rem; margin:.75rem 0 0; padding:0; list-style:none; }
+.living-character-slots li { display:flex; gap:.65rem; align-items:center; border:1px solid #725441; padding:.5rem; border-radius:.4rem; background:#251b22; }
+.living-character-slots li > div { display:grid; }
+.equipment-illustration { display:grid; place-items:center; min-height:86px; background:radial-gradient(ellipse,#525052,#25212a 70%); border:1px solid #777380; border-radius:.35rem; color:#efe8e8; }
+[data-rarity='rare'] .equipment-illustration { background:radial-gradient(ellipse,#344a69,#211f30 70%); color:#cbe1ff; border-color:#7797c3; }
+[data-rarity='epic'] .equipment-illustration { background:radial-gradient(ellipse,#58396b,#271d31 70%); color:#f0caff; border-color:#a780bc; }
+[data-rarity='legendary'] .equipment-illustration { background:radial-gradient(ellipse,#745634,#2e202a 70%); color:#ffe0a2; border-color:#c99c5a; }
+[data-item] .equipment-illustration { width:min(100%,140px); aspect-ratio:1; background-image:url('/art/living-world/equipment-atlas.jpg'); background-size:200% 200%; background-repeat:no-repeat; justify-self:start; }
+[data-item='forge-warden'] .equipment-illustration { background-position:0 0; }
+[data-item='antique-gold'] .equipment-illustration { background-position:100% 0; }
+[data-item='forged-shield'] .equipment-illustration { background-position:0 100%; }
+[data-item='obsidian-warden'] .equipment-illustration { background-position:100% 100%; }
+[data-item] .equipment-illustration svg { display:none; }
+.obs-trophy-card[data-rarity='epic']:not(.locked) { border-color:#ac83c1; }
+.obs-trophy-card[data-rarity='legendary']:not(.locked) { border-color:#dfae70; box-shadow:inset 0 0 16px #c3893e29; }
+.obs-mystic .mystic-symbol { display:inline-grid; place-items:center; background:radial-gradient(circle,#805880,#33223e); color:#f7d8a2;
+  border:1px solid #be916c; border-radius:50%; width:44px; height:44px; margin-right:.45rem; vertical-align:middle; }
+@media (max-width:640px) {
+  .obs-workspace .obsidian-dashboard .dragon-hero, .obs-workspace .obs-profile-cover { grid-template-columns:minmax(0,1fr) minmax(82px,.43fr); gap:.5rem; }
+  .obs-workspace .obsidian-dashboard .dragon-hero { padding-inline:.75rem; }
+  .obs-workspace .obsidian-dashboard .dragon-hero .hero-identity h1 { font-size:clamp(1.85rem,7.8vw,2.9rem); }
+  .living-character.living-character-compact { align-self:start; margin-top:.4rem; }
+  .living-character:not(.living-character-compact) { grid-template-columns:minmax(0,1fr); justify-items:center; }
+  .living-character:not(.living-character-compact) .living-character-art { max-width:225px; }
+  .living-character-details { width:100%; }
+}

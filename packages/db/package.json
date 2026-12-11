@@ -8,6 +8,7 @@
     "doctor": "tsx src/doctor.ts",
     "db:migrate": "tsx src/migrate.ts",
     "db:seed": "tsx src/seed.ts",
+    "db:personal-world": "tsx src/initialize-living-world.ts",
     "build": "tsc -p tsconfig.json",
     "test": "vitest run",
     "lint": "eslint src --ext .ts",

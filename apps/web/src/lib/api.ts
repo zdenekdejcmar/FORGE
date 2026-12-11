@@ -1,4 +1,5 @@
 import type { CampaignSettings, CheckinInput, ConnectedProvider, ConnectionView, DailyState } from '@forge/domain';
+import type { EveningExecution, HuntDay, HuntHistory, HuntStored, MorningVision, WeeklyRaid } from '@forge/domain';
 import type { FeaturedHearthstoneCard } from '@forge/validation';
 import { realms, type ChronicleKind, type ChroniclePage, type ChroniclePeriod, type EquipmentSlot, type Inventory, type Lift, type RealmEntry, type RealmId, type SearchResult } from '@forge/domain';
 
@@ -106,7 +107,32 @@ function realmPath(realm: RealmId) {
   return `${realms[realm].private ? '/private' : ''}/realms/${realm}/entries`;
 }
 
+export type HuntSections = { morning: MorningVision; evening: EveningExecution; raid: WeeklyRaid };
+export type PersonalTemplate = {
+  key: string; realm: string; arenaId: string | null; title: string; note: string;
+  kind: 'quest' | 'project' | 'routine'; archived: boolean;
+};
+export type WowGameKind = 'item'|'item-media'|'appearance'|'creature'|'creature-media'|'achievement';
+export type WowProfileKind = 'profile'|'character-media'|'equipment';
+export type WowResult = {
+  state:string; fetchedAt?:string; cached?:boolean;
+  data?:{id?:number;name?:string;level?:number;description?:string;assets:string[];relatedIds:number[];equipment:string[]};
+};
+
 export const api = {
+  wowConfiguration: (token: string) => request<{enabled:boolean;profileConfigured:boolean}>('/wow',{cache:'no-store'},token),
+  wowResource: (token: string, selection: {kind:WowGameKind;id:number} | {profile:WowProfileKind}, refresh: boolean) =>
+    request<WowResult>('/wow/' + ('profile' in selection ? 'profile/' + selection.profile : 'game/' + selection.kind + '/' + selection.id)
+      + (refresh ? '?refresh=1' : ''),{cache:'no-store',signal:AbortSignal.timeout(10000)},token),
+  hunt: (token: string, day?: string) => request<HuntDay>('/private/hunt' + (day ? '?day=' + encodeURIComponent(day) : ''), { cache: 'no-store' }, token),
+  huntHistory: (token: string) => request<HuntHistory>('/private/hunt/history', { cache: 'no-store' }, token),
+  saveHunt: <K extends keyof HuntSections>(token: string, section: K, day: string, revision: number, value: HuntSections[K]) =>
+    request<HuntStored<HuntSections[K]>>('/private/hunt/' + section, { method:'PUT', cache:'no-store', body:JSON.stringify({ day,revision,value }) }, token),
+  personalWorld: (token: string) => request<{enabled:boolean;templates:PersonalTemplate[]}>('/private/world', {cache:'no-store'}, token),
+  restorePersonalWorld: (token: string) => request<{arenasAdded:number;templatesAdded:number}>('/private/world/restore', {method:'POST'}, token),
+  changePersonalTemplate: (token: string, key: string, fields: Partial<Pick<PersonalTemplate,'title'|'note'|'archived'>>) =>
+    request<{key:string}>('/private/world/' + encodeURIComponent(key), {method:'PATCH', body:JSON.stringify(fields)}, token),
+  deletePersonalTemplate: (token: string, key: string) => request<void>('/private/world/' + encodeURIComponent(key), {method:'DELETE'}, token),
   connections: (token: string) => request<ConnectionView[]>('/connected-realms', { cache: 'no-store' }, token),
   authorizeConnection: (token: string, provider: ConnectedProvider) => request<{ url: string }>(
     '/connected-realms/' + provider + '/authorize', { method: 'POST', credentials: 'include' }, token),
@@ -128,8 +154,8 @@ export const api = {
     if (filter.arenaId) params.set('arenaId', filter.arenaId);
     return request<ChroniclePage>(`/chronicle?${params}`, {}, token);
   },
-  search: (token: string, query: string, signal: AbortSignal) =>
-    request<SearchResult[]>('/chronicle/search', { method: 'POST', body: JSON.stringify({ query }), cache: 'no-store', signal }, token),
+  search: (token: string, query: string, signal: AbortSignal, screenShare = false) =>
+    request<SearchResult[]>('/chronicle/search', { method: 'POST', body: JSON.stringify({ query, screenShare }), cache: 'no-store', signal }, token),
   exportData: (token: string, privateData: boolean) => privateData
     ? request<unknown>('/private/export', { method: 'POST', body: JSON.stringify({ includePrivate: true }), cache: 'no-store' }, token)
     : request<unknown>('/chronicle/export', { cache: 'no-store' }, token),
@@ -165,8 +191,13 @@ export const api = {
     if (character === null || (typeof character?.id === 'string' && typeof character.name === 'string')) return character;
     throw new ApiError('invalid-response', 'API FORGE vrátilo neočekávanou odpověď postavy.');
   },
-  createArena: (token: string, payload: any) => request<Arena>('/arenas', { method: 'POST', body: JSON.stringify(payload) }, token),
-  getArenas: (token: string) => request<ArenaProgress[]>('/arenas', { method: 'GET' }, token),
+  createArena: (token: string, payload: {name:string;slug?:string;description?:string}) => request<Arena>('/arenas', { method: 'POST', body: JSON.stringify(payload) }, token),
+  updateArena: (token: string, id: string, payload: {name:string;description:string}) =>
+    request<Arena>('/arenas/' + encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(payload)},token),
+  archiveArena: (token: string, id: string, archived: boolean) =>
+    request<Arena>('/arenas/' + encodeURIComponent(id) + '/archive',{method:'PUT',body:JSON.stringify({archived})},token),
+  deleteArena: (token: string, id: string) => request<{success:boolean;softDeleted:boolean}>('/arenas/' + encodeURIComponent(id),{method:'DELETE'},token),
+  getArenas: (token: string, archived = false) => request<ArenaProgress[]>('/arenas' + (archived ? '?archived=1' : ''), { method: 'GET' }, token),
   createQuest: (token: string, payload: any) => request<Quest>('/quests', { method: 'POST', body: JSON.stringify(payload) }, token),
   getQuests: (token: string) => request<Quest[]>('/quests', { method: 'GET' }, token),
   completeQuest: (token: string, questId: string) => request<QuestCompletion>(`/quests/${questId}/complete`, { method: 'POST' }, token),

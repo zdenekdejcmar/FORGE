@@ -211,6 +211,6 @@ function RealmScreen({ id, token, userId }: { id: RealmId; token: string; userId
     {id === 'rockstar' && <RockstarConnections token={token} />}
     {id === 'mystic' && <MysticTracker token={token} />}
     {id === 'discipline' && <div className="panel living-actions"><Link to="/#daily-checkin-heading">Dnešní check-in</Link><Link to="/checkins">Historie check-inů</Link></div>}
-    {(!realm.private || (open && !privacy)) && <RealmJournal id={id} token={token} />}
+    {!privacy && (!realm.private || open) && <RealmJournal id={id} token={token} />}
   </main>;
 }

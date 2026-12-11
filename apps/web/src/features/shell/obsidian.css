@@ -16,6 +16,33 @@
   --obs-metal: repeating-linear-gradient(104deg,#fff1ce2b 0 1px,#65380d12 1px 3px), linear-gradient(174deg,#fff0cb 0%,#edcb90 36%,#c09052 55%,#eed0a0 90%);
 }
 
+.obs-shell { --scene-art:url('/art/living-world/dragon-wallpaper.jpg'); --scene-surface:#271926; --scene-shade:#1c131d; }
+.obs-shell[data-scene='mystic'] { --scene-art:url('/art/mystic.jpg'); --scene-surface:#30213c; --scene-shade:#21182b; }
+.obs-shell[data-scene='warrior'], .obs-shell[data-scene='inventory'] { --scene-art:url('/art/warrior.jpg'); --scene-surface:#392719; --scene-shade:#241c1b; }
+.obs-shell[data-scene='developer'] { --scene-art:url('/art/developer.jpg'); --scene-surface:#1d2b3c; --scene-shade:#17212c; }
+.obs-shell[data-scene='rockstar'] { --scene-art:url('/art/rockstar.jpg'); --scene-surface:#3a202a; --scene-shade:#251721; }
+.obs-shell[data-scene='sovereign'] { --scene-art:url('/art/sovereign.jpg'); --scene-surface:#1e322a; --scene-shade:#18251f; }
+.obs-shell[data-scene='discipline'] { --scene-art:url('/art/discipline.jpg'); --scene-surface:#392b28; --scene-shade:#241b24; }
+.obs-shell[data-scene='hunt'] { --scene-art:url('/art/living-world/dragon-wallpaper.jpg'); --scene-surface:#3b2330; --scene-shade:#26191f; }
+.obs-shell .obs-workspace { position:relative; isolation:isolate; }
+.obs-shell:not([data-wallpaper='off']) .obs-workspace::before {
+  content:''; position:absolute; z-index:-1; inset:0; pointer-events:none;
+  background-image:linear-gradient(180deg,#100e129e 0%,#100e12b8 34%,#100e12 67%),var(--scene-art);
+  background-repeat:no-repeat; background-size:100% 1100px, auto min(1000px, 85vw); background-position:center top;
+}
+.obs-shell[data-wallpaper='soft'] .obs-workspace::before { opacity:.48; }
+.obs-shell[data-scene] .obs-workspace :is(.living-page,.obs-page) .panel:not(.obs-profile-cover) {
+  background:linear-gradient(135deg,var(--scene-surface),var(--scene-shade) 77%);
+}
+.obs-shell .obs-topbar .obs-alert-trigger { color:#ffe1dc; border-color:#a7686e; background:#44252e; font-weight:700; font-size:.79rem; white-space:nowrap; }
+@media (max-width:540px) {
+  .obs-shell .obs-topbar .obs-alert-trigger { padding-inline:.44rem; min-width:44px; }
+  .obs-shell .obs-topbar .obs-alert-trigger svg { display:none; }
+  .obs-shell .obs-topbar .obs-alert-trigger span { display:inline; }
+  .obs-shell .obs-topbar { padding-inline:.5rem; gap:.35rem; }
+  .obs-shell .obs-tools button[aria-pressed] span { display:none; }
+}
+
 .forge-experience { background: radial-gradient(ellipse at 86% 0%, #271923, transparent 62rem), var(--obs-bg); color: var(--obs-text); }
 .obs-shell { display: grid; grid-template-columns: var(--obs-sidebar) minmax(0, 1fr); min-height: calc(100dvh - 60px); }
 .obs-shell-compact { --obs-sidebar: 74px; }
@@ -130,7 +157,7 @@
 .obs-workspace .obsidian-dashboard .panel { border-radius: .65rem; }
 .obs-workspace .obsidian-dashboard .dragon-hero {
   min-height: 370px;
-  background-image: linear-gradient(90deg,#100d14fa 0%,#1b1420da 33%,#28152658 66%,#21142010), var(--profile-art, url('/art/obsidian-dragon.jpg'));
+  background-image: linear-gradient(90deg,#100d14fa 0%,#1b1420da 33%,#28152658 66%,#21142010), var(--profile-art, url('/art/living-world/dragon-wallpaper.jpg'));
   background-size: cover;
   background-position: center, center 32%;
   border-color: #89603c; box-shadow: inset 0 0 0 3px #ab744729;
@@ -203,7 +230,7 @@
 .realm-hero-copy .dashboard-kicker { display:inline-flex; align-items:center; gap:.45rem; color:var(--realm-accent); background:#1b141bc9; padding:.35rem .55rem; border-radius:.35rem; }
 .obs-workspace .realm-hero h1 { font-size:clamp(2.45rem,4.8vw,4.25rem); color:#fff2f8; }
 .realm-hero::before { content:''; position:absolute; z-index:1; inset:0; pointer-events:none; box-shadow:inset 0 0 0 1px var(--realm-accent,#987350); opacity:.55; }
-.obs-workspace .obs-profile-cover { min-height:310px; align-items:center; background:linear-gradient(90deg,#1c141cf7 0%,#1c141cca 55%,#1c141c30),var(--profile-art, url('/art/obsidian-dragon.jpg')) center/cover !important; }
+.obs-workspace .obs-profile-cover { min-height:310px; align-items:center; background:linear-gradient(90deg,#1c141cf7 0%,#1c141cca 55%,#1c141c30),var(--profile-art, url('/art/living-world/dragon-wallpaper.jpg')) center/cover !important; }
 .obs-profile-avatar { display:block; width:4.5rem; height:4.5rem; border:1px solid #bf945a; border-radius:.4rem; object-fit:cover; }
 .obs-workspace .obs-profile-cover > div { max-width:480px; }
 .obs-profile-cover .obs-meter { margin:.8rem 0 .35rem; }
@@ -241,7 +268,7 @@
 @media (max-width: 900px) { .obs-workspace .realm-links { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width: 620px) {
   .obs-workspace .obsidian-dashboard .dragon-hero { min-height:340px; padding:1.15rem;
-    background-image:linear-gradient(0deg,#19121bf7 15%,#1b1420cc 49%,#1b152018),url('/art/obsidian-dragon.jpg');
+    background-image:linear-gradient(0deg,#19121bf7 15%,#1b1420cc 49%,#1b152018),var(--profile-art,url('/art/living-world/dragon-wallpaper.jpg'));
     background-position:center, 63% center; }
   .obs-workspace .obsidian-dashboard .hero-identity { margin-top:1.55rem; }
   .obs-workspace .obsidian-dashboard .hero-identity h1 { font-size:2.55rem; }
@@ -253,7 +280,7 @@
   .realm-hero { min-height:230px; }
   .obs-quest-form { grid-template-columns:minmax(0,1fr); }
 }
-.auth-shell { background:linear-gradient(90deg,#120e17f5,#19121fdc 45%,#1d13217a),url('/art/obsidian-dragon.jpg') center/cover; }
+.auth-shell { background:linear-gradient(90deg,#120e17f5,#19121fdc 45%,#1d13217a),url('/art/living-world/dragon-wallpaper.jpg') center/cover; }
 .auth-shell .auth-card { width:min(100%, 430px); border:1px solid #735343; background:#1b1520f2; padding:clamp(1.15rem,4vw,2rem); }
 .auth-shell .auth-card h1 { font:700 2.4rem var(--obs-heading); }
 .auth-shell .eyebrow, .auth-shell a { color:var(--obs-gold-light); }

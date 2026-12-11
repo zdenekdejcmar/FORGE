@@ -14,6 +14,8 @@ import { ForgeAudio } from './features/audio/ForgeAudio';
 import InventoryPage from './features/living/InventoryPage';
 import { AchievementsPage, CharacterPage, SettingsPage, StatsPage } from './features/shell/AccountPages';
 import IntegrationsPage from './features/shell/IntegrationsPage';
+import HuntPage from './features/hunt/HuntPage';
+import PersonalWorldPage from './features/hunt/PersonalWorldPage';
 import { AuthProvider, useAuth } from './features/auth/AuthContext';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -42,6 +44,8 @@ export default function App() {
             <Route path="/stats" element={<ProtectedRoute><StatsPage /></ProtectedRoute>} />
             <Route path="/achievements" element={<ProtectedRoute><AchievementsPage /></ProtectedRoute>} />
             <Route path="/integrations" element={<ProtectedRoute><IntegrationsPage /></ProtectedRoute>} />
+            <Route path="/hunt" element={<ProtectedRoute><HuntPage /></ProtectedRoute>} />
+            <Route path="/world" element={<ProtectedRoute><PersonalWorldPage /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
           </Routes>
         </ForgeTools>

@@ -2,8 +2,8 @@ import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import {
-  arenas, attributes, campaignSettings, characterEquipment, characterEras, characters, dailyCheckins, fairEnemies, journalEntries,
-  mysticAchievements, mysticPeriods, questCompletions, quests, realmEntries, rebirths, users,
+  arenas, attributes, campaignSettings, characterEquipment, characterEras, characters, dailyCheckins, dailyHuntSections, fairEnemies, journalEntries,
+  mysticAchievements, mysticPeriods, personalTemplates, questCompletions, quests, realmEntries, rebirths, users,
   warriorPerformances, warriorRecords, xpTransactions,
 } from '../../../../../packages/db/src/schema.js';
 import { publicCheckin } from '../daily/routes.js';
@@ -45,7 +45,7 @@ function exportAccount(db: FastifyInstance['db'], userId: string, privateData: b
     };
     if (!privateData) return base;
 
-    const [account, journal, periods, milestones, opponents, rebirthHistory, attributeValues, eras] = await Promise.all([
+    const [account, journal, periods, milestones, opponents, rebirthHistory, attributeValues, eras, hunt, templates] = await Promise.all([
       tx.select({ id: users.id, email: users.email, createdAt: users.createdAt }).from(users).where(eq(users.id, userId)),
       tx.select().from(journalEntries).where(eq(journalEntries.userId, userId)),
       tx.select().from(mysticPeriods).where(eq(mysticPeriods.userId, userId)),
@@ -54,9 +54,11 @@ function exportAccount(db: FastifyInstance['db'], userId: string, privateData: b
       tx.select().from(rebirths).where(eq(rebirths.userId, userId)),
       profile.length ? tx.select().from(attributes).where(inArray(attributes.characterId, profile.map(({ id }) => id))) : [],
       tx.select().from(characterEras).where(eq(characterEras.userId, userId)),
+      tx.select().from(dailyHuntSections).where(eq(dailyHuntSections.userId, userId)),
+      tx.select().from(personalTemplates).where(eq(personalTemplates.userId, userId)),
     ]);
     return { ...base, account: account[0], settings: settings[0]?.preferences ?? null, journal, periods, milestones, opponents,
-      rebirths: rebirthHistory, attributes: attributeValues, eras };
+      rebirths: rebirthHistory, attributes: attributeValues, eras, hunt, templates };
   }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 }
 

@@ -80,7 +80,7 @@
   padding: clamp(1.2rem, 4vw, 3.2rem);
   min-height: 320px;
   background: linear-gradient(90deg, #15121bed 0%, #18121adb 39%, #1a101e30 70%, #130d173b 100%),
-    url('/art/obsidian-dragon.jpg') center 43% / cover no-repeat, #21172b;
+    url('/art/living-world/dragon-wallpaper.jpg') center 43% / cover no-repeat, #21172b;
   box-shadow: inset 0 0 0 4px #d4ae6733, 0 16px 38px #08080bb0;
 }
 .obsidian-dashboard[data-theme='classic'] .dragon-hero {
@@ -165,7 +165,7 @@
   .obsidian-dashboard .dragon-hero {
     min-height: 0;
     padding-top: 8.5rem;
-    background-image: linear-gradient(0deg, #15121bf8 24%, #18121be5 55%, #1a101e20 96%), url('/art/obsidian-dragon.jpg');
+    background-image: linear-gradient(0deg, #15121bf8 24%, #18121be5 55%, #1a101e20 96%), url('/art/living-world/dragon-wallpaper.jpg');
     background-position: 65% top;
     background-size: cover, auto 235px;
   }

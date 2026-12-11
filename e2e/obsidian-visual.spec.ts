@@ -30,6 +30,15 @@ test('Obsidian UI screenshot matrix with synthetic data', async ({ page }) => {
   const quest = await post('/quests', { arenaId, title: 'Napsat první kapitolu', type: 'DAILY', difficulty: 'NORMAL', xpReward: 50 });
   expect(quest.ok()).toBeTruthy();
   expect((await post('/daily/checkin', { questId: (await quest.json()).id, energy: 4, states: { SLEEP: 'REST' } })).ok()).toBeTruthy();
+  if (stage === 'after' && process.env.FORGE_VISUAL_DIR?.endsWith('living-world-visual')) {
+    const day = await (await page.request.get(qaApiUrl + '/private/hunt',{headers})).json();
+    const target = {title:'Popsat další krok v projektu', condition:'Jeden zapsaný krok', difficulty:'HARD', arenaId,
+      questId:null,creatureId:'golem',source:'forge-original'};
+    expect((await page.request.put(qaApiUrl + '/private/hunt/morning',{headers,data:{day:day.day,revision:0,value:{main:target}}})).ok()).toBeTruthy();
+    const win = {result:'Dokončený návrh první kapitoly',arenaId,questId:null,plannedSlot:null,creatureId:'construct',source:'forge-original'};
+    expect((await page.request.put(qaApiUrl + '/private/hunt/evening',{headers,data:{day:day.day,revision:0,
+      value:{wins:{main:win},gratitude:'Čas na tvorbu',reflection:'',lesson:'',mood:'Klid'}}})).ok()).toBeTruthy();
+  }
   await page.addInitScript(({token,user}) => {
     localStorage.setItem('forge-token',token);
     localStorage.setItem('forge-user',JSON.stringify(user));
@@ -39,7 +48,8 @@ test('Obsidian UI screenshot matrix with synthetic data', async ({ page }) => {
   for (const [width,height] of viewports) {
     await page.setViewportSize({width,height});
     const screens = width === 1920 || width === 375
-      ? [...pages, ...(stage === 'after' ? [['postava','/character'],['achievementy','/achievements'],['statistiky','/stats'],['integrace','/integrations'],['nastaveni','/settings']] : [])]
+      ? [...pages, ...(stage === 'after' ? [['postava','/character'],['achievementy','/achievements'],['statistiky','/stats'],['integrace','/integrations'],['nastaveni','/settings'],
+        ['daily-hunt','/hunt'],['bestiar','/hunt?tab=history']] : [])]
       : [pages[0],pages[2]];
     for (const [name,url] of screens) {
       await page.goto(url);

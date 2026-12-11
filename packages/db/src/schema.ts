@@ -8,6 +8,36 @@ export const users = pgTable('users', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const dailyHuntSections = pgTable('daily_hunt_sections', {
+  userId: uuid('user_id').notNull().references(() => users.id),
+  day: date('day').notNull(),
+  section: text('section', { enum: ['morning','evening','raid'] }).notNull(),
+  timeZone: text('time_zone').notNull(),
+  body: jsonb('body').notNull(),
+  revision: integer('revision').notNull(),
+}, (table) => ({ pk: primaryKey({ columns: [table.userId, table.day, table.section] }) }));
+
+export const personalWorlds = pgTable('personal_worlds', {
+  userId: uuid('user_id').primaryKey().references(() => users.id),
+});
+
+export const personalWorldArenas = pgTable('personal_world_arenas', {
+  userId: uuid('user_id').notNull().references(() => personalWorlds.userId),
+  realm: text('realm').notNull(),
+  arenaId: uuid('arena_id').references(() => arenas.id, { onDelete:'set null' }),
+}, (table) => ({pk:primaryKey({columns:[table.userId,table.realm]})}));
+
+export const personalTemplates = pgTable('personal_templates', {
+  userId: uuid('user_id').notNull().references(() => users.id),
+  key: text('catalog_key').notNull(),
+  arenaId: uuid('arena_id').references(() => arenas.id, { onDelete: 'set null' }),
+  realm: text('realm').notNull(),
+  title: text('title').notNull(),
+  note: text('note').notNull().default(''),
+  kind: text('kind', { enum: ['quest','project','routine'] }).notNull(),
+  archived: boolean('archived').notNull().default(false),
+}, (table) => ({ pk: primaryKey({ columns: [table.userId, table.key] }) }));
+
 export const realmConnections = pgTable('realm_connections', {
   userId: uuid('user_id').notNull().references(() => users.id),
   provider: text('provider').notNull(),
