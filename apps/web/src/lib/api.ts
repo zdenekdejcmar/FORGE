@@ -1,6 +1,6 @@
 import type { CampaignSettings, CheckinInput, DailyState } from '@forge/domain';
 import type { FeaturedHearthstoneCard } from '@forge/validation';
-import { realms, type Lift, type RealmEntry, type RealmId } from '@forge/domain';
+import { realms, type ChronicleKind, type ChroniclePage, type ChroniclePeriod, type Lift, type RealmEntry, type RealmId, type SearchResult } from '@forge/domain';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001').replace(/\/+$/, '');
 
@@ -97,12 +97,24 @@ export type MysticSnapshot = {
   newlyEarned: number[];
   serverTime: string;
 };
+export type JournalEntry = { id: string; entryDate: string; built: string | null; burned: string | null; protect: string | null };
 
 function realmPath(realm: RealmId) {
   return `${realms[realm].private ? '/private' : ''}/realms/${realm}/entries`;
 }
 
 export const api = {
+  chronicle: (token: string, filter: { period: ChroniclePeriod; kind?: ChronicleKind; arenaId?: string; offset: number }) => {
+    const params = new URLSearchParams({ period: filter.period, offset: String(filter.offset) });
+    if (filter.kind) params.set('kind', filter.kind);
+    if (filter.arenaId) params.set('arenaId', filter.arenaId);
+    return request<ChroniclePage>(`/chronicle?${params}`, {}, token);
+  },
+  search: (token: string, query: string, signal: AbortSignal) =>
+    request<SearchResult[]>('/chronicle/search', { method: 'POST', body: JSON.stringify({ query }), cache: 'no-store', signal }, token),
+  exportData: (token: string, privateData: boolean) => privateData
+    ? request<unknown>('/private/export', { method: 'POST', body: JSON.stringify({ includePrivate: true }), cache: 'no-store' }, token)
+    : request<unknown>('/chronicle/export', { cache: 'no-store' }, token),
   realmEntries: (token: string, realm: RealmId, signal: AbortSignal) =>
     request<{ entries: RealmEntry[]; today: string }>(realmPath(realm), { cache: 'no-store', signal }, token),
   addRealmEntry: (token: string, realm: RealmId, id: string, entry: Omit<RealmEntry, 'id'>) =>
@@ -141,8 +153,10 @@ export const api = {
   completeQuest: (token: string, questId: string) => request<QuestCompletion>(`/quests/${questId}/complete`, { method: 'POST' }, token),
   getProgressCharacter: (token: string) => request<CharacterProgress>('/progress/character', { method: 'GET' }, token),
   getProgressArenas: (token: string) => request<ArenaProgress[]>('/progress/arenas', { method: 'GET' }, token),
-  getJournal: (token: string) => request<any[]>('/journal', { method: 'GET' }, token),
-  upsertJournal: (token: string, date: string, payload: any) => request(`/journal/${date}`, { method: 'PUT', body: JSON.stringify(payload) }, token),
+  privateJournal: (token: string, signal: AbortSignal) =>
+    request<{ entries: JournalEntry[]; today: string }>('/journal/private', { cache: 'no-store', signal }, token),
+  upsertJournal: (token: string, date: string, payload: { built: string; burned: string; protect: string }) =>
+    request<{ id: string }>(`/journal/${date}`, { method: 'PUT', body: JSON.stringify(payload), cache: 'no-store' }, token),
   getCurrentRebirth: (token: string) => request<any>('/rebirths/current', { method: 'GET' }, token),
   getTodayCheckin: (token: string) => request<Checkin | null>('/daily/today', { method: 'GET' }, token),
   privateCheckin: (token: string, signal: AbortSignal) =>

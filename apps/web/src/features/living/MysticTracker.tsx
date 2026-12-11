@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { millisecondsPerDay, mysticMilestones } from '@forge/domain';
 import { api, type MysticSnapshot } from '../../lib/api';
 import { useForgeAudio } from '../audio/ForgeAudio';
+import { usePrivacyMode } from '../journal/ForgeTools';
 
 const dateTime = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeStyle: 'medium' });
 const browserZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -18,12 +19,14 @@ function time(iso: string) {
 export default function MysticTracker({ token }: { token: string }) {
   const [visible, setVisible] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const privacy = usePrivacyMode();
+  useEffect(() => { if (privacy) setVisible(false); }, [privacy]);
   return <section className="panel" aria-labelledby="mystic-heading">
     <h2 id="mystic-heading">Mystic</h2>
-    <button ref={trigger} aria-expanded={visible} onClick={() => setVisible((open) => !open)}>
-      {visible ? 'Skrýt soukromý tracker' : 'Otevřít soukromý tracker'}
+    <button ref={trigger} aria-expanded={visible && !privacy} disabled={privacy} onClick={() => setVisible((open) => !open)}>
+      {visible && !privacy ? 'Skrýt soukromý tracker' : 'Otevřít soukromý tracker'}
     </button>
-    {visible && <PrivateTracker token={token} close={() => { setVisible(false); trigger.current?.focus(); }} />}
+    {visible && !privacy && <PrivateTracker token={token} close={() => { setVisible(false); trigger.current?.focus(); }} />}
   </section>;
 }
 

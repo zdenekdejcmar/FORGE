@@ -77,7 +77,7 @@ function shareableStates(value: unknown) {
   return states;
 }
 
-function publicCheckin(row: typeof dailyCheckins.$inferSelect) {
+export function publicCheckin(row: typeof dailyCheckins.$inferSelect) {
   const { id, userId, characterId, entryDate, states, questId, energy, archetype, momentum, resolvedAt, createdAt } = row;
   return {
     id, userId, characterId, entryDate, questId, energy, archetype, momentum, resolvedAt, createdAt,

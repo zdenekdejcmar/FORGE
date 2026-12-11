@@ -1,0 +1,37 @@
+.forge-tools {
+  display: flex;
+  gap: .55rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  background: #1d1925;
+  padding: .5rem max(1rem, calc((100% - 1220px) / 2));
+  border-bottom: 1px solid #554760;
+}
+.forge-tools button { min-height: 44px; }
+.forge-tools [aria-pressed='true'] { background: #e8ba67; color: #201720; }
+.forge-tools kbd { margin-left: .3rem; padding: .08rem .3rem; border: 1px solid currentColor; border-radius: .2rem; }
+.forge-command {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: 75vh;
+  padding: 1rem;
+  background: #26202e;
+  color: #f3eef5;
+  border: 1px solid #a48a61;
+  border-radius: .5rem;
+}
+.forge-command::backdrop { background: #09070cb8; }
+.forge-command input { display: block; width: 100%; margin-top: .35rem; }
+.command-results, .chronicle-events { list-style: none; padding: 0; }
+.command-results { display: grid; gap: .35rem; }
+.command-results button { width: 100%; min-height: 44px; text-align: left; }
+.forge-command :focus-visible, .forge-tools :focus-visible { outline: 3px solid #e8ba67; outline-offset: 3px; }
+.chronicle-filters, .chronicle-summary { display: flex; flex-wrap: wrap; gap: .7rem; }
+.chronicle-filters label { display: grid; gap: .2rem; max-width: 100%; }
+.chronicle-summary div { flex: 1 1 7rem; padding: .65rem; border: 1px solid #67564f; border-radius: .35rem; }
+.chronicle-summary dd { margin: .2rem 0 0; font-size: 1.2rem; font-weight: 650; color: #efc88b; }
+.chronicle-events li { display: grid; grid-template-columns: minmax(5.5rem, auto) minmax(6rem, auto) minmax(0, 1fr); gap: .45rem .8rem; padding: .7rem 0; border-top: 1px solid #67564f; overflow-wrap: anywhere; }
+.chronicle-events small { display: block; color: #c9c0d0; }
+@media (max-width: 480px) {
+  .chronicle-events li { grid-template-columns: 1fr 1fr; }
+  .chronicle-events li > div { grid-column: 1 / -1; }
+}

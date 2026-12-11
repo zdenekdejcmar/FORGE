@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import MysticTracker from './MysticTracker';
 import { displayDate, WarriorSummary } from './WarriorPage';
 import RealmStats from './RealmStats';
+import { usePrivacyMode } from '../journal/ForgeTools';
 import './living.css';
 
 export function RealmLinks() {
@@ -154,6 +155,8 @@ export default function RealmPage() {
 function RealmScreen({ id, token, userId }: { id: RealmId; token: string; userId: string }) {
   const realm = realms[id];
   const [open, setOpen] = useState(false);
+  const privacy = usePrivacyMode();
+  useEffect(() => { if (privacy) setOpen(false); }, [privacy]);
   return <main className="page-shell living-page realm-page" lang="cs" style={{ '--realm-accent': realm.accent } as CSSProperties}>
     <header className="dashboard-header">
       <div><h1>{realm.name}</h1><p>{realm.tagline}</p></div>
@@ -163,8 +166,10 @@ function RealmScreen({ id, token, userId }: { id: RealmId; token: string; userId
     {id === 'mystic' && <MysticTracker token={token} />}
     {id === 'discipline' && <div className="panel living-actions"><Link to="/#daily-checkin-heading">Dnešní check-in</Link><Link to="/checkins">Historie check-inů</Link></div>}
     {realm.private && <div className="panel">
-      <button aria-expanded={open} onClick={() => setOpen((visible) => !visible)}>{open ? 'Skrýt soukromý deník' : 'Otevřít soukromý deník'}</button>
+      <button aria-expanded={open && !privacy} disabled={privacy} onClick={() => setOpen((visible) => !visible)}>
+        {open && !privacy ? 'Skrýt soukromý deník' : 'Otevřít soukromý deník'}
+      </button>
     </div>}
-    {(!realm.private || open) && <RealmJournal id={id} token={token} />}
+    {(!realm.private || (open && !privacy)) && <RealmJournal id={id} token={token} />}
   </main>;
 }

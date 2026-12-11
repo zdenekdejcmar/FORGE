@@ -5,7 +5,8 @@ import OnboardingPage from './features/character/OnboardingPage';
 import DashboardPage from './features/character/DashboardPage';
 import QuestsPage from './features/quests/QuestsPage';
 import ArenasPage from './features/character/ArenasPage';
-import JournalPage from './features/journal/JournalPage';
+import ChroniclePage from './features/journal/ChroniclePage';
+import ForgeTools from './features/journal/ForgeTools';
 import WarriorPage from './features/living/WarriorPage';
 import CheckinHistory from './features/living/CheckinHistory';
 import RealmPage from './features/living/RealmPage';
@@ -22,19 +23,21 @@ export default function App() {
   return (
     <AuthProvider>
       <ForgeAudio>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
-        <Route path="/" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
-        <Route path="/quests" element={<ProtectedRoute><QuestsPage /></ProtectedRoute>} />
-        <Route path="/arenas" element={<ProtectedRoute><ArenasPage /></ProtectedRoute>} />
-        <Route path="/journal" element={<ProtectedRoute><JournalPage /></ProtectedRoute>} />
-        <Route path="/warrior/:lift?" element={<ProtectedRoute><WarriorPage /></ProtectedRoute>} />
-        <Route path="/checkins" element={<ProtectedRoute><CheckinHistory /></ProtectedRoute>} />
-        <Route path="/realms/:realm" element={<ProtectedRoute><RealmPage /></ProtectedRoute>} />
-        <Route path="/inventory" element={<ProtectedRoute><InventoryPage /></ProtectedRoute>} />
-      </Routes>
+        <ForgeTools>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
+            <Route path="/" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+            <Route path="/quests" element={<ProtectedRoute><QuestsPage /></ProtectedRoute>} />
+            <Route path="/arenas" element={<ProtectedRoute><ArenasPage /></ProtectedRoute>} />
+            <Route path="/journal" element={<ProtectedRoute><ChroniclePage /></ProtectedRoute>} />
+            <Route path="/warrior/:lift?" element={<ProtectedRoute><WarriorPage /></ProtectedRoute>} />
+            <Route path="/checkins" element={<ProtectedRoute><CheckinHistory /></ProtectedRoute>} />
+            <Route path="/realms/:realm" element={<ProtectedRoute><RealmPage /></ProtectedRoute>} />
+            <Route path="/inventory" element={<ProtectedRoute><InventoryPage /></ProtectedRoute>} />
+          </Routes>
+        </ForgeTools>
       </ForgeAudio>
     </AuthProvider>
   );

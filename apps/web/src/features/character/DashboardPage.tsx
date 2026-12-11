@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { calendarDay, defaultCampaign, phaseDay } from '@forge/domain';
 import { useAuth } from '../auth/AuthContext';
@@ -30,6 +30,7 @@ export default function DashboardPage() {
   const { token, user, logout } = useAuth();
   const userId = user?.id ?? '';
   const qc = useQueryClient();
+  const { hash } = useLocation();
   const { feedback } = useForgeAudio();
   const enabled = !!token && !!userId;
 
@@ -73,6 +74,9 @@ export default function DashboardPage() {
   });
 
   const character = characterQuery.data;
+  useEffect(() => {
+    if (character && hash === '#daily-checkin-heading') document.getElementById('daily-checkin-heading')?.focus();
+  }, [character, hash]);
   const progress = progressQuery.data;
   const quests = questsQuery.data ?? [];
   const active = quests.filter((quest) => quest.status === 'ACTIVE');
@@ -141,7 +145,8 @@ export default function DashboardPage() {
           </div>
           {phase?.checkpointOn && <p className="hero-checkpoint">Checkpoint <time dateTime={phase.checkpointOn}>{dateLabel.format(new Date(phase.checkpointOn))}</time></p>}
           {progress ? <>
-            <div className="label-row"><strong>Úroveň {progress.level}</strong><strong>{progress.totalXp} XP</strong></div>
+            <div className="label-row"><Link to="/inventory"><strong>Úroveň {progress.level}</strong></Link>
+              <Link to="/journal?kind=xp"><strong>{progress.totalXp} XP</strong></Link></div>
             <progress aria-label="Postup k další úrovni" max={100} value={progress.progressPercent} />
             <p className="dashboard-muted">{progress.xpRemaining} XP do další úrovně</p>
           </> : <p className="dashboard-muted">{progressQuery.isPending ? 'Načítám postup…' : 'Postup se nepodařilo načíst.'}</p>}
@@ -151,6 +156,11 @@ export default function DashboardPage() {
       </section>
 
       <div className="day-column">
+        <nav className="panel living-actions" aria-label="Rychlé akce">
+          <Link to="/#daily-checkin-heading">Dnešní check-in</Link>
+          <Link to="/quests?new=1">Přidat quest</Link>
+          <Link to="/warrior">Silový výkon</Link>
+        </nav>
         {token && <WarriorSummary token={token} userId={userId} />}
         {token && <MysticTracker key={userId} token={token} />}
         <section className="panel" aria-labelledby="realms-heading">

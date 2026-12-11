@@ -22,3 +22,6 @@ forge-*-review.zip
 *.ogg
 *.flac
 *.m4a
+forge-data.json
+forge-soukroma-data.json
+forge-tyden-*.md

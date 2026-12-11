@@ -12,8 +12,9 @@ Stav k 11. 12. 2026. Modulární monolit tvoří React/Vite, Fastify a PostgreSQ
 | Audio engine a přehrávač | COMPLETE |
 | Férový protivník a odměny za quest | COMPLETE |
 | Inventář a herní odezva | PARTIAL |
-| Kronika a historie odměn | PARTIAL |
-| Hledání, příkazy a export vlastních dat | NOT STARTED |
+| Kronika a historie odměn | COMPLETE |
+| Hledání questů a arén, příkazy a export vlastních dat | COMPLETE |
+| Privacy Mode a oddělené soukromé odpovědi | COMPLETE |
 | Lokální záloha a izolovaný restore | COMPLETE |
 | Soukromá vzdálená záloha | BLOCKED |
 
@@ -24,3 +25,5 @@ Osobní záloha před migrací vznikla jako `forge-phase00-4b295890a4b7.dump` v 
 Arény mají deníky a statistiky podle období. Počítají skladbu tréninku z jednotlivých cviků, doklady dovedností ze zapsaných výstupů a grafy Rockstar z ručně spárovaných názvů videí. Deníky Mystic a Sovereign vyžadují otevření. Silové záznamy Asiru byly vloženy do jediného potvrzeného osobního profilu bez dat dosažení.
 
 Propojený protivník má jeden HP a prohraje po zápisu skutečného dokončení questu. Samostatnou konkrétní akci lze potvrdit ručně. Odměna protivníka a dokončeného questu se zapisují společně. Inventář ukazuje odemčené odměny a sbírku aktuálních rekordových achievementů. Nasazování kosmetiky na postavu zůstává otevřené.
+
+Kronika používá časové pásmo kampaně. Týdenní přehled pokrývá sedm kalendářních dní včetně dneška. Vyhledávání pokrývá navigaci, názvy questů a názvy uživatelských arén. Soukromý deník a tracker mají samostatná rozhraní s `Cache-Control: no-store`. Privacy Mode je volba prohlížeče podle účtu. GitHub API navíc nevrátilo žádný záznam nasazení.

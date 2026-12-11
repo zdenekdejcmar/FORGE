@@ -45,7 +45,7 @@ export const journalSchema = z.object({
   protect: z.string().trim().max(500).optional().or(z.literal('')),
 });
 
-export const journalDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+export const journalDateSchema = z.string().date();
 
 export const questCompletionRequestSchema = z.object({
   questId: uuidSchema,

@@ -54,6 +54,10 @@ Přehled současných funkcí je v [PROJECT_STATE.md](docs/PROJECT_STATE.md), p�
 
 Přihlášený přehrávač zůstává dostupný při navigaci. Pod názvem skladby najdeš playlist, import, hlasitosti a režim soustředění. Ovládání a původ hudby jsou v [AUDIO_SYSTEM.md](docs/AUDIO_SYSTEM.md).
 
+Kronika propojuje dokončení questů, ledger XP, rekordy, protivníky a uzavřené dny. Nabízí denní, sedmidenní a celkový přehled. Ctrl+K nebo tlačítko **Hledat** otevře navigaci a hledání názvů questů a arén. **Režim soukromí** skryje otevřené soukromé panely a pozastaví přístup k úplnému exportu v aktuálním prohlížeči.
+
+Z kroniky můžeš ručně stáhnout týdenní Markdown s počty a XP, běžný JSON export nebo výslovně potvrzený úplný export. Soukromé texty a tracker patří jen do úplného exportu. JSON slouží k přenosu čitelných dat. Při obnově celé databáze použij PostgreSQL archiv.
+
 ## Oddělené QA
 
 `pnpm test` a `pnpm exec playwright test` používají explicitní `FORGE_QA_DATABASE_URL` přidělenou izolované databázi, kterou předem migruj a pro scénář zrození vybav syntetickým seedem. QA procesy vynechají osobní soubory prostředí, mají syntetický podpisový klíč a nepoužívají Blizzard credentials. Playwright spouští vlastní web na 15173 a API na 13001.

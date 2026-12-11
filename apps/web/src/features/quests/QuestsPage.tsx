@@ -1,16 +1,18 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../../lib/api';
 import { useQuestCompletion } from './useQuestCompletion';
 import { useForgeAudio } from '../audio/ForgeAudio';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 export default function QuestsPage() {
   const { token, user } = useAuth();
   const { effect, feedback } = useForgeAudio();
   const qc = useQueryClient();
-  const [showForm, setShowForm] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const showForm = params.get('new') === '1';
+  const focus = params.get('focus');
   const [title, setTitle] = useState('');
   const [arenaId, setArenaId] = useState('');
   const [type, setType] = useState('MAIN');
@@ -19,13 +21,22 @@ export default function QuestsPage() {
 
   const arenasQuery = useQuery({ queryKey: ['arenas'], queryFn: () => api.getArenas(token!), enabled: !!token });
   const questsQuery = useQuery({ queryKey: ['quests'], queryFn: () => api.getQuests(token!), enabled: !!token });
+  useEffect(() => {
+    if (focus && questsQuery.data?.some(({ id }) => id === focus)) document.getElementById(`quest-${focus}`)?.focus();
+  }, [focus, questsQuery.data]);
+
+  function showQuestForm(show: boolean) {
+    const updated = new URLSearchParams(params);
+    if (show) updated.set('new', '1'); else updated.delete('new');
+    setParams(updated);
+  }
 
   const createQuest = useMutation({
     mutationFn: () => api.createQuest(token!, { title, arenaId, type, difficulty, xpReward, status: 'ACTIVE' }),
     onSuccess: () => {
       feedback({ effect: 'accepted', title: 'Quest přijat' });
       qc.invalidateQueries({ queryKey: ['quests'] });
-      setShowForm(false);
+      showQuestForm(false);
       setTitle('');
     },
   });
@@ -39,7 +50,7 @@ export default function QuestsPage() {
     <div className="page-shell">
       <div className="panel">
         <div className="section-header"><h1>Quest Log</h1><Link to="/">Dashboard</Link>
-          <button onClick={() => { effect('click'); setShowForm((v) => !v); }}>New Quest</button></div>
+          <button onClick={() => { effect('click'); showQuestForm(!showForm); }}>New Quest</button></div>
         {showForm && (
           <div className="stack form-box">
             <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
@@ -60,7 +71,7 @@ export default function QuestsPage() {
 
         <div className="quest-list">
           {quests.length === 0 ? <p className="empty-state">Your quest log is empty. Create the next thing worth fighting for.</p> : quests.map((quest) => (
-            <div key={quest.id} className="quest-row">
+            <div key={quest.id} id={`quest-${quest.id}`} tabIndex={-1} className="quest-row">
               <div>
                 <h3>{quest.title}</h3>
                 <p>{quest.status} • {quest.type} • {quest.difficulty} • {quest.xpReward} XP</p>

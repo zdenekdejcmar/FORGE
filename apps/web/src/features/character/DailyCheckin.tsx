@@ -5,6 +5,7 @@ import { archetypes, DAILY_DOMAINS, type Archetype, type CheckinInput, type Dail
 import { api, type Checkin, type Quest } from '../../lib/api';
 import { checkinLabels, stateLabels } from './checkin-labels';
 import { useForgeAudio } from '../audio/ForgeAudio';
+import { usePrivacyMode } from '../journal/ForgeTools';
 
 function storedStates(record?: Checkin | null): NonNullable<CheckinInput['states']> {
   try {
@@ -53,6 +54,8 @@ export default function DailyCheckin({ token, userId, record, pending, unavailab
   const [selected, setSelected] = useState<string>();
   const [energy, setEnergy] = useState(record?.energy ?? '');
   const [showPrivate, setShowPrivate] = useState(false);
+  const privacy = usePrivacyMode();
+  useEffect(() => { if (privacy) setShowPrivate(false); }, [privacy]);
   const [archetype, setArchetype] = useState<Archetype | ''>(record?.archetype ?? '');
 
   useEffect(() => {
@@ -106,7 +109,7 @@ export default function DailyCheckin({ token, userId, record, pending, unavailab
 
   return (
     <section className="panel daily-checkin" aria-labelledby="daily-checkin-heading">
-      <div className="section-header"><h2 id="daily-checkin-heading">Rychlý check-in</h2><Link to="/checkins">Historie</Link></div>
+      <div className="section-header"><h2 id="daily-checkin-heading" tabIndex={-1}>Rychlý check-in</h2><Link to="/checkins">Historie</Link></div>
       {pending ? <p>Načítám dnešní záznam…</p> : unavailable ? <p role="alert">Dnešní záznam se nepodařilo načíst.</p> : (
         <>
           <p className="dashboard-muted">Hotovo {done} · Odpočinek {rest} · Momentum {record?.momentum ?? 0}</p>
@@ -142,10 +145,10 @@ export default function DailyCheckin({ token, userId, record, pending, unavailab
                   </select></label>
                 </div>
               </details>
-              <button type="button" aria-expanded={showPrivate} onClick={() => setShowPrivate((visible) => !visible)}>
-                {showPrivate ? 'Skrýt soukromé údaje check-inu' : 'Otevřít soukromé údaje check-inu'}
+              <button type="button" aria-expanded={showPrivate && !privacy} disabled={privacy} onClick={() => setShowPrivate((visible) => !visible)}>
+                {showPrivate && !privacy ? 'Skrýt soukromé údaje check-inu' : 'Otevřít soukromé údaje check-inu'}
               </button>
-              {showPrivate && <PrivateFields token={token} key={record?.entryDate ?? 'today'} />}
+              {showPrivate && !privacy && <PrivateFields token={token} key={record?.entryDate ?? 'today'} />}
               <div className="form-actions"><button type="submit">Uložit check-in</button></div>
             </fieldset>
             {save.isSuccess && <p role="status">Check-in je uložený.</p>}

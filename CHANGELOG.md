@@ -1,5 +1,12 @@
 # Changelog
 
+## Immortal Realms · Chronicle & Intelligence
+
+- Kronika sjednocuje historii XP, questů, rekordů, protivníků a uzavřených dnů s časovými, kategoriálními a arénovými filtry.
+- Ctrl+K otevírá rychlé akce a hledání názvů questů a arén. Přesná vyhledávací fráze se posílá v těle požadavku.
+- Privacy Mode zavírá otevřené soukromé části, které samostatně načítají chráněné hodnoty po přihlášení a výslovném otevření.
+- Týdenní Markdown obsahuje souhrnné počty. JSON export ve výchozím stavu vynechává soukromé údaje. Úplná vlastní data mají samostatný potvrzený export.
+
 ## Immortal Realms · Immersive Experience
 
 - Společný přehrávač nabízí pět syntetizovaných profilů, lokální import, playlist, oddělené hlasitosti, mute a režim soustředění.

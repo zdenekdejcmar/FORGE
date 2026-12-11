@@ -1,5 +1,5 @@
 # Roadmap
 
-1. Rozšířit kroniku o týdenní přehled a XP ledger. Přidat vyhledávání, příkazy, Privacy Mode a explicitní exporty s povolenými poli.
-2. Ověřit migrace, release zálohu, hlavní scénáře na desktopu i mobilu a připravit sedmidenní playtest.
-3. Rozšířit inventář o nasazování kosmetiky a otestovat čitelnost odměn na profilu.
+1. Ověřit release zálohu, hlavní scénáře na desktopu i mobilu a připravit sedmidenní playtest.
+2. Rozšířit inventář o nasazování kosmetiky a otestovat čitelnost odměn na profilu.
+3. Rozšířit hledání o strukturované výstupy arén se samostatnou volbou sdílení.

@@ -58,6 +58,9 @@ it('keeps Mystic milestone awards private and unique across concurrent reveal, r
   const reset = { activeId: start.id, nextId: randomUUID() };
   expect((await other('POST', `${base}/reset`, reset)).statusCode).toBe(409);
   await Promise.all([owner('POST', `${base}/reset`, reset), owner('POST', `${base}/reset`, reset)]);
+  await app.close();
+  app = await buildApp();
+  await app.ready();
   const loaded = (await owner('POST', `${base}/reveal`)).json();
   expect(loaded.active.id).toBe(reset.nextId);
   expect(loaded.history).toHaveLength(1);

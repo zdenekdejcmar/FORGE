@@ -1,0 +1,107 @@
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { realmIds, realms, type SearchResult } from '@forge/domain';
+import { useAuth } from '../auth/AuthContext';
+import { api } from '../../lib/api';
+import './chronicle.css';
+
+const PrivacyContext = createContext(false);
+export const usePrivacyMode = () => useContext(PrivacyContext);
+
+const destinations = [
+  { title: 'Dashboard', path: '/' },
+  { title: 'Denní check-in', path: '/#daily-checkin-heading' },
+  { title: 'Silové rekordy', path: '/warrior' },
+  { title: 'Questy', path: '/quests' },
+  { title: 'Kronika', path: '/journal' },
+  { title: 'XP transakce', path: '/journal?kind=xp' },
+  { title: 'Inventář', path: '/inventory' },
+  ...realmIds.map((id) => ({ title: realms[id].name, path: `/realms/${id}` })),
+];
+
+export default function ForgeTools({ children }: { children: ReactNode }) {
+  const { token, user } = useAuth();
+  return token && user ? <AccountTools key={user.id} token={token} userId={user.id}>{children}</AccountTools> : <>{children}</>;
+}
+
+function AccountTools({ token, userId, children }: { token: string; userId: string; children: ReactNode }) {
+  const privacyKey = `forge-privacy:${userId}`;
+  const [privacy, setPrivacy] = useState(() => {
+    try { return localStorage.getItem(privacyKey) === 'on'; } catch { return false; }
+  });
+  const [open, setOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    try { localStorage.setItem(privacyKey, privacy ? 'on' : 'off'); } catch { /* The preference still applies in this tab. */ }
+  }, [privacyKey, privacy]);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        if (dialog.current?.open) dialog.current.close();
+        else setOpen(true);
+      }
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
+  useEffect(() => {
+    if (open && dialog.current && !dialog.current.open) {
+      dialog.current.showModal();
+      dialog.current.querySelector('input')?.focus();
+    }
+  }, [open]);
+  return <PrivacyContext.Provider value={privacy}>
+    <div className="forge-tools" lang="cs">
+      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>Hledat <kbd>Ctrl K</kbd></button>
+      <button type="button" aria-pressed={privacy} onClick={() => setPrivacy((active) => !active)}>Režim soukromí</button>
+    </div>
+    {children}
+    <dialog className="forge-command" ref={dialog} onClose={() => setOpen(false)} aria-labelledby="forge-command-label">
+      {open && <CommandSearch token={token} close={() => dialog.current?.close()} />}
+    </dialog>
+  </PrivacyContext.Provider>;
+}
+
+function CommandSearch({ token, close }: { token: string; close: () => void }) {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState<{ query: string; results: SearchResult[]; error: boolean }>();
+  const trimmed = query.trim();
+  const local = destinations.filter(({ title }) => title.toLocaleLowerCase('cs').includes(trimmed.toLocaleLowerCase('cs')));
+  const remote = search?.query === trimmed ? search.results : [];
+  useEffect(() => {
+    if (trimmed.length < 2) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void api.search(token, trimmed, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]))
+        .then((results) => { if (!controller.signal.aborted) setSearch({ query: trimmed, results, error: false }); })
+        .catch(() => { if (!controller.signal.aborted) setSearch({ query: trimmed, results: [], error: true }); });
+    }, 180);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [token, trimmed]);
+
+  const actions = [
+    ...local,
+    ...remote.map(({ id, kind, title }) => ({
+      title: `${kind === 'quest' ? 'Quest' : 'Aréna'} · ${title}`,
+      path: `${kind === 'quest' ? '/quests' : '/arenas'}?focus=${encodeURIComponent(id)}`,
+    })),
+  ];
+  function choose(path: string) { close(); navigate(path); }
+  return <>
+    <div className="section-header"><h2 id="forge-command-label">Hledat ve FORGE</h2><button onClick={close}>Zavřít</button></div>
+    <form onSubmit={(event) => {
+      event.preventDefault();
+      if (actions.length === 1) choose(actions[0].path);
+    }}>
+      <label>Stránka, quest nebo aréna<input value={query} maxLength={100} onChange={(event) => setQuery(event.target.value)} /></label>
+    </form>
+    {trimmed.length >= 2 && search?.query !== trimmed && <p role="status">Hledám…</p>}
+    {search?.query === trimmed && search.error && <p role="alert">Questy a arény se nepodařilo prohledat.</p>}
+    {!actions.length && (trimmed.length < 2 || search?.query === trimmed) && <p>Žádný výsledek.</p>}
+    <ul className="command-results">{actions.map(({ title, path }) =>
+      <li key={path}><button onClick={() => choose(path)}>{title}</button></li>)}</ul>
+  </>;
+}
