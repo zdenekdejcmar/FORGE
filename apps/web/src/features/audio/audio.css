@@ -1,0 +1,52 @@
+.forge-experience { padding-bottom: max(6.5rem, env(safe-area-inset-bottom)); }
+.forge-audio {
+  position: fixed;
+  z-index: 8;
+  bottom: 0;
+  inset-inline: 0;
+  padding: .5rem max(.7rem, env(safe-area-inset-left)) max(.5rem, env(safe-area-inset-bottom));
+  color: #f3eef5;
+  background: #1c1824;
+  border-top: 1px solid #81674a;
+}
+.audio-transport { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem; }
+.forge-audio button, .forge-audio summary { min-height: 44px; }
+.forge-audio summary { max-width: min(85vw, 22rem); padding: .65rem; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #efc88b; }
+.audio-options {
+  position: absolute;
+  bottom: 100%;
+  inset-inline-end: .5rem;
+  width: min(25rem, calc(100vw - 1rem));
+  max-height: 65vh;
+  overflow: auto;
+  display: grid;
+  gap: .55rem;
+  padding: 1rem;
+  background: #282031;
+  border: 1px solid #81674a;
+  border-radius: .4rem;
+}
+.audio-options label { display: block; }
+.audio-options label > input:not([type='checkbox']), .audio-options select { display: block; width: 100%; }
+.audio-error { text-align: center; margin: .25rem 0 0; }
+.forge-audio :focus-visible, .forge-feedback :focus-visible { outline: 3px solid #e8ba67; outline-offset: 3px; }
+.forge-feedback {
+  position: fixed;
+  z-index: 7;
+  inset: auto max(1rem, calc((100% - 1220px) / 2)) 7rem auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  max-width: calc(100vw - 2rem);
+  padding: .8rem 1rem;
+  background: #282031;
+  color: #f1d49e;
+  border: 1px solid #b59059;
+  border-radius: .45rem;
+  animation: forge-reward .28s ease-out;
+}
+.forge-feedback span { display: block; }
+.forge-feedback.level-up { border-width: 2px; box-shadow: 0 0 2rem #e8ba6750; font-size: 1.18rem; }
+@keyframes forge-reward { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .forge-feedback { animation: none; } }

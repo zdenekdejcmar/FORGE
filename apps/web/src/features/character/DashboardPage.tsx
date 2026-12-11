@@ -11,6 +11,8 @@ import SeasonPanel from '../hearthstone/SeasonPanel';
 import MysticTracker from '../living/MysticTracker';
 import { WarriorSummary } from '../living/WarriorPage';
 import { RealmLinks } from '../living/RealmPage';
+import { useForgeAudio } from '../audio/ForgeAudio';
+import { useQuestCompletion } from '../quests/useQuestCompletion';
 import './black-empire.css';
 
 const dateLabel = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -28,6 +30,7 @@ export default function DashboardPage() {
   const { token, user, logout } = useAuth();
   const userId = user?.id ?? '';
   const qc = useQueryClient();
+  const { feedback } = useForgeAudio();
   const enabled = !!token && !!userId;
 
   const characterQuery = useQuery({ queryKey: ['character'], queryFn: () => api.getCharacter(token!), enabled, retry: false });
@@ -54,23 +57,19 @@ export default function DashboardPage() {
     void qc.invalidateQueries({ queryKey: ['fair-today', userId] });
   }, [enabled, today, qc, userId]);
 
-  const completeQuest = useMutation({
-    mutationFn: (questId: string) => api.completeQuest(token!, questId),
-    onSuccess: () => Promise.all([
-      qc.invalidateQueries({ queryKey: ['quests'] }),
-      qc.invalidateQueries({ queryKey: ['character'] }),
-      qc.invalidateQueries({ queryKey: ['progress-character'] }),
-      qc.invalidateQueries({ queryKey: ['arenas'] }),
-    ]),
-  });
+  const completeQuest = useQuestCompletion(token, userId);
 
   const finishOpponent = useMutation({
     mutationFn: (id: string) => api.defeatFairEnemy(token!, id),
-    onSuccess: () => Promise.all([
-      qc.invalidateQueries({ queryKey: ['fair-today', userId] }),
-      qc.invalidateQueries({ queryKey: ['progress-character'] }),
-      qc.invalidateQueries({ queryKey: ['attributes'] }),
-    ]),
+    onSuccess: (result) => {
+      if (result.newlyDefeated) feedback({ effect: 'opponent', title: 'Protivník poražen', xp: result.xp });
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: ['fair-today', userId] }),
+        qc.invalidateQueries({ queryKey: ['progress-character'] }),
+        qc.invalidateQueries({ queryKey: ['attributes'] }),
+        qc.invalidateQueries({ queryKey: ['chronicle'] }),
+      ]);
+    },
   });
 
   const character = characterQuery.data;
@@ -82,6 +81,7 @@ export default function DashboardPage() {
   const featured = pinned ?? active.find((quest) => quest.type === 'DAILY') ?? active[0];
   const otherQuests = active.filter((quest) => quest.id !== featured?.id);
   const opponent = fairEnemyQuery.data;
+  const opponentQuest = quests.find((quest) => quest.id === opponent?.questId);
   const rebirth = rebirthLabel(rebirthQuery.data?.metadata);
   const phase = settings.phase;
   const day = phase ? phaseDay(phase.startsOn, now) : 0;
@@ -121,6 +121,7 @@ export default function DashboardPage() {
           <Link to="/arenas">Arény</Link>
           <Link to="/warrior">Warrior</Link>
           <Link to="/journal">Kronika</Link>
+          <Link to="/inventory">Inventář</Link>
           <a href="#kampan">Nastavení</a>
         </nav>
       </header>
@@ -179,8 +180,11 @@ export default function DashboardPage() {
             <div>
               <h3>{opponent.name}</h3>
               {opponent.action && <p>{opponent.action}</p>}
+              <p>{opponent.status === 'DEFEATED' ? '0 / 1 HP' : '1 / 1 HP'}</p>
               {opponent.status === 'ACTIVE' ? (
-                <button disabled={finishOpponent.isPending} onClick={() => finishOpponent.mutate(opponent.id)}>Akce hotová</button>
+                opponent.questId && opponentQuest?.status !== 'COMPLETED'
+                  ? <p>Podmínka vítězství · <Link to="/quests">{opponentQuest?.title ?? 'Dokončit spojený quest'}</Link></p>
+                  : <button disabled={finishOpponent.isPending} onClick={() => finishOpponent.mutate(opponent.id)}>Akce hotová</button>
               ) : <p role="status">{opponent.status === 'DEFEATED' ? 'Překážka překonána.' : 'Překážka odložena.'}</p>}
               {finishOpponent.isError && <p role="alert">Akci se nepodařilo uložit.</p>}
             </div>

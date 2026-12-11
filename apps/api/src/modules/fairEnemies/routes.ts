@@ -1,11 +1,14 @@
 import { FastifyPluginAsync } from 'fastify';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import { z } from 'zod';
-import { ownsQuest, todayForUser } from '../campaign/day.js';
+import { todayForUser } from '../campaign/day.js';
+import { creditedQuest, defeatLockedOpponent } from './rewards.js';
+import { ConflictError, NotFoundError } from '../../shared/errors/http.js';
 import {
   fairEnemies,
   characters,
-  xpTransactions,
+  questCompletions,
+  quests,
 } from '../../../../../packages/db/src/schema';
 
 const enemySchema = z.object({
@@ -14,7 +17,7 @@ const enemySchema = z.object({
   questId: z.string().uuid().optional(),
   difficulty: z.enum(['NORMAL', 'HARD', 'EPIC']).default('NORMAL'),
   primaryAttribute: z.string().trim().min(1).max(64).optional(),
-  xpReward: z.number().int().min(0).max(2_147_483_647).default(0),
+  xpReward: z.number().int().min(0).max(10000).default(0),
 }).strict();
 
 const fairRoutes: FastifyPluginAsync = async (app) => {
@@ -42,6 +45,7 @@ const fairRoutes: FastifyPluginAsync = async (app) => {
         .where(
           and(
             eq(fairEnemies.characterId, character[0].id),
+            eq(fairEnemies.userId, userId),
             eq(fairEnemies.entryDate, today),
           ),
         )
@@ -61,10 +65,6 @@ const fairRoutes: FastifyPluginAsync = async (app) => {
         return reply.code(400).send({ error: { code: 'INVALID_OPPONENT', message: 'Zkontrolujte překážku a zvolenou akci.' } });
       }
       const enemy = parsed.data;
-      if (enemy.questId && !await ownsQuest(app.db, userId, enemy.questId)) {
-        return reply.code(404).send({ error: { code: 'QUEST_NOT_FOUND', message: 'Vybraný quest nebyl nalezen.' } });
-      }
-
       const character = await app.db
         .select()
         .from(characters)
@@ -80,16 +80,29 @@ const fairRoutes: FastifyPluginAsync = async (app) => {
       }
 
       const today = await todayForUser(app.db, userId);
-
-      const [created] = await app.db.insert(fairEnemies)
-        .values({ ...enemy, userId, characterId: character[0].id, entryDate: today })
-        .onConflictDoNothing({ target: [fairEnemies.characterId, fairEnemies.entryDate] })
-        .returning();
-      if (created) return reply.code(201).send(created);
-
-      const [existing] = await app.db.select().from(fairEnemies)
-        .where(and(eq(fairEnemies.userId, userId), eq(fairEnemies.characterId, character[0].id), eq(fairEnemies.entryDate, today)));
-      return reply.code(200).send(existing);
+      const characterId = character[0].id;
+      const result = await app.db.transaction(async (tx) => {
+        const day = and(eq(fairEnemies.userId, userId), eq(fairEnemies.characterId, characterId), eq(fairEnemies.entryDate, today));
+        if (enemy.questId) {
+          const [quest] = await tx.select({ status: quests.status }).from(quests).where(and(
+            eq(quests.id, enemy.questId), eq(quests.userId, userId),
+          )).for('update');
+          if (!quest) throw new NotFoundError('QUEST_NOT_FOUND', 'Vybraný quest nebyl nalezen.');
+          const [todayEnemy] = await tx.select().from(fairEnemies).where(day);
+          if (todayEnemy) return { status: 200, enemy: todayEnemy };
+          if (quest.status !== 'ACTIVE') throw new ConflictError('QUEST_NOT_ACTIVE', 'Propojte aktivní quest.');
+          const [linked] = await tx.select({ id: fairEnemies.id }).from(fairEnemies).where(and(
+            eq(fairEnemies.userId, userId), eq(fairEnemies.questId, enemy.questId), ne(fairEnemies.status, 'ABANDONED'),
+          )).limit(1);
+          if (linked) throw new ConflictError('QUEST_ALREADY_LINKED', 'Tento quest už má protivníka.');
+        }
+        const [created] = await tx.insert(fairEnemies).values({ ...enemy, userId, characterId, entryDate: today })
+          .onConflictDoNothing({ target: [fairEnemies.characterId, fairEnemies.entryDate] }).returning();
+        if (created) return { status: 201, enemy: created };
+        const [existing] = await tx.select().from(fairEnemies).where(day);
+        return { status: 200, enemy: existing };
+      });
+      return reply.code(result.status).send(result.enemy);
     },
   );
 
@@ -101,6 +114,12 @@ const fairRoutes: FastifyPluginAsync = async (app) => {
       const userId = request.user!.id;
 
       const result = await app.db.transaction(async (tx) => {
+        const [linked] = await tx.select({ questId: fairEnemies.questId }).from(fairEnemies)
+          .where(and(eq(fairEnemies.id, params.id), eq(fairEnemies.userId, userId)));
+        if (linked?.questId) {
+          await tx.select({ id: quests.id }).from(quests)
+            .where(and(eq(quests.id, linked.questId), eq(quests.userId, userId))).for('update');
+        }
         const row = await tx
           .select()
           .from(fairEnemies)
@@ -124,6 +143,8 @@ const fairRoutes: FastifyPluginAsync = async (app) => {
           return {
             kind: 'DEFEATED' as const,
             enemy,
+            newlyDefeated: false,
+            xp: 0,
           };
         }
 
@@ -133,55 +154,13 @@ const fairRoutes: FastifyPluginAsync = async (app) => {
           };
         }
 
-        await tx
-          .update(fairEnemies)
-          .set({
-            status: 'DEFEATED',
-            completedAt: new Date(),
-          })
-          .where(
-            and(
-              eq(fairEnemies.id, params.id),
-              eq(fairEnemies.userId, userId),
-            ),
-          );
-
-        const existingXp = await tx
-          .select()
-          .from(xpTransactions)
-          .where(
-            and(
-              eq(xpTransactions.sourceType, 'FAIR_ENEMY'),
-              eq(xpTransactions.sourceId, params.id),
-            ),
-          )
-          .limit(1);
-
-        if (existingXp.length === 0 && enemy.xpReward > 0) {
-          await tx.insert(xpTransactions).values({
-            userId,
-            characterId: enemy.characterId,
-            amount: enemy.xpReward,
-            sourceType: 'FAIR_ENEMY',
-            sourceId: params.id,
-          });
+        if (enemy.questId) {
+          const [completion] = await tx.select({ id: questCompletions.id }).from(questCompletions)
+            .where(and(eq(questCompletions.questId, enemy.questId), eq(questCompletions.userId, userId)));
+          if (!completion) return { kind: 'QUEST_PENDING' as const };
+          if (await creditedQuest(tx, userId, enemy.questId)) return { kind: 'QUEST_USED' as const };
         }
-
-        const updated = await tx
-          .select()
-          .from(fairEnemies)
-          .where(
-            and(
-              eq(fairEnemies.id, params.id),
-              eq(fairEnemies.userId, userId),
-            ),
-          )
-          .limit(1);
-
-        return {
-          kind: 'DEFEATED' as const,
-          enemy: updated[0],
-        };
+        return { kind: 'DEFEATED' as const, newlyDefeated: true, ...await defeatLockedOpponent(tx, enemy, new Date()) };
       });
 
       if (result.kind === 'NOT_FOUND') {
@@ -200,7 +179,14 @@ const fairRoutes: FastifyPluginAsync = async (app) => {
         });
       }
 
-      return reply.code(200).send(result.enemy);
+      if (result.kind === 'QUEST_PENDING') {
+        return reply.code(409).send({ error: { code: 'QUEST_PENDING', message: 'Nejdřív dokončete spojený quest.' } });
+      }
+      if (result.kind === 'QUEST_USED') {
+        return reply.code(409).send({ error: { code: 'QUEST_USED', message: 'Za tento quest už byl protivník poražen.' } });
+      }
+
+      return reply.code(200).send({ ...result.enemy, newlyDefeated: result.newlyDefeated, xp: result.xp });
     },
   );
 

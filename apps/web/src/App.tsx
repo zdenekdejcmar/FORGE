@@ -9,6 +9,8 @@ import JournalPage from './features/journal/JournalPage';
 import WarriorPage from './features/living/WarriorPage';
 import CheckinHistory from './features/living/CheckinHistory';
 import RealmPage from './features/living/RealmPage';
+import { ForgeAudio } from './features/audio/ForgeAudio';
+import InventoryPage from './features/living/InventoryPage';
 import { AuthProvider, useAuth } from './features/auth/AuthContext';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -19,6 +21,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <AuthProvider>
+      <ForgeAudio>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -30,7 +33,9 @@ export default function App() {
         <Route path="/warrior/:lift?" element={<ProtectedRoute><WarriorPage /></ProtectedRoute>} />
         <Route path="/checkins" element={<ProtectedRoute><CheckinHistory /></ProtectedRoute>} />
         <Route path="/realms/:realm" element={<ProtectedRoute><RealmPage /></ProtectedRoute>} />
+        <Route path="/inventory" element={<ProtectedRoute><InventoryPage /></ProtectedRoute>} />
       </Routes>
+      </ForgeAudio>
     </AuthProvider>
   );
 }

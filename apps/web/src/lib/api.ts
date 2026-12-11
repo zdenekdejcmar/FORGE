@@ -52,6 +52,13 @@ type Character = { id: string; name: string; title?: string | null; archetype?: 
 type Arena = { id: string; name: string; slug: string; description?: string | null; userId?: string; createdAt?: string; updatedAt?: string; deletedAt?: string | null };
 export type Quest = { id: string; title: string; description?: string | null; arenaId: string; type: string; difficulty: string; xpReward: number; status?: string; dueAt?: string | null };
 type CharacterProgress = { level: number; totalXp: number; xpIntoLevel: number; xpRemaining: number; progressPercent: number };
+type QuestCompletion = {
+  reward: { xp: number };
+  characterProgress: CharacterProgress;
+  levelUp: { character: boolean; arena: boolean };
+  opponentsDefeated: number;
+  opponentXp: number;
+};
 type ArenaProgress = Arena & CharacterProgress;
 
 export type Checkin = {
@@ -74,9 +81,10 @@ export type FairEnemyInput = {
   xpReward?: number;
 };
 
-export type FairEnemy = FairEnemyInput & {
+export type FairEnemy = Omit<FairEnemyInput, 'questId'> & {
   id: string;
   status: 'ACTIVE' | 'DEFEATED' | 'ABANDONED';
+  questId?: string | null;
 };
 
 export type Performance = { id: string; grams: number; performedOn: string | null; baseline: boolean };
@@ -130,7 +138,7 @@ export const api = {
   getArenas: (token: string) => request<ArenaProgress[]>('/arenas', { method: 'GET' }, token),
   createQuest: (token: string, payload: any) => request<Quest>('/quests', { method: 'POST', body: JSON.stringify(payload) }, token),
   getQuests: (token: string) => request<Quest[]>('/quests', { method: 'GET' }, token),
-  completeQuest: (token: string, questId: string) => request<any>(`/quests/${questId}/complete`, { method: 'POST' }, token),
+  completeQuest: (token: string, questId: string) => request<QuestCompletion>(`/quests/${questId}/complete`, { method: 'POST' }, token),
   getProgressCharacter: (token: string) => request<CharacterProgress>('/progress/character', { method: 'GET' }, token),
   getProgressArenas: (token: string) => request<ArenaProgress[]>('/progress/arenas', { method: 'GET' }, token),
   getJournal: (token: string) => request<any[]>('/journal', { method: 'GET' }, token),
@@ -145,7 +153,7 @@ export const api = {
   completeDay: (token: string) => request<{ totalXp: number; newlyResolved: boolean }>('/daily/complete', { method: 'POST' }, token),
   getFairEnemyToday: (token: string) => request<FairEnemy | null>('/fair-enemies/today', { method: 'GET' }, token),
   createFairEnemy: (token: string, payload: FairEnemyInput) => request<FairEnemy>('/fair-enemies/today', { method: 'POST', body: JSON.stringify(payload) }, token),
-  defeatFairEnemy: (token: string, id: string) => request<any>(`/fair-enemies/${id}/defeat`, { method: 'POST' }, token),
+  defeatFairEnemy: (token: string, id: string) => request<FairEnemy & { newlyDefeated: boolean; xp: number }>(`/fair-enemies/${id}/defeat`, { method: 'POST' }, token),
   abandonFairEnemy: (token: string, id: string) => request<any>(`/fair-enemies/${id}/abandon`, { method: 'POST' }, token),
   getAttributes: (token: string) => request<any[]>('/attributes', { method: 'GET' }, token),
 };

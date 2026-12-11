@@ -90,9 +90,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
     await expect(featured.getByText('Mise je dokončená.')).toBeVisible();
     const retry = await page.request.post(`${qaApiUrl}/quests/${quest.id}/complete`, { headers });
     expect(retry.status()).toBe(409);
-    await expect(hero.getByText('50 XP', { exact: true })).toBeVisible();
+    await expect(hero.getByText('60 XP', { exact: true })).toBeVisible();
+    await expect(page.getByText('0 / 1 HP', { exact: true })).toBeVisible();
     await page.reload();
-    await expect(hero.getByText('50 XP', { exact: true })).toBeVisible();
+    await expect(hero.getByText('60 XP', { exact: true })).toBeVisible();
     await expect(featured.getByText('Mise je dokončená.')).toBeVisible();
   });
 }

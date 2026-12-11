@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { archetypes, DAILY_DOMAINS, type Archetype, type CheckinInput, type DailyDomainName, type DailyState } from '@forge/domain';
 import { api, type Checkin, type Quest } from '../../lib/api';
 import { checkinLabels, stateLabels } from './checkin-labels';
+import { useForgeAudio } from '../audio/ForgeAudio';
 
 function storedStates(record?: Checkin | null): NonNullable<CheckinInput['states']> {
   try {
@@ -47,6 +48,7 @@ export default function DailyCheckin({ token, userId, record, pending, unavailab
   featured?: Quest;
 }) {
   const qc = useQueryClient();
+  const { effect, feedback } = useForgeAudio();
   const [states, setStates] = useState(() => storedStates(record));
   const [selected, setSelected] = useState<string>();
   const [energy, setEnergy] = useState(record?.energy ?? '');
@@ -63,18 +65,23 @@ export default function DailyCheckin({ token, userId, record, pending, unavailab
   const save = useMutation({
     mutationFn: (payload: CheckinInput) => api.postDailyCheckin(token, payload),
     onSuccess: (saved) => {
+      effect('checkin');
       qc.setQueryData(['daily-today', userId], saved);
       void qc.invalidateQueries({ queryKey: ['checkin-history', userId] });
     },
   });
   const finish = useMutation({
     mutationFn: () => api.completeDay(token),
-    onSuccess: () => Promise.all([
-      qc.invalidateQueries({ queryKey: ['daily-today', userId] }),
-      qc.invalidateQueries({ queryKey: ['checkin-history', userId] }),
-      qc.invalidateQueries({ queryKey: ['progress-character'] }),
-      qc.invalidateQueries({ queryKey: ['attributes'] }),
-    ]),
+    onSuccess: (result) => {
+      if (result.newlyResolved) feedback({ effect: 'checkin', title: 'Den uzavřen', xp: result.totalXp });
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: ['daily-today', userId] }),
+        qc.invalidateQueries({ queryKey: ['checkin-history', userId] }),
+        qc.invalidateQueries({ queryKey: ['progress-character'] }),
+        qc.invalidateQueries({ queryKey: ['attributes'] }),
+        qc.invalidateQueries({ queryKey: ['chronicle'] }),
+      ]);
+    },
   });
   const selectedQuest = selected ?? featured?.id ?? '';
   const choices = quests.filter((quest) => quest.status === 'ACTIVE' || quest.id === selectedQuest);

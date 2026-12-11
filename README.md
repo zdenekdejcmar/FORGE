@@ -52,6 +52,8 @@ Pro ruční obnovu si připrav nový prázdný PostgreSQL 16, oddělený od akti
 
 Přehled současných funkcí je v [PROJECT_STATE.md](docs/PROJECT_STATE.md), předání práce v [AI_HANDOFF.md](docs/AI_HANDOFF.md).
 
+Přihlášený přehrávač zůstává dostupný při navigaci. Pod názvem skladby najdeš playlist, import, hlasitosti a režim soustředění. Ovládání a původ hudby jsou v [AUDIO_SYSTEM.md](docs/AUDIO_SYSTEM.md).
+
 ## Oddělené QA
 
 `pnpm test` a `pnpm exec playwright test` používají explicitní `FORGE_QA_DATABASE_URL` přidělenou izolované databázi, kterou předem migruj a pro scénář zrození vybav syntetickým seedem. QA procesy vynechají osobní soubory prostředí, mají syntetický podpisový klíč a nepoužívají Blizzard credentials. Playwright spouští vlastní web na 15173 a API na 13001.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Immortal Realms · Immersive Experience
+
+- Společný přehrávač nabízí pět syntetizovaných profilů, lokální import, playlist, oddělené hlasitosti, mute a režim soustředění.
+- Skutečné dokončení questu automaticky porazí propojeného protivníka a atomicky připíše odměny. Opakované potvrzení stejného výsledku XP nepřidá.
+- Questy, XP, level up, rekordy, protivníci, check-in a soukromé milníky mají herní odezvu. Inventář ukazuje tituly, emblém, rámeček a rekordové achievementy.
+
 ## Immortal Realms · Living Realms
 
 - Dashboard a index arén zpřístupňují Mystic, Warrior, Developer, Rockstar, Sovereign a Discipline. Každá aréna má zapisovatelné a editovatelné deníky a přehled období.

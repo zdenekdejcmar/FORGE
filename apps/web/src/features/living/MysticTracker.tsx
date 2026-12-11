@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { millisecondsPerDay, mysticMilestones } from '@forge/domain';
 import { api, type MysticSnapshot } from '../../lib/api';
+import { useForgeAudio } from '../audio/ForgeAudio';
 
 const dateTime = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeStyle: 'medium' });
 const browserZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -27,6 +28,9 @@ export default function MysticTracker({ token }: { token: string }) {
 }
 
 function PrivateTracker({ token, close }: { token: string; close: () => void }) {
+  const { effect } = useForgeAudio();
+  const latestEffect = useRef(effect);
+  useEffect(() => { latestEffect.current = effect; }, [effect]);
   const [snapshot, setSnapshot] = useState<MysticSnapshot>();
   const [now, setNow] = useState(Date.now);
   const [error, setError] = useState('');
@@ -37,6 +41,7 @@ function PrivateTracker({ token, close }: { token: string; close: () => void }) 
   const [clock, setClock] = useState({ server: 0, local: 0 });
 
   function apply(next: MysticSnapshot) {
+    if (next.newlyEarned.length) latestEffect.current('mystic');
     const local = Date.now();
     setSnapshot(next);
     setNow(local);

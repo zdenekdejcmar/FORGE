@@ -2,9 +2,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../../lib/api';
+import { useQuestCompletion } from './useQuestCompletion';
+import { useForgeAudio } from '../audio/ForgeAudio';
+import { Link } from 'react-router-dom';
 
 export default function QuestsPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const { effect, feedback } = useForgeAudio();
   const qc = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState('');
@@ -19,16 +23,14 @@ export default function QuestsPage() {
   const createQuest = useMutation({
     mutationFn: () => api.createQuest(token!, { title, arenaId, type, difficulty, xpReward, status: 'ACTIVE' }),
     onSuccess: () => {
+      feedback({ effect: 'accepted', title: 'Quest přijat' });
       qc.invalidateQueries({ queryKey: ['quests'] });
       setShowForm(false);
       setTitle('');
     },
   });
 
-  const completeQuest = useMutation({
-    mutationFn: (questId: string) => api.completeQuest(token!, questId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['quests'] }),
-  });
+  const completeQuest = useQuestCompletion(token, user?.id);
 
   const quests = questsQuery.data ?? [];
   const arenas = arenasQuery.data ?? [];
@@ -36,11 +38,13 @@ export default function QuestsPage() {
   return (
     <div className="page-shell">
       <div className="panel">
-        <div className="section-header"><h1>Quest Log</h1><button onClick={() => setShowForm((v) => !v)}>New Quest</button></div>
+        <div className="section-header"><h1>Quest Log</h1><Link to="/">Dashboard</Link>
+          <button onClick={() => { effect('click'); setShowForm((v) => !v); }}>New Quest</button></div>
         {showForm && (
           <div className="stack form-box">
             <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
             <label>Arena<select value={arenaId} onChange={(e) => setArenaId(e.target.value)}>
+              <option value="">Vyberte arénu</option>
               {arenas.map((arena) => <option key={arena.id} value={arena.id}>{arena.name}</option>)}
             </select></label>
             <label>Type<select value={type} onChange={(e) => setType(e.target.value)}>
@@ -61,10 +65,12 @@ export default function QuestsPage() {
                 <h3>{quest.title}</h3>
                 <p>{quest.status} • {quest.type} • {quest.difficulty} • {quest.xpReward} XP</p>
               </div>
-              <button onClick={() => completeQuest.mutate(quest.id)} disabled={quest.status === 'COMPLETED'}>{quest.status === 'COMPLETED' ? 'Completed' : 'Complete'}</button>
+              <button onClick={() => completeQuest.mutate(quest.id)} disabled={completeQuest.isPending || quest.status === 'COMPLETED' || quest.status === 'ABANDONED'}>{quest.status === 'COMPLETED' ? 'Completed' : 'Complete'}</button>
             </div>
           ))}
         </div>
+        {createQuest.isError && <p role="alert">{createQuest.error.message}</p>}
+        {completeQuest.isError && <p role="alert">{completeQuest.error.message}</p>}
       </div>
     </div>
   );

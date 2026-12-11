@@ -9,8 +9,9 @@ Stav k 11. 12. 2026. Modulární monolit tvoří React/Vite, Fastify a PostgreSQ
 | Mystic tracker a šest soukromých milníků | COMPLETE |
 | Denní check-in, historie a uzavření dne | COMPLETE |
 | Šest specializovaných arén | COMPLETE |
-| Audio engine a přehrávač | NOT STARTED |
-| Férový protivník | PARTIAL |
+| Audio engine a přehrávač | COMPLETE |
+| Férový protivník a odměny za quest | COMPLETE |
+| Inventář a herní odezva | PARTIAL |
 | Kronika a historie odměn | PARTIAL |
 | Hledání, příkazy a export vlastních dat | NOT STARTED |
 | Lokální záloha a izolovaný restore | COMPLETE |
@@ -21,3 +22,5 @@ Před změnami prošel build, typecheck a 39 testů s izolovanou QA databází. 
 Osobní záloha před migrací vznikla jako `forge-phase00-4b295890a4b7.dump` v `%LOCALAPPDATA%\FORGE\Backups`. PostgreSQL 16 ji obnovil v kontejneru bez sítě a ověřil základní tabulky i kampaň.
 
 Arény mají deníky a statistiky podle období. Počítají skladbu tréninku z jednotlivých cviků, doklady dovedností ze zapsaných výstupů a grafy Rockstar z ručně spárovaných názvů videí. Deníky Mystic a Sovereign vyžadují otevření. Silové záznamy Asiru byly vloženy do jediného potvrzeného osobního profilu bez dat dosažení.
+
+Propojený protivník má jeden HP a prohraje po zápisu skutečného dokončení questu. Samostatnou konkrétní akci lze potvrdit ručně. Odměna protivníka a dokončeného questu se zapisují společně. Inventář ukazuje odemčené odměny a sbírku aktuálních rekordových achievementů. Nasazování kosmetiky na postavu zůstává otevřené.

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { liftNames, lifts, type Lift } from '@forge/domain';
 import { useAuth } from '../auth/AuthContext';
 import { api, type Performance } from '../../lib/api';
+import { useForgeAudio } from '../audio/ForgeAudio';
 import './living.css';
 
 const weight = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 3 });
@@ -31,6 +32,7 @@ export function WarriorSummary({ token, userId }: { token: string; userId: strin
 
 function LiftDetail({ lift, token, userId }: { lift: Lift; token: string; userId: string }) {
   const client = useQueryClient();
+  const { feedback } = useForgeAudio();
   const [editing, setEditing] = useState<Performance>();
   const [submissionId, setSubmissionId] = useState(() => crypto.randomUUID());
   const [notice, setNotice] = useState('');
@@ -45,6 +47,7 @@ function LiftDetail({ lift, token, userId }: { lift: Lift; token: string; userId
       return saved.record;
     },
     onSuccess: async (record) => {
+      if (record) feedback({ effect: 'record', title: 'Silový rekord', extraEffect: 'achievement' });
       setEditing(undefined);
       setSubmissionId(crypto.randomUUID());
       setNotice(record ? 'Nový rekord · Získán achievement' : 'Výkon uložen.');

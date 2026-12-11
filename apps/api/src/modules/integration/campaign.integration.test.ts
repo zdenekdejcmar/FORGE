@@ -81,4 +81,12 @@ it('upserts a single local day without XP and rejects a different owner’s ques
   expect(enemies[0].json().id).toBe(enemies[1].json().id);
   expect((await owner('GET', '/fair-enemies/today')).json()).toMatchObject(obstacle);
   expect((await owner('GET', '/progress/character')).json().totalXp).toBe(0);
+
+  const opponentId = enemies[0].json().id;
+  expect((await owner('POST', `/fair-enemies/${opponentId}/defeat`)).statusCode).toBe(409);
+  const completions = await Promise.all([owner('POST', `/quests/${questId}/complete`), owner('POST', `/quests/${questId}/complete`)]);
+  expect(completions.map(({ statusCode }) => statusCode).sort()).toEqual([200, 409]);
+  expect(completions.find(({ statusCode }) => statusCode === 200)?.json()).toMatchObject({ opponentsDefeated: 1 });
+  expect((await owner('GET', '/fair-enemies/today')).json()).toMatchObject({ status: 'DEFEATED' });
+  expect((await owner('POST', `/fair-enemies/${opponentId}/defeat`)).json()).toMatchObject({ newlyDefeated: false, xp: 0 });
 });

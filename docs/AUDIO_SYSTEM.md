@@ -1,5 +1,9 @@
 # Audio v FORGE
 
-Audio engine zatím není nasazený. Plán počítá s vlastní syntézou a lokálním importem oprávněných souborů.
+FORGE používá vlastní notové sekvence a syntézu. Krátké efekty vznikají ve Web Audio API. Hudební profily Fantasy Tavern, Obsidian Dragon, Mystic Sanctuary, Warrior’s Hall a ASIRU Soundtrack generují originální WAV v prohlížeči. Kód v `apps/web/src/features/audio/synthesis.ts` obsahuje jejich kompletní zdroj.
+
+Přehrávač se při navigaci nepřipojuje znovu. Uživatel spouští přehrávání gestem a volí hlasitost hudby a efektů samostatně. Mute tlumí oba kanály. Režim soustředění zastaví hudbu a potlačí nové efekty. Soukromé milníky mají samostatnou volbu zvuku, výchozí stav je vypnuto. Souběžné efekty se řadí do jedné odezvy nebo přeskočí, pokud už efekt běží.
+
+Preference se ukládají do úložiště prohlížeče podle účtu. Vlastní nebo oprávněně používané soubory si uživatel přidává do lokálního IndexedDB. Přehrávač si při navigaci drží rozpracovanou stopu. Po reloadu obnoví volby a čeká na gesto. Přenesení knihovny mezi prohlížeči vyžaduje původní audio soubory.
 
 Oficiální portál Hearthstone Game Data při kontrole neposkytl čitelné schéma. Oficiální oznámení potvrzuje API karet. Blizzard Video Policy popisuje použití materiálů ve videích a podmínky API omezují použití dat na schválenou aplikaci. Pro samostatný hudební přehrávač FORGE se autorizovaný zdroj Hearthstone audia nepodařilo doložit. [Hearthstone Game Data API](https://develop.battle.net/documentation/hearthstone/game-data-apis), [oznámení API karet Blizzardu](https://us.forums.blizzard.com/en/hearthstone/t/card-library-and-card-api-launched/8158), [podmínky Blizzard Developer API](https://www.blizzard.com/en-us/legal/a2989b50-5f16-43b1-abec-2ae17cc09dd6/blizzard-developer-api-terms-of-use), [Blizzard Video Policy](https://www.blizzard.com/en-gb/legal/687de033-8e0a-4d0f-beda-b48712cb387f/blizzard-video-policy).
