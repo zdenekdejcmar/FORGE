@@ -1,8 +1,12 @@
 # Audio v FORGE
 
-FORGE používá vlastní notové sekvence a syntézu. Krátké efekty vznikají ve Web Audio API. Hudební profily Fantasy Tavern, Obsidian Dragon, Mystic Sanctuary, Warrior’s Hall a ASIRU Soundtrack generují originální WAV v prohlížeči. Kód v `apps/web/src/features/audio/synthesis.ts` obsahuje jejich kompletní zdroj.
+FORGE používá vlastní notové sekvence a syntézu. Krátké efekty vznikají ve Web Audio API. Hudební profily generují původní WAV v prohlížeči. Skladba má melodii, pomalejší bas, harmonický podtón a jemné rytmické akcenty podle profilu. Kód v `apps/web/src/features/audio/synthesis.ts` obsahuje celý zdroj.
 
-Přehrávač se při navigaci nepřipojuje znovu. Uživatel spouští přehrávání gestem a volí hlasitost hudby a efektů samostatně. Mute tlumí oba kanály. Režim soustředění zastaví hudbu a potlačí nové efekty. Soukromé milníky mají samostatnou volbu zvuku, výchozí stav je vypnuto. Souběžné efekty se řadí do jedné odezvy nebo přeskočí, pokud už efekt běží.
+Přehrávač zůstává při navigaci připojený. Hudbu spustíš gestem **Přehrát**. Adaptivní režim přechází mezi motivy Domů, šesti arén, Inventáře a Daily Hunt a původní a nový motiv přibližně 850 ms překrývá. Rychlá navigace používá krátkou prodlevu a při dalším přechodu ukončí předchozí doznívající zvuk. Přehrávač podporuje pevně zvolený soundtrack, vypnutou hudbu, vlastní skladbu v Rockstar, náhodné pořadí a opakování. Vlastní import zůstává v místní IndexedDB.
+
+Hudba a efekty mají samostatnou hlasitost. Mute tlumí oba kanály. Režim soustředění zastaví hudbu a potlačí nové efekty. Soukromé milníky mají samostatnou, výchozím nastavením vypnutou volbu. Zapnutí Soukromí přeruší právě znějící soukromé tóny.
+
+Zvuk dokončení questu se plánuje po právě běžícím krátkém efektu. Při fanfáře se hudba ztlumí. Panel oznámí XP z odpovědi serveru, případný postup na další úroveň a nabízí přeskočení. Uživatel volí jemnou, standardní nebo velkolepou intenzitu. Reduced motion vypne animaci panelu.
 
 Preference se ukládají do úložiště prohlížeče podle účtu. Vlastní nebo oprávněně používané soubory si uživatel přidává do lokálního IndexedDB. Přehrávač si při navigaci drží rozpracovanou stopu. Po reloadu obnoví volby a čeká na gesto. Přenesení knihovny mezi prohlížeči vyžaduje původní audio soubory.
 

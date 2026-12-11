@@ -1,5 +1,11 @@
 # Stav projektu
 
+## The Living World
+
+Asiru má po aditivní migraci 65 osobních šablon a mapování šesti arén. Ráno a večer lze uložit nezávisle. Soukromá historie zahrnuje Síň vítězství, bestiář a týdenní raid. Odměny zůstávají v dosavadní progresi.
+
+Herní přehrávač umí změnu motivů mezi lokacemi. K postavě přibyly originální obrázky, kosmetické vrstvy a grafické odměny. Externí WoW katalog používá volitelný Battle.net klient. Sociální účty čekají na autorizaci. [Závěrečný report](RELEASE_REPORT.md)
+
 ## Obsidian UI · 11. 12. 2026
 
 Lokální tag `obsidian-ui-2026-12-11` pokračuje z `9a054c2`. Implementace `2349b30` přidala navigační shell, informační architekturu, Dnešní cestu, originální art arén, profil, statistiky, trofeje a Connected Realms. Všechny klíčové funkce mají globální vstup nebo přímou akci v aréně. Typografie a navigace byly ověřeny v Chromium na pěti šířkách.

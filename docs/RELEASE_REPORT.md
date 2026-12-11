@@ -1,4 +1,62 @@
-# FORGE · Dragon Ascension
+# FORGE · The Living World
+
+11. prosince 2026 · lokální checkpoint `the-living-world-checkpoint-2026-12-11`
+
+Výchozí stav `c4f26d5` byl čistý a odpovídal tagu Dragon Ascension. Samostatný výchozí tag je `the-living-world-baseline-2026-12-11`. Audit ověřil modulární Fastify, React a PostgreSQL architekturu, ledger XP, stávající vybavení, soukromé záznamy, Daily Journey, audio, Git origin a obnovitelný dump. Prošly výchozí build, typecheck, lint a 47 unit a integračních testů.
+
+Implementační commity jsou `718f708` pro fanfáry a adaptivní audio a `f3c0fbf` pro Daily Hunt, osobní katalog, vizuály, RED ALERT a čtecí integrace.
+
+| Oblast | Stav | Ověřený rozsah |
+| --- | --- | --- |
+| Osobní svět Asiru | COMPLETE | Na základě existujícího účtu přidáno pět arén a 65 šablon. Šest arén je namapovaných. Opakování přidalo nulu, archiv a úpravy zůstávají. Žádné automatické questy, odměny nebo finanční záznamy. Rekordy 75, 100 a 150 kg a součet 325 kg byly potvrzeny na osobní databázi. |
+| Daily Hunt | COMPLETE | Morning Vision má jednu hlavní a dvě volitelné vedlejší pozice. Evening Execution podporuje nezávislé skutečné výsledky, vděčnost, reflexi, ponaučení a pocit ze dne. Relace používají datum, časové pásmo a oddělené revize. Vítězství propojené s questem zachovává jednu odměnu v ledgeru. |
+| Creature matching a bestiář | COMPLETE | Deterministické české a anglické shody, ruční výběr, trvalé ID a původ vizuálu. Šest originálních lokálních kreatur. Síň vítězství, výskyty, data, počty, opakující se typy překážek a jedna týdenní výzva. |
+| Living Character a vybavení | PARTIAL | Reálný portrét v hero, Postavě a Inventáři, uložený titul, grafické sloty a kosmetický emblém a rám. Ilustrované odměny, filtry, nahlédnutí do aktuálního slotu, equip/unequip a rarita. Plné vrstvení zbroje čeká na kompatibilní assety. |
+| Interaktivní 3D | NOT_STARTED | Připravený návrh rendereru a asset brief pro vlastní modely, sloty a 2D zálohu. [Character Renderer](CHARACTER_RENDERER.md) |
+| Quest fanfára a oslavy | COMPLETE | V Chromium původně při rychlém přijetí a dokončení quest připsal XP, ale rozběhnutý zvuk zahodil fanfáru. Před opravou chyběl Web Audio oscillator pro dokončení. Nový test ověřil jeho naplánování v běžícím AudioContextu a skutečnou odměnu. Oslavy mají tři intenzity a respektují reduced motion. |
+| Adaptivní audio | COMPLETE | Lokální syntéza, přepínání podle route, přechod s překryvem a úklidem, ducking, volby hlasitosti, focus, mute, režim pevné hudby i uživatelský Rockstar import. Subjektivní kvalita mixu je k ručnímu playtestu. |
+| Pozadí a Mystic | COMPLETE | Tónované panely a tapety lokací s volbou intenzity. Mystic u rekordů má výchozí masku, volitelný symbol a soukromé oslavy. Osobní tracker zůstal uložený. |
+| Privacy Mode a RED ALERT | COMPLETE | Nápověda pro sdílení, skrytí soukromých rozhraní a sociálních metrik, utlumení Mystic, omezené vyhledávání a potvrzovaný plný export. RED ALERT funguje po načtení aplikace bez připojení. Rozepsaný citlivý text se standardně neukládá. Ruční kopie kontextu funguje přes schránku. |
+| Externí AI kouč | NOT_STARTED | Lokální RED ALERT má ruční kopii kontextu. Integrace s placenou službou není součástí tohoto checkpointu. [RED ALERT](RED_ALERT.md) |
+| World of Warcraft | PARTIAL | Volitelný serverový adaptér ověřil živě předmět, jeho médium, vzhled, achievement a oficiální obrázek kreatury. Neznámá ID používají bezpečný fallback. Profil, vybavení a média volitelné uživatelovy postavy vyžadují konfiguraci. Blizzard data jsou v odděleném panelu, lokální postava a bestiář používají originální grafiku. |
+| YouTube, Instagram, Discord | BLOCKED_USER_ACTION | Stávající OAuth, čtení a mock testy jsou zachované. Živé spojení vyžaduje autorizaci vlastních účtů a instalaci Discord bota. V jedné instalaci může mít účet FORGE současně jeden kanál YouTube. |
+| Rockstar sociální statistiky | PARTIAL | Oddělené zdroje, datum, stav a ruční synchronizace. Grafy používají skutečné historické snímky jednotlivých metrik. Projekty a ruční analytika zůstávají dostupné. Zobrazení živých sociálních statistik čeká na autorizaci. |
+| Git a PostgreSQL | COMPLETE | Lokální bundle a dump jsou uložené mimo repozitář a ověřené klonem nebo oddělenou obnovou. |
+| GitHub synchronizace | BLOCKED_USER_ACTION | GitHub API potvrdilo `public`. Pro vzdálenou zálohu je potřeba oddělený ověřený soukromý cíl. |
+| Safari, fyzický telefon | NOT_STARTED | Chromium ověřilo mobilní viewporty. Praktický test fyzického zařízení a ruční ověření zvuku jsou v roadmapě. |
+
+Živé Game Data API bylo voláno z osobního serverového klienta. Odpověď 200 byla potvrzena i pro metadata kreatury s oficiálním ID 2671. Mocky samostatně ověřují namespace, cache, 429 a filtrování neautorizovaných URL médií. Živý WoW profil a sociální účty čekají na konfiguraci nebo autorizaci. [Connected Realms](CONNECTED_REALMS.md)
+
+## QA a screenshoty
+
+Prošly lint, typecheck, build, **50 unit a integračních testů** a **13 scénářů Playwright v Chromium**. Prohlížeč pokryl reálný výsledek prokliku na misi, Morning Vision, odlišný skutečný večer, uložení kreatury, bestiář, soukromí, RED ALERT při odpojené síti, audio, profil, viditelnou změnu rámečku při nasazení a mobilní navigaci. Restart API ověřil přetrvání Hunt. Přihlášení v prohlížeči používá syntetické účty, osobní data Asiru byla ověřena dotazem na místní databázi.
+
+Vizuální matice pořídila 51 screenshotů se syntetickými daty při 100 % zoomu. Kontrola sledovala tok navigace, vodorovný rozsah, vykreslení atlasů, panelů a pozadí. Na 375 px je celý nápis RED ALERT viditelný a stránka zůstává bez vodorovného přesahu. Přehrávač byl zkoušen při přepnutí arény a rychlém návratu, přechod má trvání přibližně 850 ms. Orientační výstup balíčku je přibližně 390 kB JS bez komprese a 120 kB gzip. Měření na fyzickém telefonu a subjektivní poslech zůstávají k osobnímu playtestu.
+
+- Dashboard 1920 × 1080 [před](../.tmp/dragon-visual/after/1920x1080/dashboard.png) · [po](../.tmp/living-world-visual/after/1920x1080/dashboard.png)
+- Arény 1440 × 900 [před](../.tmp/dragon-visual/after/1440x900/areny.png) · [po](../.tmp/living-world-visual/after/1440x900/areny.png)
+- Dashboard 1280 × 800 [před](../.tmp/dragon-visual/after/1280x800/dashboard.png) · [po](../.tmp/living-world-visual/after/1280x800/dashboard.png)
+- Tablet 768 × 1024 [před](../.tmp/dragon-visual/after/768x1024/dashboard.png) · [po](../.tmp/living-world-visual/after/768x1024/dashboard.png)
+- Mobil 375 × 812 [před](../.tmp/dragon-visual/after/375x812/dashboard.png) · [po](../.tmp/living-world-visual/after/375x812/dashboard.png)
+- Nové obrazovky [Daily Hunt](../.tmp/living-world-visual/after/1920x1080/daily-hunt.png) · [Síň a bestiář](../.tmp/living-world-visual/after/1920x1080/bestiar.png) · [inventář](../.tmp/living-world-visual/after/1920x1080/vybava.png)
+- Přehledy [desktop](../.tmp/living-world-visual/after-1920x1080-overview.jpg) · [mobil](../.tmp/living-world-visual/after-375x812-overview.jpg)
+
+Nový portrét, tapeta, výbava a bestiář vznikly vestavěným ImageGen a jsou v lokálním balíčku jako optimalizované JPEG. Starý drak s nedoloženým původem zůstal dostupný ve výchozí Git revizi. Hudební a vítězné motivy vznikají originální místní syntézou. [Asset manifest](ASSET_LICENSES.md), [Design System](DESIGN_SYSTEM.md), [audio](AUDIO_SYSTEM.md)
+
+## Lokální start a záloha
+
+1. V kořeni ForgeWoW ponech osobní `.env` a spusť `pnpm install` a `docker compose up -d postgres`.
+2. Na čerstvé databázi použij `pnpm db:migrate`. Při přechodu z Dragon Ascension použij po ověřené záloze `pnpm db:migrate --living-world-only`. Na této osobní instalaci je hotovo.
+3. Pouze na ověřené osobní databázi lze spustit `pnpm --dir packages/db db:personal-world --apply-asiru`. Tato osobní instalace už katalog má. Pro QA používej izolovanou databázi z `FORGE_QA_DATABASE_URL`.
+4. Spusť `pnpm run doctor` a `pnpm dev`, potom otevři `http://localhost:5173`. API používá výchozí port 3001. [README](../README.md)
+
+- Předmigrační PostgreSQL dump je `forge-b8c024aafda9.dump`. Konečný dump `forge-092029412c71.dump` má SHA-256 `944F23A3629757553F6F91A9995E3EB168EFD74717AFB5D68E7CE20DD9E999D0`. Oba archivy jsou v `%LOCALAPPDATA%\FORGE\Backups`, obnovené pomocí `pg_restore` do odděleného kontejneru PostgreSQL 16 bez sítě.
+- Git bundle `%LOCALAPPDATA%\FORGE\Backups\forge-the-living-world-2026-12-11.bundle` ukládá větve a tagy. Ověření používá `git bundle verify`, testovací klon a porovnání `main` a checkpointu.
+- Pro vzdálenou zálohu vytvoř samostatný soukromý repozitář, ověř jeho viditelnost přes `gh repo view OWNER/REPO --json visibility` a použij `git remote add backup <soukroma-URL>`. Po `git fetch backup` ověř prázdnou cílovou větev nebo kompatibilní historii. Teprve po kontrole citlivých údajů synchronizuj příkazem `git push backup main refs/tags/the-living-world-checkpoint-2026-12-11`.
+
+Použitý je stabilní lokální checkpoint. Finální tag `the-living-world-2026-12-11` zůstává podmíněný zbývající produktovou částí, živou autorizací a playtestem.
+
+## Archiv · Dragon Ascension
 
 11. prosince 2026 · lokální checkpoint `dragon-ascension-checkpoint-2026-12-11`
 

@@ -1,5 +1,11 @@
 # FORGE App · handoff
 
+## The Living World
+
+Navazuje na `c4f26d5` a `the-living-world-baseline-2026-12-11`. Současné změny mají aditivní migraci `008-living-world`. Osobní katalog je svázaný s povoleným účtem, zachovává mapování arén a upravené šablony a vzniká explicitním CLI.
+
+Daily Hunt je v `apps/api/src/modules/hunt` a `apps/web/src/features/hunt`. Stav kreatur je oddělený od zdroje obrázku. Odměnu za dokončení questu vlastní existující questová transakce. RED ALERT nemá API pro citlivý text. Audio na úrovni účtu zachovává přehrávač při výměně route. Výchozí vizuál a kosmetické vrstvy jsou v modulu living, nepovinné WoW dotazy v `apps/api/src/modules/wow`. [Daily Hunt](DAILY_HUNT.md), [asset manifest](ASSET_LICENSES.md), [QA a předání](RELEASE_REPORT.md)
+
 ## Dragon Ascension
 
 Výchozí checkpoint `dragon-ascension-baseline-2026-12-11` ukazuje na `eeb3a3b`. Commit `6122a63` opravuje proklik při stejné kotvě a přidává viditelný soukromý Mystic. Pracuj s aditivními migracemi `006-ascension-identity` a `007-connected-realms`. Osobní data zůstávají v PostgreSQL. Soukromé reflexe éry patří do výslovného načtení nebo úplného exportu. Při resetu Mystic zůstávají achievementy a XP ledger.

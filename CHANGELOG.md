@@ -1,5 +1,13 @@
 # Changelog
 
+## The Living World
+
+- Daily Hunt odděluje ranní protivníky od večerních vítězství a ukládá vděčnost, reflexi i týdenní raid. Bestiář a Síň vítězství čtou uložené výsledky.
+- Osobní šablony a arény Asiru vznikají opakovatelnou inicializací. Uživatel může upravovat a archivovat své návrhy.
+- Portrét zobrazuje aktivní titul a nasazený rám či emblém. Inventář a trofeje používají vlastní ilustrace a raritu.
+- Adaptivní přehrávač přepíná témata lokací, tlumí hudbu při fanfáře a plánuje questovou oslavu i při překryvu se zvukem přijetí.
+- RED ALERT přidal místní pauzu, volitelnou poznámku v relaci a kopírování kontextu. Volitelný WoW katalog zobrazuje skutečná data Battle.net. Rockstar přidal trendové grafy a ruční obnovu.
+
 ## Dragon Ascension
 
 - Dnešní cesta přesune fokus a posun na hlavní misi při každém prokliku, včetně opakování se stejnou URL kotvou.

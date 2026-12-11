@@ -29,6 +29,10 @@ Dnešní cesta odvozuje další akci z uloženého check-inu, mise, dokončenýc
 
 ## Osobní lokální start
 
+### The Living World
+
+Z existující instalace Dragon Ascension použij ověřenou zálohu a spusť `pnpm db:migrate --living-world-only`. Osobní katalog inicializuje pouze vlastník ověřené databáze příkazem `pnpm --dir packages/db db:personal-world --apply-asiru`. Čistá instalace použije `pnpm db:migrate` a vlastní profil. Po migraci spusť `pnpm run doctor`, restartuj `pnpm dev` a otevři `http://localhost:5173`. Z Domů otevřeš Daily Hunt a z Arén osobní šablony. Přehrávač mění motiv podle lokace po zahájení přehrávání. [Daily Hunt](docs/DAILY_HUNT.md), [audio](docs/AUDIO_SYSTEM.md), [RED ALERT](docs/RED_ALERT.md)
+
 V kořeni ForgeWoW použij existující osobní `.env`. Při první instalaci vytvoř soubor z `.env.example` a nastav unikátní podpisový klíč `JWT_SECRET` vygenerovaný například příkazem `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`. API i databázové příkazy čtou podle priority prostředí procesu, `apps/api/.env` a kořenový `.env`. Osobní Blizzard klient patří do ignorovaného souboru v `apps/api`.
 
 ```powershell

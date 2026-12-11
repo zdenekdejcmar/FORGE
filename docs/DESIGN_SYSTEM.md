@@ -1,5 +1,11 @@
 # Golden Blade · Obsidian UI
 
+## The Living World
+
+Lokace používají vlastní tapetu a místní barevný povrch. Čitelnost mezi panely chrání krycí gradient. Nastavení výrazu je v Rychlých akcích pod názvem **Pozadí lokací**. Nadpisy a hodnoty používají Golden Blade. Výchozí portrét je společný pro Domů, Postavu a Inventář. Rám a emblém jsou volitelné vrstvy kosmetiky.
+
+Bestiář používá šest polí v jednom atlasu, předměty používají druhý atlas. Rarita má barevnou i textovou indikaci a obsah je ovladatelný bez pohybu. Symbol Mystic je volitelný lokální prvek. [Asset manifest](ASSET_LICENSES.md), [Character Viewer](CHARACTER_RENDERER.md)
+
 FORGE používá obsidiánové pozadí, vínové povrchy, fialové stíny a antické zlato pro navigační hierarchii, herní hodnoty a hlavní akce. Obrázek Obsidiánového draka zůstává motivem profilu. Šest lokálních ilustrací rozlišuje atmosféru arén.
 
 ## Typografie, plocha a kontrast

@@ -1,5 +1,13 @@
 # Connected Realms
 
+## The Living World
+
+Rockstar zobrazuje trend jednotlivé metriky podle vlastních UTC snímků, uvedený zdroj a ruční obnovení. Ruční analytika zůstává v deníku Rockstar. K dispozici je jedna autorizace YouTube na účet FORGE. Při autorizaci zvol [ASIRU Rockstar Arc EN](https://www.youtube.com/@ASIRURockstarArc) nebo [asiruofficial CZ](https://www.youtube.com/@asiruofficial). Změna propojeného účtu přepne zdroj metrik po další synchronizaci.
+
+Volitelný panel WoW používá stávající serverové `BLIZZARD_CLIENT_ID` a `BLIZZARD_CLIENT_SECRET`. Nastav `FORGE_WOW_ENABLED=1`, `FORGE_WOW_OWNER_EMAIL` na vlastní přihlašovací účet a region `FORGE_WOW_REGION=eu` nebo `us`. Statické dotazy používají `static-eu`/ `static-us` a `en_GB`/ `en_US`. Pro vlastní Retail profil vyplň `FORGE_WOW_REALM` (slug), `FORGE_WOW_CHARACTER` (jméno) a restartuj API. Profil používá `profile-{region}`. Volitelné chráněné účtové údaje vyžadují zvláštní souhlas `wow.profile`, který tato integrace nezpracovává.
+
+WoW panel umí hledat předmět, jeho médium, vzhled, kreaturu, médium jejího vzhledu a achievement. Profil má samostatná čtení profilu, snímků postavy a výbavy. Data zůstávají v paměti API 30 minut pro katalog a 5 minut pro profil. Obnova používá oficiální endpoint, chyby a rate limit mají bezpečný stav. Odkazy na obrázky směřují na ověřené hostitele Battle.net. [WoW Game Data API](https://develop.battle.net/documentation/world-of-warcraft/game-data-apis), [WoW Profile API](https://develop.battle.net/documentation/world-of-warcraft/profile-apis), [asset manifest](ASSET_LICENSES.md)
+
 V **Integracích** vyber službu a otevři její průvodce. **Otestovat spojení** ověří přístup k datům. **Synchronizovat** zapíše jeden snímek za UTC den a obnoví přehled Rockstar. **Odpojit** vymaže místní připojení, OAuth tokeny a snímky dané služby. Přístup udělený v externím účtu můžeš odebrat také v jeho nastavení.
 
 ## Společné nastavení
