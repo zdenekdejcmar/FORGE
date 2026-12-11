@@ -6,7 +6,9 @@ FORGE is a personal progression RPG built around the loop: real-world action -> 
 
 ## Product concept
 
-This sprint delivers the first production-quality vertical slice of the core loop: create a character, create arenas, create quests, complete them, and see XP translate into a visible level-up experience without a full page refresh.
+Obsidian UI zpřístupňuje herní smyčku přes Domů, Dnešní cestu a výrazné grafické arény. Postava, Výbava, Achievementy, Statistiky, Kronika a Integrace mají vlastní vstup v navigaci.
+
+Dnešní cesta odvozuje další akci z uloženého check-inu, mise, dokončených questů a deníku. Ctrl+K propojuje navigaci s hledáním v dostupných záznamech. Nastavení otevírá průvodce a souhlas se sezonní výzdobou. Na mobilu se ostatní sekce otevírají přes **Další**. Release a screenshoty jsou v [RELEASE_REPORT.md](docs/RELEASE_REPORT.md).
 
 ## Stack
 

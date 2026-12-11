@@ -1,3 +1,83 @@
+# FORGE · Obsidian UI
+
+11. prosince 2026 · lokální release `obsidian-ui-2026-12-11`
+
+## Výchozí stav a výsledek
+
+Výchozí `main` a release Immortal Realms odpovídaly commitu `9a054c2`. Strom byl čistý a 43 výchozích testů prošlo. Místní tag `obsidian-ui-baseline-2026-12-11` označuje tento bod. Zdroj UX problémů a úpravy jsou v [UX auditu](UX_AUDIT.md).
+
+Nový shell přidal Domů na každou obrazovku, zmenšitelný desktopový sidebar, spodní mobilní navigaci, drobečkovou navigaci a rychlé akce. Hledání Ctrl+K, soukromí i hudba zůstávají globální. Dashboard používá dostupnou šířku, původní ilustraci draka, výrazné číselné karty, údaje postavy a odkazy do souvisejících detailů. Asiru má uloženou třídu Gnostik a rekordy 75 / 100 / 150 kg, tedy 325 kg.
+
+Dnešní cesta odvozuje stavy z uloženého check-inu, vybraného questu, dokončení questů, protivníka a dnešního záznamu deníku. Protivník i reflexe jsou volitelné. Uložení mise používá stejný denní záznam a ponechá dříve vyplněné hodnoty i soukromou reflexi. Nový hráč může otevřít nebo přeskočit průvodce a později si ho zobrazit v Nastavení.
+
+## Stav modulů
+
+| Oblast | Stav | Ověřený rozsah |
+| --- | --- | --- |
+| Shell, Dashboard a denní cesta | COMPLETE | Domů, aktivní stav, zúžení, mobilní menu, výběr mise, denní CTA a odkazy na profil a rekordy |
+| Design system | COMPLETE | Barvy a kontrast tokenů, typografie, komponenty, 44px navigace, focus a reduced motion |
+| Mystic Sanctuary | COMPLETE | Měsíční ilustrace, vstup k deníku a oddělený tracker vyžadující otevření |
+| Hall of Strength | COMPLETE | Kovárna, dominantní skutečné rekordy, historie, formulář výkonu a tréninkový deník |
+| Arcane Workshop | COMPLETE | Modrá dílna, přímá akce technického výstupu, dovednosti a historie |
+| Crimson Stage | COMPLETE | Rudá scéna, obsahové projekty YouTube a Instagramu, manuální metriky a původní grafy |
+| Emerald Citadel | COMPLETE | Smaragdová ilustrace a vědomé otevření finančního deníku |
+| Obsidian Monastery | COMPLETE | Obsidián a měď, spánek, denní režim a check-in |
+| Postava, statistiky a výbava | COMPLETE | Profil se uloženou třídou, editace, XP, arény, výbava a přímé odkazy |
+| Achievementy a herní odezva | PARTIAL | Trofeje mají kategorii, raritu, podmínku a stav. Datum je k dispozici u událostí silových rekordů. Odvozené odměny bez historického timestampu zobrazují skutečný stav odemčení. |
+| Blizzard | COMPLETE | Stav, cache, čas úspěchu, obnovovací akce, konfigurace a zachovaný Hearthstone panel |
+| YouTube | BLOCKED | V dostupných zdrojích, Git historii a šabloně konfigurace nebyl nalezen obnovitelný OAuth, scopes ani úložiště tokenů. Rockstar funguje v ručním režimu. Další implementace vyžaduje autorizaci účtu. [Google OAuth pro YouTube Analytics](https://developers.google.com/youtube/reporting/guides/authorization), [Reports Query](https://developers.google.com/youtube/analytics/reference/reports/query) |
+| Instagram a Discord | PLANNED | Informační karty a oficiální dokumentace. [Instagram Platform](https://developers.facebook.com/docs/instagram-platform/), [Discord for Developers](https://discord.com/developers/docs/intro) |
+| GitHub | BLOCKED | Integrace ukazuje identitu lokálního release. Nastavený remote byl znovu ověřen jako veřejný. Synchronizace čeká na ověřený soukromý cíl. |
+| Audio a soukromí | COMPLETE | Zachovaný přehrávač i nastavení při navigaci. Test importu, mute, focus, reduced motion a zavření soukromých panelů. |
+| Fyzický telefon a osobní playtest | PARTIAL | Chromium ověřilo mobilní viewporty. Safari, fyzické zařízení a dlouhodobý osobní poslech zůstávají k praktickému ověření. |
+
+## QA a screenshoty
+
+Build, lint, typecheck a 43 unit a integračních testů prošly. Playwright dokončil 9 scénářů v Chromium. Sada ověřila přihlášení, návrat Domů ze všech devíti dalších hlavních sekcí, mobilní nabídku, výběr a dokončení mise, XP, check-in, zachování uloženého stavu po reloadu, soukromý tracker, výkon Warrior, arény, výbavu, Connected Realms, hledání, večerní reflexi, přehrávání během navigace a oddělení účtů. Zachovaný integrační test restartuje API a znovu kontroluje uložený soukromý stav. Izolovaná obnova ověřila databázové archivy.
+
+Výchozí sada má 32 a release sada 47 screenshotů. Browser zoom byl výchozích 100 %. Rozměry jsou 1920 × 1080, 1440 × 900, 1280 × 800, 768 × 1024 a 375 × 812. Zkontrolovány byly kontaktní přehledy všech hlavních obrazovek na desktopu i telefonu a jednotlivé snímky dashboardu a arén. Uvolněný prostor, čitelnost, nahrání všech šesti obrázků a vodorovný rozsah ověřila měření nebo prohlídka podle povahy kontroly. Podrobnosti výpočtu kontrastu jsou v [design systemu](DESIGN_SYSTEM.md). Živý serverový dotaz Blizzard vrátil `source=blizzard`, `status=fresh` a čas posledního úspěchu. Lokální `doctor` potvrdil aktuální PostgreSQL i dostupné porty API a webu.
+
+- Desktop dashboard [před](../.tmp/obsidian-visual/before/1920x1080/dashboard.png) · [po](../.tmp/obsidian-visual/after/1920x1080/dashboard.png)
+- Mobilní dashboard [před](../.tmp/obsidian-visual/before/375x812/dashboard.png) · [po](../.tmp/obsidian-visual/after/375x812/dashboard.png)
+- Arény na 1440 px [před](../.tmp/obsidian-visual/before/1440x900/areny.png) · [po](../.tmp/obsidian-visual/after/1440x900/areny.png)
+- Všechny obrazovky [desktop](../.tmp/obsidian-visual/after-1920x1080-overview.jpg) · [mobil](../.tmp/obsidian-visual/after-375x812-overview.jpg)
+- Jednotlivé snímky [1920 px](../.tmp/obsidian-visual/after/1920x1080/) · [1440 px](../.tmp/obsidian-visual/after/1440x900/) · [1280 px](../.tmp/obsidian-visual/after/1280x800/) · [tablet](../.tmp/obsidian-visual/after/768x1024/) · [mobil 375 px](../.tmp/obsidian-visual/after/375x812/)
+
+## Git, data a spuštění
+
+- `9a054c2` · výchozí lokální release Immortal Realms
+- `2349b30` · implementace Obsidian UI s testy
+- `obsidian-ui-2026-12-11` · release dokumentace a ověřený lokální checkpoint
+- `origin/main` · `a80eeb258ef1b0ef77ea2912ba0fca0bf68cfa9b`, veřejný remote, žádný push
+- Záloha před změnou třídy `%LOCALAPPDATA%\FORGE\Backups\forge-3deed27b3a0c.dump`, SHA-256 `A8EB59C7AD1C4FEC2A2BBF04E6F9A124B6480C0A9CB81F46A19BB0843A2BAE8E`
+- Release záloha `%LOCALAPPDATA%\FORGE\Backups\forge-4aa42ae90755.dump`, SHA-256 `658412602CB57FD7B2C1E09536247B4A6DBCE64566B3D8AA7B2BEAAFE3FC8437`
+
+Oba archivy prošly obnovením v odděleném PostgreSQL kontejneru bez sítě. Úprava schématu nebyla potřeba. Jediná úprava osobního profilu v tomto sprintu nastavila výslovně požadovanou třídu Gnostik na přesné shodě Asiru. Screenshoty a testovací účty používají syntetická data. PostgreSQL zůstává na loopback portu.
+
+V kořeni ForgeWoW spusť:
+
+```powershell
+pnpm.cmd install --frozen-lockfile
+docker compose up -d --wait postgres
+pnpm.cmd run doctor
+pnpm.cmd dev
+```
+
+Otevři `http://localhost:5173`. API běží na portu 3001. Prázdná databáze potřebuje `pnpm.cmd db:migrate` před příkazem `doctor`. Podrobná obnova i QA jsou v [README](../README.md).
+
+## Praktický playtest
+
+1. Přihlas se jako Asiru a zkontroluj třídu, 325 kg a návrat Domů z Postavy.
+2. Z prázdného dne ulož check-in a vyber jednu skutečnou misi během dvou až tří interakcí z vhodného vstupu. Sleduj, jestli je další akce zřetelná.
+3. Dokonči misi a zkontroluj XP v Kronice. Vyzkoušej den s regenerací a den s volitelným protivníkem.
+4. Najdi jednu konkrétní rychlou akci přes menu a druhou přes Ctrl+K. Ověř nové záznamy v odpovídající aréně.
+5. Na skutečném telefonu přejdi přes Další do Výbavy a Integrací, spusť hudbu a vyzkoušej změnu sekce i režim soukromí.
+6. Zapiš večerní reflexi a po reloadu ověř indikátor. Při sdílení obrazovky zapni režim soukromí a zkontroluj zavření panelu.
+7. Projdi tření v navigaci, čitelnost a rušivé zvuky. Poznamenej si situaci, šířku zařízení a cestu k reprodukci.
+
+[AI handoff pro FORGE App](AI_HANDOFF.md)
+
+---
 # FORGE Immortal Realms · release report
 
 11. prosince 2026 · lokální release `immortal-realms-2026-12-11`

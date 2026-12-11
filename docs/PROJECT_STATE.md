@@ -1,5 +1,15 @@
 # Stav projektu
 
+## Obsidian UI · 11. 12. 2026
+
+Lokální tag `obsidian-ui-2026-12-11` pokračuje z `9a054c2`. Implementace `2349b30` přidala navigační shell, informační architekturu, Dnešní cestu, originální art arén, profil, statistiky, trofeje a Connected Realms. Všechny klíčové funkce mají globální vstup nebo přímou akci v aréně. Typografie a navigace byly ověřeny v Chromium na pěti šířkách.
+
+Databázové schéma se neměnilo. V osobním profilu Asiru je po ověřené záloze nastavena třída Gnostik. Samostatné uložení mise ponechává stávající veřejné i soukromé hodnoty denního záznamu. Odpovědi vyhledávání a souhrnů využívají dosavadní povolené projekce.
+
+Blizzard je provozní integrace. YouTube OAuth nebyl v dostupném projektu dohledán, Instagram a Discord mají plánované informační karty. GitHub zůstal veřejný a release je lokální. Přesná QA, stav modulů a rozměry screenshotů jsou v [release reportu](RELEASE_REPORT.md).
+
+## Archiv · Immortal Realms
+
 Stav k 11. 12. 2026. Modulární monolit tvoří React/Vite, Fastify a PostgreSQL/Drizzle. `origin/main` byl ověřen na `a80eeb258ef1b0ef77ea2912ba0fca0bf68cfa9b`. GitHub API potvrdilo veřejnou viditelnost a vypnuté GitHub Pages. Lokální výchozí checkpoint je `1e9e59b`. Samostatné hostování nebylo v konfiguraci projektu ani metadatech GitHub potvrzeno.
 
 | Modul | Stav |

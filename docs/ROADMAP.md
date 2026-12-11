@@ -1,5 +1,6 @@
 # Roadmap
 
-1. Provést sedmidenní uživatelský playtest podle release reportu. Zaznamenat selhání, počet kroků a nejasné stavy.
-2. Ověřit poslech a lokální import na fyzickém telefonu. Zkontrolovat render dlouhých grafů a historie u reálných záznamů.
-3. Rozšířit či upravit přehledy podle nasbíraných dat. Pro vzdálenou zálohu ověřit soukromý repozitář výslovně určený pro FORGE.
+1. Provést praktický sedmidenní playtest Obsidian UI. Měřit návrat Domů, dosažitelnost další denní akce a pohodlí při používání přehrávače na fyzickém telefonu.
+2. Connected Realms řešit v samostatném sprintu. Pro YouTube dohledat konkrétní starší zdroj OAuth nebo připravit nový ověřený flow. Instagram a Discord mají informační karty.
+3. Doplňovat datum odemčení u odvozených odměn postavy jen s dohledatelným časovým zdrojem. Překonané silové rekordy datum mají.
+4. Vzdálená záloha vyžaduje ověřený soukromý remote vyhrazený pro FORGE.

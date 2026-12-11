@@ -1,5 +1,13 @@
 # Changelog
 
+## Obsidian UI
+
+- Přidán společný shell s Domů, zmenšitelným sidebarem, mobilním menu, drobečkovou navigací a rychlými akcemi.
+- Dashboard využívá dostupnou šířku, původní ilustraci draka a výrazné karty skutečných výkonů. Dnešní cesta odvozuje další krok z uložených dat.
+- Šest arén má originální lokální ilustrace a přímé akce. Questy, přihlášení a prvotní průchod používají české instrukce.
+- Postava, Statistiky, Achievementy, Nastavení a Integrace mají vlastní obrazovky. Stav služeb se řídí ověřenou dostupností.
+- Výběr hlavní mise přes běžný denní endpoint ponechá zadaný check-in a soukromé hodnoty. Databázové schéma zůstává stejné.
+
 ## Immortal Realms · Release & Playtest
 
 - Odemčené tituly, emblémy a rámečky lze nasadit na postavu. Aditivní migrace `005-equipment` ukládá výbavu k účtu.

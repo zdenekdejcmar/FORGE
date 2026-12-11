@@ -1,5 +1,17 @@
 # FORGE App · handoff
 
+## Obsidian UI
+
+Aktuální lokální tag je `obsidian-ui-2026-12-11`. Výchozí checkpoint je `9a054c2` a implementace redesignu je v `2349b30`. Při navazování otevři [UX audit](UX_AUDIT.md), [design system](DESIGN_SYSTEM.md) a [release report](RELEASE_REPORT.md). Sdílený frontendový shell je v `apps/web/src/features/shell`. Navigaci a rychlé akce upravuj v `navigation.ts`, vizuální tokeny v `obsidian.css`. Nové originální ilustrace arén leží v `apps/web/public/art`.
+
+Dnešní cesta skládá skutečný denní záznam, připnutý quest, dokončení questů, stav protivníka a datum deníku. Částečný zápis pouze `questId` do existujícího denního API ponechá veřejné a soukromé údaje. Soukromé deníky se načítají výslovným otevřením. Privacy Mode zavře otevřený tracker a soukromé panely, včetně při přechodu přes rychlé akce.
+
+Connected Realms používá existující serverový Blizzard adaptér. Aktuální lokální zdroje, Git historie ani šablona konfigurace nedoložily obnovitelný YouTube OAuth. Instagram a Discord zůstávají plánované. Změny na vzdálený veřejný remote byly podmíněny soukromou viditelností a release zůstává místní.
+
+Vizualizaci opakuje `e2e/obsidian-visual.spec.ts` s `FORGE_VISUAL_STAGE=after` a izolovanou QA databází. Pozice v navigaci, denní průchod a ochrana soukromí mají samostatné scénáře. Pro fyzický telefon a osobní workflow použij praktický playtest v release reportu.
+
+## Archiv · Immortal Realms
+
 FORGE App je osobní RPG v monorepu pnpm. React v `apps/web` volá Fastify API v `apps/api`; PostgreSQL schéma a aditivní migrace leží v `packages/db`. Doménové výpočty a definice jsou v `packages/domain`.
 
 Začni v [PROJECT_STATE.md](PROJECT_STATE.md), [ROADMAP.md](ROADMAP.md) a [README.md](../README.md). Ověř nové skutečnosti přes kód a testy. XP přidává existující ledger. Warrior ukládá achievement současně s výkonem. Mystic ukládá milník jednou na účet a odměňuje ho soukromou kartou bez XP. Běžné denní API vylučuje soukromou reflexi a hodnotu soukromé disciplíny. Citlivé údaje nepatří do handoffu ani do obecné kroniky.
