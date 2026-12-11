@@ -57,3 +57,5 @@ export type CharacterInput = z.infer<typeof characterSchema>;
 export type ArenaInput = z.infer<typeof arenaSchema>;
 export type QuestInput = z.infer<typeof questSchema>;
 export type JournalInput = z.infer<typeof journalSchema>;
+
+export type { FeaturedHearthstoneCard, HearthstoneFailure } from './hearthstone.js';

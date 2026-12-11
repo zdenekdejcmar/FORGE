@@ -25,48 +25,24 @@ This sprint delivers the first production-quality vertical slice of the core loo
 - packages/validation: Zod schemas
 - docs: ADRs and architecture notes
 
-## Getting started
+## Osobní lokální start
 
-```bash
+V kořeni ForgeWoW použij existující osobní `.env`. Při první instalaci vytvoř soubor z `.env.example`. API i databázové příkazy čtou podle priority prostředí procesu, `apps/api/.env` a kořenový `.env`. Soubor v `apps/api` může obsahovat jen osobní Blizzard klient. Zachovej vlastní `JWT_SECRET` a nastavení databáze.
+
+```powershell
 pnpm install
-docker compose up -d
-pnpm db:migrate
-pnpm db:seed
+docker compose up -d postgres
+pnpm run doctor
 pnpm dev
 ```
 
-## Environment setup
+Otevři `http://localhost:5173`. Port API je standardně 3001. Pokud ho změníš přes `PORT`, nastav odpovídající veřejnou `VITE_API_BASE_URL` v `apps/web/.env` nebo v prostředí spouštění webu. Pokud doctor ohlásí chybějící schéma, řiď se doporučeným migračním příkazem až po ověření vybrané databáze. Pro již existující schéma postav použij `pnpm db:migrate --campaign-only`. `pnpm db:seed` patří do oddělené vývojové databáze.
 
-Create a .env file at the repo root using .env.example as the template.
+Po změně podpisového klíče vyžaduje stará neplatná relace běžné opětovné přihlášení.
 
-```bash
-cp .env.example .env
-```
+## Oddělené QA
 
-## Database startup
-
-```bash
-docker compose up -d
-```
-
-## Migrations and seed
-
-```bash
-pnpm db:migrate
-pnpm db:seed
-```
-
-## Running apps
-
-```bash
-pnpm dev
-```
-
-## Tests
-
-```bash
-pnpm test
-```
+`pnpm test` a `pnpm exec playwright test` používají explicitní `FORGE_QA_DATABASE_URL` přidělenou izolované databázi, kterou předem migruj a pro scénář zrození vybav syntetickým seedem. QA procesy vynechají osobní soubory prostředí, mají syntetický podpisový klíč a nepoužívají Blizzard credentials. Playwright spouští vlastní web na 15173 a API na 13001.
 
 ## API docs
 
@@ -82,9 +58,32 @@ The API exposes Swagger at `/docs` when the server is running.
 - Journal entry flow
 - Progression views and dashboard
 
+## Obsidian Dragon
+
+V dashboardu zvol **Nastavení kampaně** pro fázi, motiv, časové pásmo a oblíbené oblasti.
+
+The authenticated `GET/PUT /me/life-phase` stores one settings record per account. The personal phase day counts calendar days in Europe/Prague. A checkpoint is a date for review. The daily and opponent endpoints use the saved check-in time zone for new requests. Existing day keys and rebirth history are preserved. **Rychlý check-in** can remember an existing quest, optional domain states, a subjective energy note, a private reflection and one archetype label. The optional opponent pairs a named obstacle with a concrete action. Saving settings, a check-in or an opponent earns zero XP. Quest completion and the existing day and opponent resolution rules keep their respective awards.
+
+The additive campaign migration creates `campaign_settings` and adds optional columns to `daily_checkins` and `fair_enemies`. It changes no legacy records.
+
+## Hearthstone Game Data and season
+
+Set personal `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET` in the ignored `apps/api/.env` file for the API dev process and restart it. Use a personal OAuth client from the [Battle.net Developer Portal](https://develop.battle.net/). The server exchanges them at `oauth.battle.net` and fetches card 131851 from the EU Game Data API using a Bearer header. A response with `source: "blizzard"` and `status: "fresh"` demonstrates a successful server fetch. A fallback or test fixture gives its own source and status.
+
+`GET /hearthstone/featured-card` stays authenticated. Public card metadata and an approved HTTPS image URL are returned with the source, freshness, and fetch timestamp. The server shares concurrent refreshes. Successful data stays fresh for ten minutes and remains available as stale after failures. A built-in catalogue entry covers the period before a successful fetch. Valid upstream `Retry-After` seconds or HTTP dates gate subsequent requests, including during OAuth. Without a usable header the cooldown is one minute. OAuth tokens remain server-side and expire 30 seconds before the reported expiry for reuse. Card HTTP 401 clears the token. Logs include only the failed stage, reason and optional HTTP status.
+
+Season dates were checked on 2026-12-10 against [Blizzard's patch 37.2 announcement](https://hearthstone.blizzard.com/en-us/news/24315645) and [full patch notes](https://hearthstone.blizzard.com/en-gb/news/24316976). The schedule uses Pacific calendar dates and expires timed events. Its artwork is credited and served from [Blizzard's expansion announcement](https://hearthstone.blizzard.com/en-gb/news/24297200). The dragon is an original generated illustration for FORGE. The official interactive API documentation was unavailable in the review environment. The implementation uses the existing verified route contract and documented HTTP behavior for [Retry-After](https://www.rfc-editor.org/rfc/rfc9110#section-10.2.3) and [HTTP 429](https://www.rfc-editor.org/rfc/rfc6585#section-4).
+
+## Roadmap
+
+- ROCKSTAR: creative projects, a self-authored origin story and community feedback.
+- WARRIOR: separate workout, record and recovery history.
+- SOVEREIGN: private budgeting, career options and freelance work with distinct expected and received amounts.
+- MYSTIC / SHADOW: voluntary reflection and a private Safety Alarm Point with explicit data controls before implementation.
+- Golden Execution: manually accepted personal quests with clear, respectful actions.
+
 ## Non-goals
 
-- Blizzard/Battle.net integration
 - social systems
 - guilds or leaderboards
 - AI recommendations

@@ -33,7 +33,7 @@ export function setupErrorHandler(app: any) {
       return;
     }
 
-    app.log.error(error);
+    request.log.error({ errorType: error.name, requestId: request.id }, 'Unhandled request error');
     reply.status(500).send({
       error: {
         code: 'INTERNAL_ERROR',

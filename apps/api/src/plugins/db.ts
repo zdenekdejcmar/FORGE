@@ -15,7 +15,7 @@ declare module 'fastify' {
 const dbPlugin: FastifyPluginAsync = fp(async (app: FastifyInstance) => {
   const pool = new Pool({ connectionString: config.databaseUrl });
 
-  const db = drizzle(pool, { logger: config.nodeEnv === 'development' });
+  const db = drizzle(pool);
 
   app.decorate('db', db);
   app.addHook('onClose', async () => {

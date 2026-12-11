@@ -187,3 +187,5 @@ export function fairEnemyXp(baseXp: number, difficultyFactor = 1) {
 export function computeRebirthMultiplier(rebirthCount: number) {
   return 1 + Math.min(1, rebirthCount * 0.05);
 }
+
+export * from './campaign.js';

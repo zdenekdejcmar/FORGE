@@ -1,10 +1,21 @@
 import { FastifyPluginAsync } from 'fastify';
 import { and, eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { ownsQuest, todayForUser } from '../campaign/day.js';
 import {
   fairEnemies,
   characters,
   xpTransactions,
 } from '../../../../../packages/db/src/schema';
+
+const enemySchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  action: z.string().trim().min(1).max(240).optional(),
+  questId: z.string().uuid().optional(),
+  difficulty: z.enum(['NORMAL', 'HARD', 'EPIC']).default('NORMAL'),
+  primaryAttribute: z.string().trim().min(1).max(64).optional(),
+  xpReward: z.number().int().min(0).max(2_147_483_647).default(0),
+}).strict();
 
 const fairRoutes: FastifyPluginAsync = async (app) => {
   app.get(
@@ -23,7 +34,7 @@ const fairRoutes: FastifyPluginAsync = async (app) => {
         return reply.send(null);
       }
 
-      const today = new Date().toISOString().slice(0, 10);
+      const today = await todayForUser(app.db, userId);
 
       const row = await app.db
         .select()
@@ -44,14 +55,15 @@ const fairRoutes: FastifyPluginAsync = async (app) => {
     '/today',
     { preHandler: [app.authenticate] },
     async (request, reply) => {
-      const body = request.body as {
-        name: string;
-        difficulty?: 'NORMAL' | 'HARD' | 'EPIC';
-        primaryAttribute?: string;
-        xpReward?: number;
-      };
-
       const userId = request.user!.id;
+      const parsed = enemySchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({ error: { code: 'INVALID_OPPONENT', message: 'Zkontrolujte překážku a zvolenou akci.' } });
+      }
+      const enemy = parsed.data;
+      if (enemy.questId && !await ownsQuest(app.db, userId, enemy.questId)) {
+        return reply.code(404).send({ error: { code: 'QUEST_NOT_FOUND', message: 'Vybraný quest nebyl nalezen.' } });
+      }
 
       const character = await app.db
         .select()
@@ -67,37 +79,17 @@ const fairRoutes: FastifyPluginAsync = async (app) => {
         });
       }
 
-      const today = new Date().toISOString().slice(0, 10);
+      const today = await todayForUser(app.db, userId);
 
-      const existing = await app.db
-        .select()
-        .from(fairEnemies)
-        .where(
-          and(
-            eq(fairEnemies.characterId, character[0].id),
-            eq(fairEnemies.entryDate, today),
-          ),
-        )
-        .limit(1);
-
-      if (existing.length > 0) {
-        return reply.code(200).send(existing[0]);
-      }
-
-      const inserted = await app.db
-        .insert(fairEnemies)
-        .values({
-          userId,
-          characterId: character[0].id,
-          entryDate: today,
-          name: body.name,
-          difficulty: body.difficulty ?? 'NORMAL',
-          primaryAttribute: body.primaryAttribute,
-          xpReward: body.xpReward ?? 0,
-        })
+      const [created] = await app.db.insert(fairEnemies)
+        .values({ ...enemy, userId, characterId: character[0].id, entryDate: today })
+        .onConflictDoNothing({ target: [fairEnemies.characterId, fairEnemies.entryDate] })
         .returning();
+      if (created) return reply.code(201).send(created);
 
-      return reply.code(201).send(inserted[0]);
+      const [existing] = await app.db.select().from(fairEnemies)
+        .where(and(eq(fairEnemies.userId, userId), eq(fairEnemies.characterId, character[0].id), eq(fairEnemies.entryDate, today)));
+      return reply.code(200).send(existing);
     },
   );
 
@@ -118,7 +110,7 @@ const fairRoutes: FastifyPluginAsync = async (app) => {
               eq(fairEnemies.userId, userId),
             ),
           )
-          .limit(1);
+          .limit(1).for('update');
 
         if (row.length === 0) {
           return {
@@ -256,10 +248,12 @@ const fairRoutes: FastifyPluginAsync = async (app) => {
           and(
             eq(fairEnemies.id, params.id),
             eq(fairEnemies.userId, userId),
+            eq(fairEnemies.status, 'ACTIVE'),
           ),
         )
         .returning();
 
+      if (!updated[0]) return reply.code(400).send({ error: { code: 'CANNOT_ABANDON' } });
       return reply.send(updated[0]);
     },
   );

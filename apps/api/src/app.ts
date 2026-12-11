@@ -1,5 +1,7 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
+import campaignRoutes from './modules/campaign/routes.js';
+import hearthstoneRoutes from './modules/hearthstone/routes.js';
 import authPlugin from './plugins/auth.js';
 import dbPlugin from './plugins/db.js';
 import swaggerPlugin from './plugins/swagger.js';
@@ -39,6 +41,10 @@ export async function buildApp() {
   app.register(dailyRoutes, { prefix: '/daily' });
   app.register(rebirthRoutes, { prefix: '/rebirths' });
   app.register(fairRoutes, { prefix: '/fair-enemies' });
+
+  app.register(hearthstoneRoutes, { prefix: '/hearthstone' });
+
+  app.register(campaignRoutes, { prefix: '/me' });
 
   setupErrorHandler(app);
 

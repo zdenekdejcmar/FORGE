@@ -1,9 +1,8 @@
-import 'dotenv/config';
+import { campaignMigration } from './migrations/002-campaign.js';
+import { defaultDatabaseUrl, forgeEnvironment } from './environment.js';
 import { Client } from 'pg';
 
-const DATABASE_URL =
-  process.env.DATABASE_URL ??
-  'postgres://forge:forge@localhost:5432/forge';
+const DATABASE_URL = forgeEnvironment().DATABASE_URL ?? defaultDatabaseUrl;
 
 const client = new Client({
   connectionString: DATABASE_URL,
@@ -257,7 +256,8 @@ CREATE INDEX IF NOT EXISTS idx_xp_transactions_quest
 
 async function main() {
   await client.connect();
-  await client.query(migrationSql);
+  if (!process.argv.includes('--campaign-only')) await client.query(migrationSql);
+  await client.query(campaignMigration);
   console.log('Migrations applied.');
   await client.end();
 }

@@ -1,8 +1,12 @@
-import 'dotenv/config';
+import { defaultDatabaseUrl, forgeEnvironment } from '../../../../packages/db/src/environment.js';
+
+const env = forgeEnvironment();
 
 export const config = {
-  port: Number(process.env.PORT ?? 3001),
-  jwtSecret: process.env.JWT_SECRET ?? 'development-secret',
-  databaseUrl: process.env.DATABASE_URL ?? 'postgres://forge:forge@localhost:5432/forge',
-  nodeEnv: process.env.NODE_ENV ?? 'development',
+  blizzardClientId: env.BLIZZARD_CLIENT_ID?.trim(),
+  blizzardClientSecret: env.BLIZZARD_CLIENT_SECRET?.trim(),
+  port: Number(env.PORT ?? 3001),
+  jwtSecret: env.JWT_SECRET ?? 'development-secret',
+  databaseUrl: env.DATABASE_URL ?? defaultDatabaseUrl,
+  nodeEnv: env.NODE_ENV ?? 'development',
 };

@@ -1,0 +1,17 @@
+export const qaWebUrl = 'http://127.0.0.1:15173';
+export const qaApiUrl = 'http://127.0.0.1:13001';
+
+export function qaEnvironment() {
+  const databaseUrl = process.env.FORGE_QA_DATABASE_URL;
+  if (!databaseUrl) throw new Error('Set FORGE_QA_DATABASE_URL to your isolated PostgreSQL test database.');
+  return {
+    FORGE_SKIP_ENV_FILES: '1',
+    DATABASE_URL: databaseUrl,
+    JWT_SECRET: 'forge-qa-fixture-signing-key',
+    BLIZZARD_CLIENT_ID: '',
+    BLIZZARD_CLIENT_SECRET: '',
+    PORT: new URL(qaApiUrl).port,
+    FORGE_WEB_PORT: new URL(qaWebUrl).port,
+    VITE_API_BASE_URL: qaApiUrl,
+  };
+}

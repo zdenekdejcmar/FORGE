@@ -1,11 +1,11 @@
-import 'dotenv/config';
+import { defaultDatabaseUrl, forgeEnvironment } from './environment.js';
 import bcrypt from 'bcryptjs';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { arenas, characters, journalEntries, questCompletions, quests, users, xpTransactions, attributes, rebirths } from './schema.js';
 import { eq } from 'drizzle-orm';
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL ?? 'postgres://forge:forge@localhost:5432/forge' });
+const pool = new Pool({ connectionString: forgeEnvironment().DATABASE_URL ?? defaultDatabaseUrl });
 const db = drizzle(pool);
 
 async function seed() {

@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, integer, boolean, primaryKey, uniqueIndex, foreignKey, unique } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, jsonb, timestamp, integer, boolean, primaryKey, uniqueIndex, foreignKey, unique } from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -6,6 +6,11 @@ export const users = pgTable('users', {
   passwordHash: text('password_hash').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const campaignSettings = pgTable('campaign_settings', {
+  userId: uuid('user_id').primaryKey().references(() => users.id),
+  preferences: jsonb('preferences').notNull(),
 });
 
 export const characters = pgTable('characters', {
@@ -85,6 +90,10 @@ export const dailyCheckins = pgTable('daily_checkins', {
   characterId: uuid('character_id').notNull().references(() => characters.id),
   entryDate: text('entry_date').notNull(),
   states: text('states'),
+  questId: uuid('quest_id').references(() => quests.id),
+  energy: integer('energy'),
+  reflection: text('reflection'),
+  archetype: text('archetype'),
   momentum: integer('momentum').notNull().default(0),
   resolvedAt: timestamp('resolved_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -110,6 +119,8 @@ export const fairEnemies = pgTable('fair_enemies', {
   name: text('name').notNull(),
   difficulty: text('difficulty', { enum: ['NORMAL','HARD','EPIC'] }).notNull().default('NORMAL'),
   primaryAttribute: text('primary_attribute'),
+  questId: uuid('quest_id').references(() => quests.id),
+  action: text('action'),
   xpReward: integer('xp_reward').notNull().default(0),
   status: text('status', { enum: ['ACTIVE','DEFEATED','ABANDONED'] }).notNull().default('ACTIVE'),
   reflection: text('reflection'),

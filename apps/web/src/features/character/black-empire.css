@@ -1,0 +1,175 @@
+.page-shell.dashboard.obsidian-dashboard {
+  --bg: #141419;
+  --panel: #20202a;
+  --panel-soft: #29213f;
+  --line: #555160;
+  --accent: #e8ba67;
+  --accent-2: #a183c5;
+  --muted: #bec3cd;
+  --ember: #a63725;
+  --text: #f3eef5;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 350px);
+  align-content: start;
+  align-items: start;
+  gap: 1.35rem;
+  padding: clamp(1rem, 3vw, 2.5rem) max(clamp(1rem, 3vw, 2.5rem), calc((100% - 1260px) / 2));
+  color: var(--text);
+  background: radial-gradient(ellipse at 86% 0%, #312343, transparent 46rem), var(--bg);
+  font-size: 1rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.obsidian-dashboard[data-theme='classic'] {
+  --bg: #10191c;
+  --panel: #172529;
+  --panel-soft: #24373e;
+  --line: #536a72;
+  --accent: #a8e4d7;
+  --accent-2: #73adbf;
+}
+
+.obsidian-dashboard .dashboard-header,
+.obsidian-dashboard .dragon-hero,
+.obsidian-dashboard .profile-refresh {
+  grid-column: 1 / -1;
+}
+
+.dashboard-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.85rem;
+}
+
+.forge-wordmark { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; }
+.forge-wordmark strong { font-family: Georgia, serif; font-size: 1.65rem; letter-spacing: 0.13em; color: var(--accent); }
+.forge-wordmark span, .dashboard-muted, .obsidian-dashboard .season-note { color: var(--muted); }
+.dashboard-header nav, .mission-links { display: flex; flex-wrap: wrap; gap: 0.15rem 1rem; }
+.dashboard-header nav a { min-height: 44px; display: inline-flex; align-items: center; }
+.obsidian-dashboard a { color: var(--accent); text-decoration: underline; text-underline-offset: 0.2em; }
+.obsidian-dashboard :focus-visible { outline: 3px solid #e8ba67; outline-offset: 3px; }
+.obsidian-dashboard[data-theme='classic'] :focus-visible { outline-color: #a8e4d7; }
+
+.obsidian-dashboard .panel {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: linear-gradient(160deg, var(--panel-soft), var(--panel) 70%);
+  padding: clamp(1rem, 2.2vw, 1.6rem);
+}
+
+.obsidian-dashboard h1, .obsidian-dashboard h2, .obsidian-dashboard .hero-phase {
+  font-family: Georgia, serif;
+  font-weight: 600;
+  line-height: 1.16;
+}
+.obsidian-dashboard h2 { font-size: clamp(1.45rem, 2.6vw, 2rem); margin: 0 0 0.65rem; }
+.obsidian-dashboard h3 { font-size: 1.125rem; margin-bottom: 0.4rem; }
+.dashboard-kicker { color: var(--accent); margin: 0 0 0.55rem; font-size: 0.875rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.obsidian-dashboard .dragon-hero {
+  border-color: #927656;
+  padding: clamp(1.2rem, 4vw, 3.2rem);
+  min-height: 320px;
+  background: linear-gradient(90deg, #15121bed 0%, #18121adb 39%, #1a101e30 70%, #130d173b 100%),
+    url('/art/obsidian-dragon.jpg') center 43% / cover no-repeat, #21172b;
+  box-shadow: inset 0 0 0 4px #d4ae6733, 0 16px 38px #08080bb0;
+}
+.obsidian-dashboard[data-theme='classic'] .dragon-hero {
+  border-color: var(--line);
+  background: radial-gradient(ellipse at 65% 20%, #315052, transparent 60%), var(--panel);
+  box-shadow: inset 0 0 0 4px #91dbd222;
+}
+.hero-identity { max-width: 65%; }
+.hero-phase { color: #fff3df; font-size: clamp(1.75rem, 4.15vw, 3.7rem); margin: 0 0 0.5rem; }
+.hero-profile { display: flex; gap: 0.75rem; align-items: center; margin-bottom: 0.6rem; }
+.hero-profile img { width: 3rem; height: 3rem; object-fit: cover; border: 1px solid var(--accent); border-radius: 50%; }
+.obsidian-dashboard .hero-profile h1 { font-size: clamp(1.35rem, 3vw, 2.5rem); margin: 0; }
+.hero-profile p, .hero-checkpoint { margin: 0.15rem 0 0.45rem; }
+.hero-identity .label-row, .hero-identity progress, .hero-identity .dashboard-muted { max-width: 390px; }
+.hero-identity progress { display: block; width: 100%; height: 1rem; accent-color: var(--accent); margin: 0.35rem 0; }
+.hero-identity .dashboard-muted { margin: 0.15rem 0; }
+.hero-identity .hero-motto { margin: 0.85rem 0 0; }
+.hero-identity .label-row { flex-wrap: wrap; }
+
+.day-column, .side-column { display: grid; align-content: start; gap: 1.1rem; min-width: 0; }
+.obsidian-dashboard .mission-panel { border-color: #a18356; }
+.quest-reward { color: var(--accent); font-weight: 800; }
+.mission-links { margin-top: 0.8rem; }
+.obsidian-dashboard button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: #31293f;
+  padding: 0.55rem 1rem;
+  color: var(--text);
+}
+.obsidian-dashboard button:hover:not(:disabled) { border-color: var(--accent); }
+.obsidian-dashboard .primary-button {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #181319;
+  font-weight: 750;
+}
+.obsidian-dashboard .quiet-button { background: transparent; padding-inline: 0.7rem; }
+.obsidian-dashboard summary { cursor: pointer; min-height: 44px; padding: 0.55rem 0; color: var(--accent); font-weight: 650; }
+.obsidian-dashboard form, .obsidian-dashboard fieldset { display: grid; gap: 0.8rem; }
+.obsidian-dashboard fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.75rem; }
+.obsidian-dashboard .full-field { grid-column: 1 / -1; }
+.obsidian-dashboard label { min-width: 0; color: var(--text); font-weight: 550; }
+.obsidian-dashboard :is(input, select, textarea) { min-height: 44px; border-color: var(--line); background: #17151f; font: inherit; }
+.obsidian-dashboard .inline-check { display: flex; align-items: center; gap: 0.55rem; }
+.obsidian-dashboard input[type='checkbox'] { width: 1.2rem; height: 1.2rem; min-height: auto; accent-color: var(--accent); }
+.obsidian-dashboard #kampan { scroll-margin-block-start: 1rem; }
+.obsidian-dashboard .attributes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+.obsidian-dashboard .attribute-card { display: grid; min-width: 0; }
+.obsidian-dashboard .arena-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.obsidian-dashboard .quest-row { flex-wrap: wrap; }
+
+.obsidian-dashboard .hearthstone-panel { padding: 0; overflow: clip; }
+.hearthstone-body { padding: 1.2rem; }
+.season-art { display: block; }
+.season-art img { display: block; width: 100%; aspect-ratio: 1.95; object-fit: cover; }
+.obsidian-dashboard .season-note { margin: 0.4rem 0; font-size: 0.875rem; }
+.obsidian-dashboard .featured-card {
+  background: radial-gradient(ellipse at top, #3f324e, #201a2a 76%);
+  padding: 0.9rem;
+  margin-top: 1rem;
+  border: 1px solid #877055;
+  border-radius: 0.35rem;
+}
+.featured-card p { margin: 0 0 0.55rem; }
+.hearthstone-origin { color: #bde0a7; font-weight: 650; }
+.card-image { text-align: center; }
+.card-image img { display: block; width: min(100%, 13rem); margin: -0.75rem auto 0.45rem; }
+.season-events { list-style: none; padding: 0; margin: 0; }
+.season-events li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 0.5rem; padding: 0.7rem 0; border-top: 1px solid var(--line); }
+.season-events small { display: block; }
+.season-events span, .season-events small { color: var(--muted); font-size: 0.875rem; }
+
+@media (max-width: 850px) {
+  .page-shell.dashboard.obsidian-dashboard { grid-template-columns: minmax(0, 1fr); }
+  .obsidian-dashboard .dragon-hero { background-position: 64% center; }
+}
+
+@media (max-width: 550px) {
+  .obsidian-dashboard .dragon-hero {
+    min-height: 0;
+    padding-top: 8.5rem;
+    background-image: linear-gradient(0deg, #15121bf8 24%, #18121be5 55%, #1a101e20 96%), url('/art/obsidian-dragon.jpg');
+    background-position: 65% top;
+    background-size: cover, auto 235px;
+  }
+  .obsidian-dashboard[data-theme='classic'] .dragon-hero { padding-top: 1.2rem; }
+  .hero-identity { max-width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obsidian-dashboard *, .obsidian-dashboard *::before, .obsidian-dashboard *::after { animation: none; transition: none; }
+}

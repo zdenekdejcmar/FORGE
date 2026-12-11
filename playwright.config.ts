@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
+import { qaEnvironment, qaWebUrl } from './scripts/qa-environment';
 
+const env = qaEnvironment();
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
@@ -11,7 +13,7 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     headless: true,
-    baseURL: 'http://localhost:5173',
+    baseURL: qaWebUrl,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -24,8 +26,9 @@ export default defineConfig({
   ],
   webServer: {
     command: 'pnpm dev',
-    url: 'http://localhost:5173',
-    reuseExistingServer: true,
+    url: qaWebUrl,
+    reuseExistingServer: false,
+    env,
     timeout: 180_000,
   },
 });

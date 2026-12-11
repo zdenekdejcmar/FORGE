@@ -1,58 +1,69 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+type User = { id: string; email: string };
+type Session = { token: string; user: User };
 type AuthContextValue = {
   token: string | null;
-  user: { id: string; email: string } | null;
-  login: (token: string, user: { id: string; email: string }) => void;
+  user: User | null;
+  login: (token: string, user: User) => void;
   logout: () => void;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const storage = typeof window !== 'undefined' ? window.localStorage : undefined;
-  const [token, setToken] = useState<string | null>(storage?.getItem('forge-token') ?? null);
-  const [user, setUser] = useState<{ id: string; email: string } | null>(() => {
-    const value = storage?.getItem('forge-user');
-    return value ? JSON.parse(value) : null;
-  });
+function readSession(): Session | null {
+  try {
+    const token = window.localStorage.getItem('forge-token');
+    const user = JSON.parse(window.localStorage.getItem('forge-user') ?? 'null');
+    return token && typeof user?.id === 'string' && user.id && typeof user.email === 'string'
+      ? { token, user }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function AccountQueries({ children }: { children: ReactNode }) {
+  const [client] = useState(() => new QueryClient());
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState(readSession);
 
   useEffect(() => {
-    if (storage && token) {
-      storage.setItem('forge-token', token);
-    } else if (storage) {
-      storage.removeItem('forge-token');
+    try {
+      const storage = window.localStorage;
+      if (!storage) return;
+      if (session) {
+        storage.setItem('forge-token', session.token);
+        storage.setItem('forge-user', JSON.stringify(session.user));
+      } else {
+        storage.removeItem('forge-token');
+        storage.removeItem('forge-user');
+      }
+    } catch {
+      // The current tab can still use its in-memory session if storage is unavailable.
     }
-  }, [storage, token]);
-
-  useEffect(() => {
-    if (storage && user) {
-      storage.setItem('forge-user', JSON.stringify(user));
-    } else if (storage) {
-      storage.removeItem('forge-user');
-    }
-  }, [storage, user]);
+  }, [session]);
 
   const value = useMemo<AuthContextValue>(() => ({
-    token,
-    user,
-    login: (nextToken, nextUser) => {
-      setToken(nextToken);
-      setUser(nextUser);
-    },
-    logout: () => {
-      setToken(null);
-      setUser(null);
-    },
-  }), [token, user]);
+    token: session?.token ?? null,
+    user: session?.user ?? null,
+    login: (token, user) => setSession({ token, user }),
+    logout: () => setSession(null),
+  }), [session]);
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      <AccountQueries key={session?.user.id ?? 'anonymous'}>{children}</AccountQueries>
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
-  }
+  if (!context) throw new Error('useAuth must be used within AuthProvider');
   return context;
 }

@@ -1,36 +1,50 @@
-import React, { useState } from 'react';
-import { api } from '../../lib/api';
+import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { api, type FairEnemyInput } from '../../lib/api';
 
-export default function CreateFairEnemy({ attributes, onCreated, token }: { attributes: any[]; onCreated: () => void; token: string }) {
+export default function CreateFairEnemy({ attributes, onCreated, token, questId }: {
+  attributes: { id: string; name: string }[];
+  onCreated: () => void;
+  token: string;
+  questId?: string;
+}) {
   const [name, setName] = useState('');
-  const [difficulty, setDifficulty] = useState<'NORMAL'|'HARD'|'EPIC'>('NORMAL');
-  const [primary, setPrimary] = useState<string>(attributes[0]?.name ?? 'DISCIPLINE');
-  const [xp, setXp] = useState<number>(10);
-  const [loading, setLoading] = useState(false);
-
-  const submit = async () => {
-    setLoading(true);
-    try {
-      await api.createFairEnemy(token, { name, difficulty, primaryAttribute: primary, xpReward: xp });
-      onCreated();
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [action, setAction] = useState('');
+  const [difficulty, setDifficulty] = useState<NonNullable<FairEnemyInput['difficulty']>>('NORMAL');
+  const [primary, setPrimary] = useState('DISCIPLINE');
+  const [xp, setXp] = useState(10);
+  const create = useMutation({
+    mutationFn: () => api.createFairEnemy(token, {
+      name, action, questId, difficulty, xpReward: xp,
+      primaryAttribute: attributes.some((attribute) => attribute.name === primary) ? primary : attributes[0]?.name,
+    }),
+    onSuccess: onCreated,
+  });
 
   return (
-    <div className="create-fair">
-      <input placeholder="Name" value={name} onChange={(e)=>setName(e.target.value)} />
-      <select value={difficulty} onChange={(e)=>setDifficulty(e.target.value as any)}>
-        <option value="NORMAL">NORMAL</option>
-        <option value="HARD">HARD</option>
-        <option value="EPIC">EPIC</option>
-      </select>
-      <select value={primary} onChange={(e)=>setPrimary(e.target.value)}>
-        {attributes.map((a)=> <option key={a.id} value={a.name}>{a.name}</option>)}
-      </select>
-      <input type="number" value={xp} onChange={(e)=>setXp(Number(e.target.value))} />
-      <button onClick={submit} disabled={loading || !name}>Create</button>
-    </div>
+    <details className="fair-options">
+      <summary>Zvolit překážku</summary>
+      <form className="create-fair" onSubmit={(event) => {
+        event.preventDefault();
+        create.mutate();
+      }}>
+        <label>Překážka<input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required placeholder="Např. roztříštěná pozornost" /></label>
+        <label>Konstruktivní akce<input value={action} onChange={(event) => setAction(event.target.value)} maxLength={240} required placeholder="Např. jeden blok práce bez přepínání" /></label>
+        <details>
+          <summary>Nastavení protivníka</summary>
+          <div className="form-grid">
+            <label>Obtížnost<select value={difficulty} onChange={(event) => setDifficulty(event.target.value as typeof difficulty)}>
+              <option value="NORMAL">Běžná</option><option value="HARD">Náročná</option><option value="EPIC">Epická</option>
+            </select></label>
+            <label>Atribut<select value={primary} onChange={(event) => setPrimary(event.target.value)}>
+              {attributes.map((attribute) => <option key={attribute.id} value={attribute.name}>{attribute.name}</option>)}
+            </select></label>
+            <label>Odměna XP<input type="number" min={0} step={1} value={xp} onChange={(event) => setXp(Number(event.target.value))} /></label>
+          </div>
+        </details>
+        <div className="form-actions"><button type="submit" disabled={create.isPending || !name.trim() || !action.trim()}>Uložit protivníka</button></div>
+        {create.isError && <p role="alert">Protivníka se nepodařilo uložit. {create.error.message}</p>}
+      </form>
+    </details>
   );
 }
