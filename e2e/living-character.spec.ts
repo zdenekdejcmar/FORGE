@@ -57,4 +57,13 @@ test('Warrior records and Mystic privacy survive navigation and reload', async (
   await page.getByRole('button', { name: 'Otevřít soukromý tracker' }).click();
   await page.getByText('Historie období', { exact: true }).click();
   await expect(page.locator('.mystic-tracker .living-list li')).toHaveCount(1);
+  await page.getByRole('link', { name: /Rockstar ASIRU/ }).click();
+  await page.getByLabel('Typ záznamu').selectOption('analytics');
+  await page.getByLabel('Název videa').fill('QA video');
+  await page.getByLabel('Zhlédnutí', { exact: true }).fill('120');
+  await page.getByRole('button', { name: 'Uložit záznam' }).click();
+  await expect(page.getByText('Záznam uložen.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: 'Video', exact: true })).toHaveValue('QA video');
+  await expect(page.getByRole('figure').getByText('120', { exact: true })).toBeVisible();
 });

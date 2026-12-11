@@ -4,6 +4,7 @@ import campaignRoutes from './modules/campaign/routes.js';
 import hearthstoneRoutes from './modules/hearthstone/routes.js';
 import warriorRoutes from './modules/warrior/routes.js';
 import mysticRoutes from './modules/mystic/routes.js';
+import realmRoutes from './modules/realms/routes.js';
 import authPlugin from './plugins/auth.js';
 import dbPlugin from './plugins/db.js';
 import swaggerPlugin from './plugins/swagger.js';
@@ -49,6 +50,8 @@ export async function buildApp() {
   app.register(campaignRoutes, { prefix: '/me' });
   app.register(warriorRoutes, { prefix: '/warrior' });
   app.register(mysticRoutes, { prefix: '/private/mystic' });
+  app.register(realmRoutes, { prefix: '/realms', private: false });
+  app.register(realmRoutes, { prefix: '/private/realms', private: true });
 
   setupErrorHandler(app);
 

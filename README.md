@@ -42,7 +42,7 @@ Po změně podpisového klíče vyžaduje stará neplatná relace běžné opět
 
 ## Immortal Realms
 
-Po ověření osobní databáze a vytvoření zálohy spusť `pnpm db:migrate --living-character-only` pro přidání tabulek Warrior a Mystic do už migrované kampaně. Pro prázdnou databázi použij `pnpm db:migrate`. Dashboard zpřístupňuje silové rekordy, soukromý Mystic tracker a historii check-inů. Mystic používá přesné okamžiky a milník počítá po uplynutí příslušného počtu 24hodinových dnů. Oprava dříve zapsaného silového výkonu aktualizuje aktuální maximum a zachová udělené achievementy jako záznamy minulých událostí.
+Po ověření osobní databáze a vytvoření zálohy spusť `pnpm db:migrate --living-character-only` a `pnpm db:migrate --realms-only` pro přidání tabulek Warrior, Mystic a deníků arén do už migrované kampaně. Pro prázdnou databázi použij `pnpm db:migrate`. Dashboard zpřístupňuje silové rekordy, soukromý Mystic tracker, historii check-inů a šest specializovaných arén. Mystic používá přesné okamžiky a milník počítá po uplynutí příslušného počtu 24hodinových dnů. Oprava dříve zapsaného silového výkonu aktualizuje aktuální maximum a zachová udělené achievementy jako záznamy minulých událostí.
 
 ## Záloha PostgreSQL a obnova
 

@@ -1,6 +1,6 @@
 import type { CampaignSettings, CheckinInput, DailyState } from '@forge/domain';
 import type { FeaturedHearthstoneCard } from '@forge/validation';
-import type { Lift } from '@forge/domain';
+import { realms, type Lift, type RealmEntry, type RealmId } from '@forge/domain';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001').replace(/\/+$/, '');
 
@@ -90,7 +90,17 @@ export type MysticSnapshot = {
   serverTime: string;
 };
 
+function realmPath(realm: RealmId) {
+  return `${realms[realm].private ? '/private' : ''}/realms/${realm}/entries`;
+}
+
 export const api = {
+  realmEntries: (token: string, realm: RealmId, signal: AbortSignal) =>
+    request<{ entries: RealmEntry[]; today: string }>(realmPath(realm), { cache: 'no-store', signal }, token),
+  addRealmEntry: (token: string, realm: RealmId, id: string, entry: Omit<RealmEntry, 'id'>) =>
+    request<RealmEntry>(realmPath(realm), { method: 'POST', body: JSON.stringify({ id, entry }) }, token),
+  editRealmEntry: (token: string, realm: RealmId, id: string, entry: Omit<RealmEntry, 'id'>) =>
+    request<RealmEntry>(`${realmPath(realm)}/${id}`, { method: 'PUT', body: JSON.stringify(entry) }, token),
   warriorSummary: (token: string) => request<WarriorSummary>('/warrior/summary', {}, token),
   warriorRecords: (token: string) => request<WarriorRecord[]>('/warrior/records', {}, token),
   warriorLift: (token: string, lift: Lift) => request<Performance[]>(`/warrior/lifts/${lift}`, {}, token),

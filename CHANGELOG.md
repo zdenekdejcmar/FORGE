@@ -1,5 +1,11 @@
 # Changelog
 
+## Immortal Realms · Living Realms
+
+- Dashboard a index arén zpřístupňují Mystic, Warrior, Developer, Rockstar, Sovereign a Discipline. Každá aréna má zapisovatelné a editovatelné deníky a přehled období.
+- Developer vyhodnocuje předpoklady dovedností podle doložených výstupů, Rockstar grafuje ručně pořízené snímky metrik, Warrior výkony a tělesnou hmotnost, Discipline spánek. Sovereign agreguje částky podle měny.
+- Mystic a Sovereign načítají soukromé deníky výslovným otevřením. Aditivní migrace `004-realms` přidává tabulku záznamů arén.
+
 ## Immortal Realms · Living Character
 
 - Warrior získal trvalý panel rekordů, detail cviku, datovaný graf, opravy výkonů a achievement při překonání maxima. Kronika ukazuje události z téhož zdroje.

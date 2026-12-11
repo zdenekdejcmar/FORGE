@@ -46,6 +46,16 @@ export const mysticAchievements = pgTable('mystic_milestones', {
   ownerMilestone: primaryKey({ columns: [table.userId, table.days] }),
 }));
 
+export const realmEntries = pgTable('realm_entries', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  realm: text('realm').notNull(),
+  kind: text('kind').notNull(),
+  title: text('title').notNull(),
+  entryDate: date('entry_date').notNull(),
+  values: jsonb('values').$type<Record<string, string | number>>().notNull(),
+});
+
 export const characters = pgTable('characters', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => users.id),

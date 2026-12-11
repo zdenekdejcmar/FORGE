@@ -190,3 +190,4 @@ export function computeRebirthMultiplier(rebirthCount: number) {
 
 export * from './campaign.js';
 export * from './living-character.js';
+export * from './realms.js';

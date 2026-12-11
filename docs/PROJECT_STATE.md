@@ -8,7 +8,7 @@ Stav k 11. 12. 2026. Modulární monolit tvoří React/Vite, Fastify a PostgreSQ
 | Warrior rekordy, historie, grafy a achievementy | COMPLETE |
 | Mystic tracker a šest soukromých milníků | COMPLETE |
 | Denní check-in, historie a uzavření dne | COMPLETE |
-| Šest specializovaných arén | NOT STARTED |
+| Šest specializovaných arén | COMPLETE |
 | Audio engine a přehrávač | NOT STARTED |
 | Férový protivník | PARTIAL |
 | Kronika a historie odměn | PARTIAL |
@@ -19,3 +19,5 @@ Stav k 11. 12. 2026. Modulární monolit tvoří React/Vite, Fastify a PostgreSQ
 Před změnami prošel build, typecheck a 39 testů s izolovanou QA databází. Dvě pravidla pro uvozovky v Hearthstone modulech a chybějící QA proměnná v CI byly opraveny. Osm výchozích revizí prošlo kontrolou cest a vzorů běžných přístupových tokenů, AWS klíčů a privátních klíčů bez shod. Kontrola nepokrývá libovolný tajný text nebo osobní obsah. Vývojové ZIP archivy zůstaly lokálně mimo checkpoint.
 
 Osobní záloha před migrací vznikla jako `forge-phase00-4b295890a4b7.dump` v `%LOCALAPPDATA%\FORGE\Backups`. PostgreSQL 16 ji obnovil v kontejneru bez sítě a ověřil základní tabulky i kampaň.
+
+Arény mají deníky a statistiky podle období. Počítají skladbu tréninku z jednotlivých cviků, doklady dovedností ze zapsaných výstupů a grafy Rockstar z ručně spárovaných názvů videí. Deníky Mystic a Sovereign vyžadují otevření. Silové záznamy Asiru byly vloženy do jediného potvrzeného osobního profilu bez dat dosažení.

@@ -1,0 +1,170 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { millisecondsPerDay, realmIds, realms, type RealmEntry, type RealmField, type RealmId } from '@forge/domain';
+import { api } from '../../lib/api';
+import { useAuth } from '../auth/AuthContext';
+import MysticTracker from './MysticTracker';
+import { displayDate, WarriorSummary } from './WarriorPage';
+import RealmStats from './RealmStats';
+import './living.css';
+
+export function RealmLinks() {
+  return <div className="realm-links">
+    {realmIds.map((id) => <Link className="realm-link" key={id} to={`/realms/${id}`}
+      style={{ '--realm-accent': realms[id].accent } as CSSProperties}>
+      <strong>{realms[id].name}</strong><span>{realms[id].tagline}</span>
+    </Link>)}
+  </div>;
+}
+
+function EntryField({ field, value }: { field: RealmField; value?: string | number }) {
+  const props = { name: field.key, defaultValue: value, required: field.required };
+  return <label>{field.label}
+    {field.type === 'select' ? <select {...props}><option value="">Vyberte</option>
+      {field.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+      : field.type === 'note' ? <textarea {...props} maxLength={4000} />
+      : field.type === 'text' ? <input {...props} maxLength={240} />
+      : <input {...props} type="number" min={'min' in field ? field.min : undefined}
+        max={'max' in field ? field.max : undefined} step={'step' in field ? field.step : undefined} />}
+  </label>;
+}
+
+function RealmJournal({ id, token }: { id: RealmId; token: string }) {
+  const realm = realms[id];
+  const [snapshot, setSnapshot] = useState<{ entries: RealmEntry[]; today: string }>();
+  const [kind, setKind] = useState(realm.kinds[0].key);
+  const [edit, setEdit] = useState<RealmEntry>();
+  const [submissionId, setSubmissionId] = useState(() => crypto.randomUUID());
+  const [period, setPeriod] = useState(30);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [saved, setSaved] = useState(false);
+  const [reload, setReload] = useState(0);
+  const formHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void api.realmEntries(token, id, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]))
+      .then((data) => { if (!controller.signal.aborted) { setSnapshot(data); setError(''); } })
+      .catch(() => { if (!controller.signal.aborted) setError('Historii arény se nepodařilo načíst.'); });
+    return () => controller.abort();
+  }, [token, id, reload]);
+
+  const fields = realm.kinds.find((option) => option.key === kind)?.fields ?? [];
+  async function save(form: HTMLFormElement) {
+    setBusy(true);
+    setSaved(false);
+    setSaveError('');
+    const data = new FormData(form);
+    const values: RealmEntry['values'] = {};
+    for (const field of fields) {
+      const value = String(data.get(field.key) ?? '').trim();
+      if (value) values[field.key] = field.type === 'number' ? Number(value) : value;
+    }
+    const entry = { kind, title: String(data.get('title')), entryDate: String(data.get('date')), values };
+    try {
+      const updated = edit ? await api.editRealmEntry(token, id, edit.id, entry) : await api.addRealmEntry(token, id, submissionId, entry);
+      setSnapshot((previous) => previous && {
+        ...previous,
+        entries: [...previous.entries.filter((row) => row.id !== updated.id), updated]
+          .sort((a, b) => b.entryDate.localeCompare(a.entryDate) || b.id.localeCompare(a.id)),
+      });
+      setEdit(undefined);
+      setSubmissionId(crypto.randomUUID());
+      setSaved(true);
+    } catch (failure) {
+      setSaveError(failure instanceof Error ? failure.message : 'Záznam se nepodařilo uložit.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!snapshot) return error
+    ? <p role="alert">{error} <button onClick={() => setReload((count) => count + 1)}>Načíst znovu</button></p>
+    : <p role="status">Načítám arénu…</p>;
+
+  const cutoff = period ? new Date(Date.parse(snapshot.today) - (period - 1) * millisecondsPerDay).toISOString().slice(0, 10) : '';
+  const entries = snapshot.entries.filter(({ entryDate }) => entryDate >= cutoff);
+  return <>
+    <section className="panel" id="zaznam">
+      <h2 tabIndex={-1} ref={formHeading}>{edit ? 'Upravit záznam' : 'Nový záznam'}</h2>
+      {error && <p role="alert">{error} <button onClick={() => setReload((count) => count + 1)}>Načíst znovu</button></p>}
+      <form className="realm-form" onSubmit={(event) => {
+        event.preventDefault();
+        void save(event.currentTarget);
+      }}>
+        <fieldset disabled={busy}>
+          <label>Typ záznamu<select value={kind} onChange={(event) => setKind(event.target.value)}>
+            {realm.kinds.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
+          </select></label>
+          <div className="realm-form-grid" key={edit?.id ?? submissionId}>
+            <label>{kind === 'analytics' ? 'Název videa' : 'Název'}<input name="title" defaultValue={edit?.title} maxLength={160} required /></label>
+            <label>Datum<input name="date" type="date" min="0001-01-01" max={snapshot.today} defaultValue={edit?.entryDate ?? snapshot.today} required /></label>
+            {fields.map((field) => <EntryField key={`${kind}:${field.key}`} field={field} value={edit?.kind === kind ? edit.values[field.key] : undefined} />)}
+          </div>
+          <button type="submit">{busy ? 'Ukládám…' : 'Uložit záznam'}</button>
+          {edit && <button type="button" onClick={() => { setEdit(undefined); setSaveError(''); }}>Zrušit úpravu</button>}
+        </fieldset>
+      </form>
+      {saved && <p role="status">Záznam uložen.</p>}
+      {saveError && <p role="alert">{saveError}</p>}
+    </section>
+    <section className="panel">
+      <div className="section-header"><h2>Přehled</h2>
+        <label>Období<select value={period} onChange={(event) => setPeriod(Number(event.target.value))}>
+          <option value={30}>30 dní</option><option value={90}>90 dní</option><option value={365}>365 dní</option><option value={0}>Vše</option>
+        </select></label></div>
+      <RealmStats id={id} entries={entries} allEntries={snapshot.entries} />
+    </section>
+    <section className="panel">
+      <h2>Historie</h2>
+      {!entries.length && <p>V tomto období nejsou žádné záznamy.</p>}
+      <ul className="realm-history">{entries.map((entry) => {
+        const entryKind = realm.kinds.find((option) => option.key === entry.kind);
+        return <li key={entry.id}><details>
+          <summary><strong>{entry.title}</strong> · {entryKind?.label} · <time dateTime={entry.entryDate}>{displayDate(entry.entryDate)}</time></summary>
+          <dl>{entryKind?.fields.flatMap((field) => {
+            const value = entry.values[field.key];
+            if (value === undefined) return [];
+            const label = field.type === 'select' ? field.options.find((option) => option.value === value)?.label : undefined;
+            return [<div key={field.key}><dt>{field.label}</dt><dd>{label ?? value}</dd></div>];
+          })}</dl>
+          <button disabled={busy} onClick={() => {
+            setKind(entry.kind);
+            setEdit(entry);
+            setSaved(false);
+            setSaveError('');
+            formHeading.current?.focus();
+          }}>Upravit záznam</button>
+        </details></li>;
+      })}</ul>
+    </section>
+  </>;
+}
+
+export default function RealmPage() {
+  const { realm } = useParams();
+  const { token, user } = useAuth();
+  if (!realm || !realmIds.includes(realm as RealmId)) return <Navigate to="/arenas" replace />;
+  if (!token || !user) return <p role="status">Načítám účet…</p>;
+  return <RealmScreen key={realm} id={realm as RealmId} token={token} userId={user.id} />;
+}
+
+function RealmScreen({ id, token, userId }: { id: RealmId; token: string; userId: string }) {
+  const realm = realms[id];
+  const [open, setOpen] = useState(false);
+  return <main className="page-shell living-page realm-page" lang="cs" style={{ '--realm-accent': realm.accent } as CSSProperties}>
+    <header className="dashboard-header">
+      <div><h1>{realm.name}</h1><p>{realm.tagline}</p></div>
+      <nav aria-label="Navigace arény"><Link to="/">Dashboard</Link><Link to="/arenas">Arény</Link><Link to="/quests">Questy</Link></nav>
+    </header>
+    {id === 'warrior' && <WarriorSummary token={token} userId={userId} />}
+    {id === 'mystic' && <MysticTracker token={token} />}
+    {id === 'discipline' && <div className="panel living-actions"><Link to="/#daily-checkin-heading">Dnešní check-in</Link><Link to="/checkins">Historie check-inů</Link></div>}
+    {realm.private && <div className="panel">
+      <button aria-expanded={open} onClick={() => setOpen((visible) => !visible)}>{open ? 'Skrýt soukromý deník' : 'Otevřít soukromý deník'}</button>
+    </div>}
+    {(!realm.private || open) && <RealmJournal id={id} token={token} />}
+  </main>;
+}

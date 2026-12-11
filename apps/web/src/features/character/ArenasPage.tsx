@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../../lib/api';
+import { Link } from 'react-router-dom';
+import { RealmLinks } from '../living/RealmPage';
 
 export default function ArenasPage() {
   const { token } = useAuth();
@@ -9,9 +11,11 @@ export default function ArenasPage() {
   const arenas = arenasQuery.data ?? [];
 
   return (
-    <div className="page-shell">
+    <div className="page-shell living-page">
+      <header className="dashboard-header"><h1>Arény</h1><Link to="/">Dashboard</Link></header>
+      <section className="panel" aria-label="Specializované arény"><RealmLinks /></section>
       <div className="panel">
-        <h1>Arenas</h1>
+        <h2>Arény questů</h2>
         {arenas.length === 0 ? <p className="empty-state">Choose where your effort compounds.</p> : (
           <div className="arena-grid">
             {arenas.map((arena) => (

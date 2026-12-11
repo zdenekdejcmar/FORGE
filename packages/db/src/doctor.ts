@@ -44,12 +44,23 @@ async function diagnose() {
           and to_regclass('public.xp_transactions') is not null as core,
         to_regclass('public.campaign_settings') is not null
           and exists(select 1 from information_schema.columns where table_schema='public' and table_name='daily_checkins' and column_name='quest_id')
-          and exists(select 1 from information_schema.columns where table_schema='public' and table_name='fair_enemies' and column_name='action') as campaign
+          and exists(select 1 from information_schema.columns where table_schema='public' and table_name='fair_enemies' and column_name='action') as campaign,
+        to_regclass('public.warrior_performances') is not null
+          and to_regclass('public.warrior_records') is not null
+          and to_regclass('public.mystic_periods') is not null
+          and to_regclass('public.mystic_milestones') is not null as living_character,
+        to_regclass('public.realm_entries') is not null as realms
     `);
     if (!schema.core || !schema.campaign) {
       console.error(schema.core
         ? 'PostgreSQL odpovídá. Na ověřené databázi chybí migrace kampaně. Spusťte pnpm db:migrate --campaign-only.'
         : 'PostgreSQL odpovídá. Ověřte v .env vybranou databázi před spuštěním pnpm db:migrate.');
+      process.exitCode = 1;
+      return;
+    }
+    if (!schema.living_character || !schema.realms) {
+      if (!schema.living_character) console.error('Chybí schéma postavy. Po záloze spusťte pnpm db:migrate --living-character-only.');
+      if (!schema.realms) console.error('Chybí schéma arén. Po záloze spusťte pnpm db:migrate --realms-only.');
       process.exitCode = 1;
       return;
     }
