@@ -1,4 +1,5 @@
 import { campaignMigration } from './migrations/002-campaign.js';
+import { livingCharacterMigration } from './migrations/003-living-character.js';
 import { defaultDatabaseUrl, forgeEnvironment } from './environment.js';
 import { Client } from 'pg';
 
@@ -256,8 +257,13 @@ CREATE INDEX IF NOT EXISTS idx_xp_transactions_quest
 
 async function main() {
   await client.connect();
-  if (!process.argv.includes('--campaign-only')) await client.query(migrationSql);
-  await client.query(campaignMigration);
+  if (process.argv.includes('--living-character-only')) {
+    await client.query(livingCharacterMigration);
+  } else {
+    if (!process.argv.includes('--campaign-only')) await client.query(migrationSql);
+    await client.query(campaignMigration);
+    if (!process.argv.includes('--campaign-only')) await client.query(livingCharacterMigration);
+  }
   console.log('Migrations applied.');
   await client.end();
 }

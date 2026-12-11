@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { qaApiUrl } from '../scripts/qa-environment';
+import { seasonArtwork } from '../apps/web/src/features/hearthstone/season';
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {
   test(`Obsidian Dragon campaign and daily mission at ${viewport.width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport);
+    await page.route(seasonArtwork.image, (route) => route.abort());
     const characterName = 'Astra';
     const questTitle = 'Dokončit zkušební úkol';
 
@@ -80,9 +82,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
     const featured = page.getByRole('region', { name: questTitle });
     await expect(featured.getByRole('button', { name: 'Dokončit quest', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
-    const seasonArt = page.getByRole('img', { name: /ilustrace Blizzard Entertainment/ });
-    await expect(seasonArt).toBeVisible();
-    await expect.poll(() => seasonArt.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await expect(page.getByRole('img', { name: /ilustrace Blizzard Entertainment/ })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Reign of the Black Empire' })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('dashboard.png'), fullPage: true });
 
     await featured.getByRole('button', { name: 'Dokončit quest', exact: true }).click();

@@ -24,6 +24,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://forge:forge@localhost:5432/forge_test
+      FORGE_QA_DATABASE_URL: postgres://forge:forge@localhost:5432/forge_test
       JWT_SECRET: test-secret
       PORT: 3001
     steps:

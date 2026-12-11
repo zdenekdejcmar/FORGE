@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, jsonb, timestamp, integer, boolean, primaryKey, uniqueIndex, foreignKey, unique } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, jsonb, timestamp, integer, boolean, primaryKey, date, unique } from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -12,6 +12,39 @@ export const campaignSettings = pgTable('campaign_settings', {
   userId: uuid('user_id').primaryKey().references(() => users.id),
   preferences: jsonb('preferences').notNull(),
 });
+
+export const warriorPerformances = pgTable('warrior_performances', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  lift: text('lift').notNull(),
+  grams: integer('grams').notNull(),
+  performedOn: date('performed_on'),
+  baseline: boolean('baseline').notNull().default(false),
+});
+
+export const warriorRecords = pgTable('warrior_records', {
+  performanceId: uuid('performance_id').primaryKey().references(() => warriorPerformances.id),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  lift: text('lift').notNull(),
+  grams: integer('grams').notNull(),
+  performedOn: date('performed_on').notNull(),
+  awardedAt: timestamp('awarded_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const mysticPeriods = pgTable('mystic_periods', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+  endedAt: timestamp('ended_at', { withTimezone: true }),
+});
+
+export const mysticAchievements = pgTable('mystic_milestones', {
+  userId: uuid('user_id').notNull().references(() => users.id),
+  days: integer('days').notNull(),
+  reachedAt: timestamp('reached_at', { withTimezone: true }).notNull(),
+}, (table) => ({
+  ownerMilestone: primaryKey({ columns: [table.userId, table.days] }),
+}));
 
 export const characters = pgTable('characters', {
   id: uuid('id').primaryKey().defaultRandom(),

@@ -3,7 +3,7 @@ import type { FeaturedHearthstoneCard, HearthstoneFailure } from '../../../../..
 
 const id = 131851;
 const sourceUrl = 'https://hearthstone.blizzard.com/en-us/cards/131851';
-const fallbackCard = { id, name: "Y'Shaarj, Titan Bane", sourceUrl };
+const fallbackCard = { id, name: 'Y\'Shaarj, Titan Bane', sourceUrl };
 const freshFor = 600_000;
 const defaultBackoff = 60_000;
 

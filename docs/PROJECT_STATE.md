@@ -1,0 +1,21 @@
+# Stav projektu
+
+Stav k 11. 12. 2026. Modulární monolit tvoří React/Vite, Fastify a PostgreSQL/Drizzle. `origin/main` byl ověřen na `a80eeb258ef1b0ef77ea2912ba0fca0bf68cfa9b`. GitHub API potvrdilo veřejnou viditelnost a vypnuté GitHub Pages. Lokální výchozí checkpoint je `1e9e59b`. Samostatné hostování nebylo v konfiguraci projektu ani metadatech GitHub potvrzeno.
+
+| Modul | Stav |
+| --- | --- |
+| Přihlášení, postava, questy, XP ledger, nastavování kampaně | COMPLETE |
+| Warrior rekordy, historie, grafy a achievementy | COMPLETE |
+| Mystic tracker a šest soukromých milníků | COMPLETE |
+| Denní check-in, historie a uzavření dne | COMPLETE |
+| Šest specializovaných arén | NOT STARTED |
+| Audio engine a přehrávač | NOT STARTED |
+| Férový protivník | PARTIAL |
+| Kronika a historie odměn | PARTIAL |
+| Hledání, příkazy a export vlastních dat | NOT STARTED |
+| Lokální záloha a izolovaný restore | COMPLETE |
+| Soukromá vzdálená záloha | BLOCKED |
+
+Před změnami prošel build, typecheck a 39 testů s izolovanou QA databází. Dvě pravidla pro uvozovky v Hearthstone modulech a chybějící QA proměnná v CI byly opraveny. Osm výchozích revizí prošlo kontrolou cest a vzorů běžných přístupových tokenů, AWS klíčů a privátních klíčů bez shod. Kontrola nepokrývá libovolný tajný text nebo osobní obsah. Vývojové ZIP archivy zůstaly lokálně mimo checkpoint.
+
+Osobní záloha před migrací vznikla jako `forge-phase00-4b295890a4b7.dump` v `%LOCALAPPDATA%\FORGE\Backups`. PostgreSQL 16 ji obnovil v kontejneru bez sítě a ověřil základní tabulky i kampaň.

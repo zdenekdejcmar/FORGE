@@ -8,6 +8,8 @@ import DailyCheckin from './DailyCheckin';
 import CreateFairEnemy from './CreateFairEnemy';
 import CampaignSettingsForm from './CampaignSettingsForm';
 import SeasonPanel from '../hearthstone/SeasonPanel';
+import MysticTracker from '../living/MysticTracker';
+import { WarriorSummary } from '../living/WarriorPage';
 import './black-empire.css';
 
 const dateLabel = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -116,6 +118,7 @@ export default function DashboardPage() {
         <nav aria-label="Navigace FORGE">
           <Link to="/quests">Questy</Link>
           <Link to="/arenas">Arény</Link>
+          <Link to="/warrior">Warrior</Link>
           <Link to="/journal">Kronika</Link>
           <a href="#kampan">Nastavení</a>
         </nav>
@@ -146,6 +149,8 @@ export default function DashboardPage() {
       </section>
 
       <div className="day-column">
+        {token && <WarriorSummary token={token} userId={userId} />}
+        {token && <MysticTracker key={userId} token={token} />}
         <section className="panel mission-panel" aria-labelledby="featured-quest">
           <p className="dashboard-kicker">Dnešní mise</p>
           <h2 id="featured-quest">{featured?.title ?? 'Vyberte další krok'}</h2>

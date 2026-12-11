@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
-import { qaEnvironment, qaWebUrl } from './scripts/qa-environment';
+import { resolve } from 'node:path';
+import { qaApiUrl, qaEnvironment, qaWebUrl } from './scripts/qa-environment';
 
 const env = qaEnvironment();
 export default defineConfig({
@@ -24,11 +25,10 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: {
-    command: 'pnpm dev',
-    url: qaWebUrl,
-    reuseExistingServer: false,
-    env,
-    timeout: 180_000,
-  },
+  webServer: [
+    { command: 'node --import tsx src/server.ts', cwd: resolve('apps/api'), url: `${qaApiUrl}/docs/`,
+      reuseExistingServer: false, env, timeout: 180_000 },
+    { command: 'node node_modules/vite/bin/vite.js --host 127.0.0.1', cwd: resolve('apps/web'), url: qaWebUrl,
+      reuseExistingServer: false, env, timeout: 180_000 },
+  ],
 });

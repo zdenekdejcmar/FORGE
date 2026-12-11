@@ -1,5 +1,5 @@
 import { FastifyPluginAsync } from 'fastify';
-import { and, eq, isNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { archetypes } from '../../../../../packages/domain/src/campaign.js';
 import { ownsQuest, todayForUser } from '../campaign/day.js';
@@ -48,6 +48,7 @@ const checkinSchema = z.object({
   questId: z.string().uuid().nullable().optional(),
   energy: z.number().int().min(1).max(5).nullable().optional(),
   reflection: z.string().trim().max(800).nullable().optional(),
+  privateState: z.enum(VALID_DAILY_STATES).nullable().optional(),
   archetype: z.custom<keyof typeof archetypes>((value) =>
     typeof value === 'string' && Object.hasOwn(archetypes, value)).nullable().optional(),
 }).strict().refine(({ states }) => Object.keys(states).every((key) => DAILY_DOMAINS.some((domain) => domain === key)));
@@ -70,7 +71,40 @@ function deserializeStates(
   return parseStates(value);
 }
 
+function shareableStates(value: unknown) {
+  const states = { ...deserializeStates(value) };
+  delete (states as Partial<typeof states>).SEXUAL_DISCIPLINE;
+  return states;
+}
+
+function publicCheckin(row: typeof dailyCheckins.$inferSelect) {
+  const { id, userId, characterId, entryDate, states, questId, energy, archetype, momentum, resolvedAt, createdAt } = row;
+  return {
+    id, userId, characterId, entryDate, questId, energy, archetype, momentum, resolvedAt, createdAt,
+    states: states === null ? null : JSON.stringify(shareableStates(states)),
+  };
+}
+
 const dailyRoutes: FastifyPluginAsync = async (app) => {
+  app.get('/history', { preHandler: [app.authenticate] }, async (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    const { before } = z.object({ before: z.string().date().optional() }).parse(request.query);
+    const rows = await app.db.select().from(dailyCheckins)
+      .where(and(eq(dailyCheckins.userId, request.user!.id), before ? lt(dailyCheckins.entryDate, before) : undefined))
+      .orderBy(desc(dailyCheckins.entryDate)).limit(31);
+    const entries = rows.slice(0, 30).map(publicCheckin);
+    return { entries, next: rows.length > 30 ? entries[29].entryDate : null };
+  });
+
+  app.get('/private/today', { preHandler: [app.authenticate] }, async (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    const userId = request.user!.id;
+    const today = await todayForUser(app.db, userId);
+    const [row] = await app.db.select({ reflection: dailyCheckins.reflection, states: dailyCheckins.states })
+      .from(dailyCheckins).where(and(eq(dailyCheckins.userId, userId), eq(dailyCheckins.entryDate, today)));
+    return { reflection: row?.reflection ?? null, state: deserializeStates(row?.states).SEXUAL_DISCIPLINE ?? null };
+  });
+
   app.post(
     '/checkin',
     { preHandler: [app.authenticate] },
@@ -80,7 +114,7 @@ const dailyRoutes: FastifyPluginAsync = async (app) => {
       if (!parsed.success) {
         return reply.code(400).send({ error: { code: 'INVALID_CHECKIN', message: 'Zkontrolujte údaje denního záznamu.' } });
       }
-      const { states, questId, energy, reflection, archetype } = parsed.data;
+      const { states, questId, energy, reflection, archetype, privateState } = parsed.data;
       if (questId && !await ownsQuest(app.db, userId, questId)) {
         return reply.code(404).send({ error: { code: 'QUEST_NOT_FOUND', message: 'Vybraný quest nebyl nalezen.' } });
       }
@@ -106,17 +140,28 @@ const dailyRoutes: FastifyPluginAsync = async (app) => {
         .where(and(eq(dailyCheckins.userId, userId), lt(dailyCheckins.entryDate, today)))
         .orderBy(sql`${dailyCheckins.entryDate} DESC`).limit(1);
 
-      const changes = { states: JSON.stringify(states), questId, energy, reflection, archetype };
+      const privateValue = privateState === undefined ? states.SEXUAL_DISCIPLINE : privateState;
+      const publicStates = shareableStates(states);
+      const changedStates = (state?: DailyState | null) =>
+        JSON.stringify({ ...publicStates, ...(state ? { SEXUAL_DISCIPLINE: state } : {}) });
+      const changes = { states: changedStates(privateValue), questId, energy, reflection, archetype };
       const [created] = await app.db.insert(dailyCheckins)
         .values({ ...changes, userId, characterId, entryDate: today, momentum: previous[0]?.momentum ?? 0 })
         .onConflictDoNothing({ target: [dailyCheckins.userId, dailyCheckins.entryDate] })
         .returning();
-      if (created) return reply.code(201).send(created);
+      if (created) return reply.code(201).send(publicCheckin(created));
 
-      const [updated] = await app.db.update(dailyCheckins).set(changes)
-        .where(and(eq(dailyCheckins.userId, userId), eq(dailyCheckins.entryDate, today), isNull(dailyCheckins.resolvedAt)))
-        .returning();
-      if (updated) return reply.code(200).send(updated);
+      const updated = await app.db.transaction(async (tx) => {
+        const day = and(eq(dailyCheckins.userId, userId), eq(dailyCheckins.entryDate, today), isNull(dailyCheckins.resolvedAt));
+        const [current] = await tx.select({ states: dailyCheckins.states }).from(dailyCheckins).where(day).for('update');
+        if (!current) return;
+        const retained = deserializeStates(current.states).SEXUAL_DISCIPLINE;
+        const [row] = await tx.update(dailyCheckins).set({
+          ...changes, states: changedStates(privateValue === undefined ? retained : privateValue),
+        }).where(day).returning();
+        return row;
+      });
+      if (updated) return reply.code(200).send(publicCheckin(updated));
       return reply.code(409).send({ error: { code: 'DAY_ALREADY_RESOLVED', message: 'Tento den je již uzavřený.' } });
     },
   );
@@ -151,7 +196,7 @@ const dailyRoutes: FastifyPluginAsync = async (app) => {
         )
         .limit(1);
 
-      return reply.send(row[0] ?? null);
+      return reply.send(row[0] ? publicCheckin(row[0]) : null);
     },
   );
 
@@ -293,7 +338,7 @@ const dailyRoutes: FastifyPluginAsync = async (app) => {
           };
         }
 
-        const states = deserializeStates(claimed[0].states);
+        const states = shareableStates(claimed[0].states);
 
         /*
          * Previous resolved day determines previous Momentum
@@ -432,7 +477,7 @@ const dailyRoutes: FastifyPluginAsync = async (app) => {
         let recoveryXp = 0;
 
         if (previous?.resolvedAt) {
-          const previousStates = deserializeStates(previous.states);
+          const previousStates = shareableStates(previous.states);
 
           const previousHadMissed = Object.values(
             previousStates,
@@ -501,7 +546,7 @@ const dailyRoutes: FastifyPluginAsync = async (app) => {
         });
       }
 
-      return reply.code(200).send(result.resolution);
+      return reply.code(200).send({ ...result.resolution, newlyResolved: result.kind === 'RESOLVED' });
     },
   );
 };

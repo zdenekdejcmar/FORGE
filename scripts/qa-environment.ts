@@ -1,5 +1,5 @@
-export const qaWebUrl = 'http://127.0.0.1:15173';
-export const qaApiUrl = 'http://127.0.0.1:13001';
+export const qaWebUrl = `http://127.0.0.1:${process.env.FORGE_QA_WEB_PORT ?? '15173'}`;
+export const qaApiUrl = `http://127.0.0.1:${process.env.FORGE_QA_API_PORT ?? '13001'}`;
 
 export function qaEnvironment() {
   const databaseUrl = process.env.FORGE_QA_DATABASE_URL;

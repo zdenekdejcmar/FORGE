@@ -6,6 +6,8 @@ import DashboardPage from './features/character/DashboardPage';
 import QuestsPage from './features/quests/QuestsPage';
 import ArenasPage from './features/character/ArenasPage';
 import JournalPage from './features/journal/JournalPage';
+import WarriorPage from './features/living/WarriorPage';
+import CheckinHistory from './features/living/CheckinHistory';
 import { AuthProvider, useAuth } from './features/auth/AuthContext';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -24,6 +26,8 @@ export default function App() {
         <Route path="/quests" element={<ProtectedRoute><QuestsPage /></ProtectedRoute>} />
         <Route path="/arenas" element={<ProtectedRoute><ArenasPage /></ProtectedRoute>} />
         <Route path="/journal" element={<ProtectedRoute><JournalPage /></ProtectedRoute>} />
+        <Route path="/warrior/:lift?" element={<ProtectedRoute><WarriorPage /></ProtectedRoute>} />
+        <Route path="/checkins" element={<ProtectedRoute><CheckinHistory /></ProtectedRoute>} />
       </Routes>
     </AuthProvider>
   );

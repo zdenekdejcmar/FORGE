@@ -2,9 +2,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../../lib/api';
+import { Link } from 'react-router-dom';
+import { WarriorRecordHistory } from '../living/WarriorPage';
 
 export default function JournalPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const qc = useQueryClient();
   const [built, setBuilt] = useState('');
   const [burned, setBurned] = useState('');
@@ -21,6 +23,8 @@ export default function JournalPage() {
 
   return (
     <div className="page-shell">
+      <nav aria-label="Navigace kroniky"><Link to="/">Dashboard</Link></nav>
+      {token && user && <WarriorRecordHistory token={token} userId={user.id} />}
       <div className="panel">
         <h1>Journal</h1>
         <div className="stack">

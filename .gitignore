@@ -12,3 +12,13 @@ test-results/
 playwright-report/
 dist/
 *.tsbuildinfo
+.tmp/
+forge-*-review.zip
+*.dump
+*.backup
+*.pgdump
+*.wav
+*.mp3
+*.ogg
+*.flac
+*.m4a

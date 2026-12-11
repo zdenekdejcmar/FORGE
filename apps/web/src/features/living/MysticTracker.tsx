@@ -1,0 +1,131 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { millisecondsPerDay, mysticMilestones } from '@forge/domain';
+import { api, type MysticSnapshot } from '../../lib/api';
+
+const dateTime = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeStyle: 'medium' });
+const browserZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+function elapsed(ms: number) {
+  const minutes = Math.floor(ms / 60_000);
+  return `${Math.floor(minutes / 1440)} d · ${Math.floor(minutes / 60) % 24} h · ${minutes % 60} min`;
+}
+
+function time(iso: string) {
+  return <time dateTime={iso}>{dateTime.format(new Date(iso))}</time>;
+}
+
+export default function MysticTracker({ token }: { token: string }) {
+  const [visible, setVisible] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  return <section className="panel" aria-labelledby="mystic-heading">
+    <h2 id="mystic-heading">Mystic</h2>
+    <button ref={trigger} aria-expanded={visible} onClick={() => setVisible((open) => !open)}>
+      {visible ? 'Skrýt soukromý tracker' : 'Otevřít soukromý tracker'}
+    </button>
+    {visible && <PrivateTracker token={token} close={() => { setVisible(false); trigger.current?.focus(); }} />}
+  </section>;
+}
+
+function PrivateTracker({ token, close }: { token: string; close: () => void }) {
+  const [snapshot, setSnapshot] = useState<MysticSnapshot>();
+  const [now, setNow] = useState(Date.now);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [clock, setClock] = useState({ server: 0, local: 0 });
+
+  function apply(next: MysticSnapshot) {
+    const local = Date.now();
+    setSnapshot(next);
+    setNow(local);
+    setClock({ server: Date.parse(next.serverTime), local });
+  }
+
+  const active = snapshot?.active;
+  const elapsedMs = active ? Math.max(0, clock.server + now - clock.local - Date.parse(active.startedAt)) : 0;
+  const nextMilestone = mysticMilestones.find(({ days }) => !snapshot?.milestones.some((row) => row.days === days));
+  const due = !!active && !!nextMilestone && elapsedMs >= nextMilestone.days * millisecondsPerDay;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);
+    void api.revealMystic(token, signal).then((next) => {
+      if (!controller.signal.aborted) {
+        apply(next);
+        setError('');
+      }
+    }).catch(() => {
+      if (!controller.signal.aborted) setError('Soukromý tracker se nepodařilo načíst.');
+    });
+    return () => controller.abort();
+  }, [token, retry, due]);
+
+  async function change(action: () => Promise<MysticSnapshot>) {
+    setBusy(true);
+    setError('');
+    try {
+      apply(await action());
+      setEditing(false);
+      setConfirming(false);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Změnu se nepodařilo uložit.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="mystic-tracker" onKeyDown={(event) => { if (event.key === 'Escape') close(); }}>
+    <h3>Sexuální disciplína</h3>
+    {error && <p role="alert">{error} <button type="button" onClick={() => setRetry((value) => value + 1)}>Načíst znovu</button></p>}
+    {!snapshot && !error && <p role="status">Načítám tracker…</p>}
+    {snapshot && <>
+      {active ? <p><strong>{elapsed(elapsedMs)}</strong><br />Začátek {time(active.startedAt)} · {browserZone}</p>
+        : <p>Začátek období můžete zadat, až budete znát jeho čas.</p>}
+      {active && <div className="living-actions">
+        <button disabled={busy} onClick={() => { setEditing((value) => !value); setConfirming(false); }}>Upravit začátek</button>
+        <button disabled={busy} onClick={() => { setConfirming(true); setEditing(false); }}>Resetovat období</button>
+      </div>}
+      {confirming && active && <div className="mystic-confirm">
+        <p>Ukončit toto období a začít nové od této chvíle? Historie a milníky zůstanou uložené.</p>
+        <button disabled={busy} onClick={() => void change(() => api.resetMystic(token, { activeId: active.id, nextId: crypto.randomUUID() }))}>Potvrdit reset</button>
+        <button disabled={busy} onClick={() => setConfirming(false)}>Zrušit</button>
+      </div>}
+      {(!active || editing) && <form className="living-form" onSubmit={(event) => {
+        event.preventDefault();
+        const input = String(new FormData(event.currentTarget).get('start'));
+        const startedAt = new Date(input);
+        if (Number.isNaN(startedAt.getTime())) { setError('Zadejte platný čas.'); return; }
+        void change(() => api.setMysticStart(token, { id: active?.id ?? crypto.randomUUID(),
+          startedAt: startedAt.toISOString(), previousStartedAt: active?.startedAt ?? null }));
+      }}>
+        <label>Datum a čas začátku · {browserZone}<input type="datetime-local" name="start" step="1" required /></label>
+        <button type="submit" disabled={busy}>Uložit začátek</button>
+      </form>}
+      <details>
+        <summary>Milníky</summary>
+        <ul className="milestone-grid">
+          {mysticMilestones.map((milestone) => {
+            const earned = snapshot.milestones.find(({ days }) => days === milestone.days);
+            return <li key={milestone.days} className="milestone-card" style={{ '--milestone': milestone.color } as CSSProperties}>
+              <span>{milestone.days} dní</span><strong>{milestone.name}</strong>
+              <span>{earned ? time(earned.reachedAt) : 'Zatím nedosažený'}</span>
+            </li>;
+          })}
+        </ul>
+      </details>
+      <details>
+        <summary>Historie období</summary>
+        {snapshot.history.length ? <ul className="living-list">{snapshot.history.map((period) =>
+          <li key={period.id}>{time(period.startedAt)} až {time(period.endedAt)}</li>)}</ul>
+          : <p>Zatím žádné uzavřené období.</p>}
+      </details>
+    </>}
+  </div>;
+}

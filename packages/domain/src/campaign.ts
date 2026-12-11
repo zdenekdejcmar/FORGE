@@ -24,6 +24,7 @@ export type CampaignSettings = {
 };
 
 export type CheckinInput = {
+  privateState?: DailyState | null;
   states?: Partial<Record<DailyDomainName, DailyState>>;
   questId?: string | null;
   energy?: number | null;

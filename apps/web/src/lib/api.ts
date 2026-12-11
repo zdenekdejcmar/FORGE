@@ -1,5 +1,6 @@
-import type { CampaignSettings, CheckinInput } from '@forge/domain';
+import type { CampaignSettings, CheckinInput, DailyState } from '@forge/domain';
 import type { FeaturedHearthstoneCard } from '@forge/validation';
+import type { Lift } from '@forge/domain';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001').replace(/\/+$/, '');
 
@@ -59,7 +60,6 @@ export type Checkin = {
   states: string | null;
   questId: string | null;
   energy: number | null;
-  reflection: string | null;
   archetype: CheckinInput['archetype'];
   momentum: number;
   resolvedAt: string | null;
@@ -79,7 +79,31 @@ export type FairEnemy = FairEnemyInput & {
   status: 'ACTIVE' | 'DEFEATED' | 'ABANDONED';
 };
 
+export type Performance = { id: string; grams: number; performedOn: string | null; baseline: boolean };
+export type WarriorSummary = { records: Partial<Record<Lift, Performance>>; totalGrams: number | null };
+export type WarriorRecord = { performanceId: string; lift: Lift; grams: number; performedOn: string; awardedAt: string };
+export type MysticSnapshot = {
+  active: { id: string; startedAt: string } | null;
+  history: { id: string; startedAt: string; endedAt: string }[];
+  milestones: { days: number; reachedAt: string }[];
+  newlyEarned: number[];
+  serverTime: string;
+};
+
 export const api = {
+  warriorSummary: (token: string) => request<WarriorSummary>('/warrior/summary', {}, token),
+  warriorRecords: (token: string) => request<WarriorRecord[]>('/warrior/records', {}, token),
+  warriorLift: (token: string, lift: Lift) => request<Performance[]>(`/warrior/lifts/${lift}`, {}, token),
+  addPerformance: (token: string, payload: { id: string; lift: Lift; grams: number; performedOn: string }) =>
+    request<{ id: string; record: boolean }>('/warrior/performances', { method: 'POST', body: JSON.stringify(payload) }, token),
+  editPerformance: (token: string, id: string, payload: { grams: number; performedOn: string | null }) =>
+    request<Performance>(`/warrior/performances/${id}`, { method: 'PUT', body: JSON.stringify(payload) }, token),
+  revealMystic: (token: string, signal?: AbortSignal) =>
+    request<MysticSnapshot>('/private/mystic/tracker/reveal', { method: 'POST', cache: 'no-store', signal }, token),
+  setMysticStart: (token: string, payload: { id: string; startedAt: string; previousStartedAt: string | null }) =>
+    request<MysticSnapshot>('/private/mystic/tracker/start', { method: 'PUT', body: JSON.stringify(payload), cache: 'no-store' }, token),
+  resetMystic: (token: string, payload: { activeId: string; nextId: string }) =>
+    request<MysticSnapshot>('/private/mystic/tracker/reset', { method: 'POST', body: JSON.stringify(payload), cache: 'no-store' }, token),
   getHearthstoneCard: (token: string) => request<FeaturedHearthstoneCard>('/hearthstone/featured-card', {}, token),
   getCampaign: (token: string) => request<CampaignSettings>('/me/life-phase', {}, token),
   saveCampaign: (token: string, payload: CampaignSettings) => request<CampaignSettings>('/me/life-phase', { method: 'PUT', body: JSON.stringify(payload) }, token),
@@ -103,7 +127,12 @@ export const api = {
   upsertJournal: (token: string, date: string, payload: any) => request(`/journal/${date}`, { method: 'PUT', body: JSON.stringify(payload) }, token),
   getCurrentRebirth: (token: string) => request<any>('/rebirths/current', { method: 'GET' }, token),
   getTodayCheckin: (token: string) => request<Checkin | null>('/daily/today', { method: 'GET' }, token),
+  privateCheckin: (token: string, signal: AbortSignal) =>
+    request<{ reflection: string | null; state: DailyState | null }>('/daily/private/today', { cache: 'no-store', signal }, token),
+  checkinHistory: (token: string, before?: string | null) =>
+    request<{ entries: Checkin[]; next: string | null }>(`/daily/history${before ? `?before=${encodeURIComponent(before)}` : ''}`, {}, token),
   postDailyCheckin: (token: string, payload: CheckinInput) => request<Checkin>('/daily/checkin', { method: 'POST', body: JSON.stringify(payload) }, token),
+  completeDay: (token: string) => request<{ totalXp: number; newlyResolved: boolean }>('/daily/complete', { method: 'POST' }, token),
   getFairEnemyToday: (token: string) => request<FairEnemy | null>('/fair-enemies/today', { method: 'GET' }, token),
   createFairEnemy: (token: string, payload: FairEnemyInput) => request<FairEnemy>('/fair-enemies/today', { method: 'POST', body: JSON.stringify(payload) }, token),
   defeatFairEnemy: (token: string, id: string) => request<any>(`/fair-enemies/${id}/defeat`, { method: 'POST' }, token),

@@ -51,18 +51,28 @@ it('upserts a single local day without XP and rejects a different owner’s ques
   expect((await visitor('POST', '/daily/checkin', { questId })).statusCode).toBe(404);
   expect((await visitor('POST', '/fair-enemies/today', { questId, name: 'Test obstacle' })).statusCode).toBe(404);
 
-  const fields = { states: { SLEEP: 'REST' }, questId, energy: 3, reflection: 'Fixture note.', archetype: 'MYSTIC' };
+  const fields = { states: { SLEEP: 'REST' }, questId, energy: 3, reflection: 'Fixture note.', privateState: 'DONE', archetype: 'MYSTIC' };
   const responses = await Promise.all([owner('POST', '/daily/checkin', fields), owner('POST', '/daily/checkin', fields)]);
   expect(responses.map((response) => response.statusCode).sort()).toEqual([200, 201]);
   const checkinId = responses[0].json().id;
   expect(responses[1].json().id).toBe(checkinId);
-  const saved = await owner('POST', '/daily/checkin', { ...fields, energy: 4 });
+  const saved = await owner('POST', '/daily/checkin', { states: fields.states, energy: 4 });
   expect(saved.statusCode).toBe(200);
   const loaded = await owner('GET', '/daily/today');
   expect(loaded.json()).toMatchObject({
     id: checkinId, entryDate: calendarDay(new Date(), timeZone), questId, energy: 4,
-    reflection: fields.reflection, archetype: 'MYSTIC',
+    archetype: 'MYSTIC',
   });
+  expect(saved.json()).not.toHaveProperty('reflection');
+  expect(loaded.json()).not.toHaveProperty('reflection');
+  expect(loaded.json().states).not.toContain('SEXUAL_DISCIPLINE');
+  const history = await owner('GET', '/daily/history');
+  expect(history.body).not.toContain('SEXUAL_DISCIPLINE');
+  expect(history.body).not.toContain(fields.reflection);
+  const privateDay = await owner('GET', '/daily/private/today');
+  expect(privateDay.headers['cache-control']).toBe('no-store');
+  expect(privateDay.json()).toEqual({ reflection: fields.reflection, state: 'DONE' });
+  expect((await visitor('GET', '/daily/private/today')).json()).toEqual({ reflection: null, state: null });
   expect((await visitor('GET', '/daily/today')).json()).toBeNull();
 
   const obstacle = { questId, name: 'Test obstacle', action: 'One short focused task.' };

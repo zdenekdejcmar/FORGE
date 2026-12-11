@@ -12,7 +12,7 @@ export const blackEmpire: { title: string; releasedOn: string; source: string; e
   releasedOn: '2026-10-20',
   source: 'https://hearthstone.blizzard.com/en-us/news/24304163/reign-of-the-black-empire-is-now-live',
   events: [
-    { title: "Battle of Y’Shaarj", startsOn: '2026-12-01', endsOn: '2026-12-22', source: patchNotes },
+    { title: 'Battle of Y’Shaarj', startsOn: '2026-12-01', endsOn: '2026-12-22', source: patchNotes },
     { title: 'Celestial Yogg-Saron', startsOn: '2026-12-01', endsOn: '2026-12-29', source: patchNotes },
     { title: 'Battlegrounds Season 15 · Warped Empire', startsOn: '2026-12-01', source: patchNotes },
     { title: '2v2 Tavern Brawl', startsOn: '2026-12-09', endsOn: '2026-12-23', source: patchNotes },

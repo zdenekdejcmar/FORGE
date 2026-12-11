@@ -1,5 +1,6 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { AppError } from '../errors/http.js';
+import { ZodError } from 'zod';
 
 export function setupErrorHandler(app: any) {
   app.setErrorHandler((error: FastifyError, request: FastifyRequest, reply: FastifyReply) => {
@@ -13,7 +14,7 @@ export function setupErrorHandler(app: any) {
       return;
     }
 
-    if ((error as any).validation) {
+    if (error instanceof ZodError || error.validation) {
       reply.status(400).send({
         error: {
           code: 'VALIDATION_ERROR',

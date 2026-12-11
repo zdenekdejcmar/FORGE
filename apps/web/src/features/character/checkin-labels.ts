@@ -17,9 +17,9 @@ export const checkinLabels: Record<DailyDomainName, string> = {
 };
 
 export const stateLabels: Record<DailyState, string> = {
-  DONE: 'Hotovo',
-  PARTIAL: 'Částečně',
-  MISSED: 'Dnes se nepodařilo',
-  REST: 'Odpočinek',
+  DONE: 'Výborné',
+  PARTIAL: 'Dobré',
+  MISSED: 'Slabé',
+  REST: 'Regenerace',
   NOT_APPLICABLE: 'Dnes se netýká',
 };

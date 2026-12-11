@@ -1,0 +1,35 @@
+.living-page {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 62rem;
+  margin-inline: auto;
+  color: #f3eef5;
+}
+
+.living-page .panel {
+  background: linear-gradient(150deg, #342526, #20202a 70%);
+  border-color: #67564f;
+}
+
+.living-page a { color: #f1c782; }
+.living-page :focus-visible { outline: 3px solid #e8ba67; outline-offset: 3px; }
+.lift-grid, .milestone-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: .65rem; }
+.lift-stat, .milestone-card { display: grid; gap: .15rem; padding: .8rem; border: 1px solid #67564f; border-radius: .4rem; }
+.lift-stat strong { font-family: Georgia, serif; font-size: 1.2rem; }
+.milestone-grid, .living-list { list-style: none; padding: 0; }
+.milestone-card { border-top: 3px solid var(--milestone); background: #231d31; }
+.milestone-card strong { color: var(--milestone); }
+.living-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; border-bottom: 1px solid #67564f; padding: .55rem 0; }
+.living-actions, .living-form, .living-form fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
+.living-form fieldset { margin: 0; padding: 0; min-width: 0; border: 0; }
+.living-form label { display: grid; gap: .25rem; max-width: 100%; }
+.living-form input { max-width: 100%; }
+.lift-chart { margin: 1rem 0; }
+.lift-chart figcaption { margin-bottom: .65rem; }
+.lift-chart div { display: grid; grid-template-columns: minmax(5.5rem, auto) minmax(2rem, 1fr) minmax(4rem, auto); align-items: center; gap: .5rem; margin-block: .4rem; }
+.lift-bar { height: .65rem; border-radius: .25rem; background: #151119; }
+.lift-bar span { display: block; height: 100%; border-radius: inherit; background: #e8ba67; }
+.mystic-tracker { margin-top: 1rem; }
+.mystic-tracker details, .mystic-confirm { margin-block: .8rem; }
+.mystic-confirm button + button { margin-left: .5rem; }
+.living-page button, .mystic-tracker button { min-height: 44px; }

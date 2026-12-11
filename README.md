@@ -40,6 +40,18 @@ Otevři `http://localhost:5173`. Port API je standardně 3001. Pokud ho změní�
 
 Po změně podpisového klíče vyžaduje stará neplatná relace běžné opětovné přihlášení.
 
+## Immortal Realms
+
+Po ověření osobní databáze a vytvoření zálohy spusť `pnpm db:migrate --living-character-only` pro přidání tabulek Warrior a Mystic do už migrované kampaně. Pro prázdnou databázi použij `pnpm db:migrate`. Dashboard zpřístupňuje silové rekordy, soukromý Mystic tracker a historii check-inů. Mystic používá přesné okamžiky a milník počítá po uplynutí příslušného počtu 24hodinových dnů. Oprava dříve zapsaného silového výkonu aktualizuje aktuální maximum a zachová udělené achievementy jako záznamy minulých událostí.
+
+## Záloha PostgreSQL a obnova
+
+Pro lokální Compose databázi `forge` spusť z kořene `powershell -NoProfile -File scripts/backup-postgres.ps1`. Skript uloží archiv do uživatelského adresáře `%LOCALAPPDATA%\FORGE\Backups`, obnoví jej do nového kontejneru bez sítě a vypíše SHA-256. Pro PostgreSQL mimo Compose použij `pg_dump -Fc -f` s ověřeným osobním připojením.
+
+Pro ruční obnovu si připrav nový prázdný PostgreSQL 16, oddělený od aktivní databáze. Do něj importuj archiv pomocí `pg_restore --exit-on-error --single-transaction --no-owner --no-acl -d <izolovana_databaze> <cesta_k_archivu>`. Použij přihlašovací údaje vlastníka nové databáze. Po ověření schématu a dat přesměruj izolovanou instanci FORGE na tuto databázi a proveď playtest před případným přepnutím. Archiv obsahuje osobní data a hashe přihlášení. Uchovávej jej v soukromém lokálním umístění s omezeným přístupem.
+
+Přehled současných funkcí je v [PROJECT_STATE.md](docs/PROJECT_STATE.md), předání práce v [AI_HANDOFF.md](docs/AI_HANDOFF.md).
+
 ## Oddělené QA
 
 `pnpm test` a `pnpm exec playwright test` používají explicitní `FORGE_QA_DATABASE_URL` přidělenou izolované databázi, kterou předem migruj a pro scénář zrození vybav syntetickým seedem. QA procesy vynechají osobní soubory prostředí, mají syntetický podpisový klíč a nepoužívají Blizzard credentials. Playwright spouští vlastní web na 15173 a API na 13001.
