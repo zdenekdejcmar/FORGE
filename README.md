@@ -42,6 +42,10 @@ Otevři `http://localhost:5173`. Port API je standardně 3001. Pokud ho změní�
 
 Po změně podpisového klíče vyžaduje stará neplatná relace běžné opětovné přihlášení.
 
+### Dragon Ascension
+
+Pro aktualizaci funkční instalace Obsidian UI spusť po ověřené záloze `pnpm db:migrate --ascension-identity-only` a `pnpm db:migrate --connected-realms-only` a obnov procesy `pnpm dev`. Nová databáze používá všechny migrace přes `pnpm db:migrate`. Přípravu oprávnění jednotlivých služeb popisuje [Connected Realms](docs/CONNECTED_REALMS.md).
+
 ## Immortal Realms
 
 Po ověření osobní databáze a vytvoření zálohy spusť chybějící aditivní migrace v pořadí `pnpm db:migrate --living-character-only`, `pnpm db:migrate --realms-only`, `pnpm db:migrate --equipment-only`. Pro prázdnou databázi použij `pnpm db:migrate`. Dashboard zpřístupňuje silové rekordy, soukromý Mystic tracker, historii check-inů a šest specializovaných arén. Mystic používá přesné okamžiky a milník počítá po uplynutí příslušného počtu 24hodinových dnů. Oprava dříve zapsaného silového výkonu aktualizuje aktuální maximum a zachová udělené achievementy jako záznamy minulých událostí.

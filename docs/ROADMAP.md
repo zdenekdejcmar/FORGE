@@ -1,6 +1,7 @@
 # Roadmap
 
-1. Provést praktický sedmidenní playtest Obsidian UI. Měřit návrat Domů, dosažitelnost další denní akce a pohodlí při používání přehrávače na fyzickém telefonu.
-2. Connected Realms řešit v samostatném sprintu. Pro YouTube dohledat konkrétní starší zdroj OAuth nebo připravit nový ověřený flow. Instagram a Discord mají informační karty.
+1. Provést praktický sedmidenní playtest Dragon Ascension. Měřit průchod Dnešní cestou, dostupnost Mystic a Editoru postavy a pohodlí při použití na fyzickém telefonu.
+2. Ověřit živá připojení YouTube, Instagramu a Discordu po autorizaci správných účtů. Doplnit rozsah analýz podle skutečně dostupných metrik. [Průvodce Connected Realms](CONNECTED_REALMS.md)
 3. Doplňovat datum odemčení u odvozených odměn postavy jen s dohledatelným časovým zdrojem. Překonané silové rekordy datum mají.
 4. Vzdálená záloha vyžaduje ověřený soukromý remote vyhrazený pro FORGE.
+5. Prověřit použití katalogu a tematických sbírek Hearthstone na dostupných oficiálních datech a pro konkrétní osobní použití.

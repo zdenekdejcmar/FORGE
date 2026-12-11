@@ -1,4 +1,51 @@
-# FORGE · Obsidian UI
+# FORGE · Dragon Ascension
+
+11. prosince 2026 · lokální checkpoint `dragon-ascension-checkpoint-2026-12-11`
+
+Výchozí stav `eeb3a3b` je označený `dragon-ascension-baseline-2026-12-11`. Regrese „Přejít k misi“ byla reprodukována v Chromium na výchozím kódu. Výběr questu už nastavil `#featured-quest`. Další proklik měnil pouze navigaci, takže efekt závislý na hodnotě kotvy znovu neběžel. Oprava v `6122a63` sleduje jednotlivé navigace a po vykreslení posune misi do viewportu a zaostří její nadpis. Test nejprve selhal na výchozím kódu a po opravě prochází i při opakovaném prokliku se stejnou kotvou.
+
+| Oblast | Stav | Ověřený rozsah |
+| --- | --- | --- |
+| P0 a Dnešní cesta | COMPLETE | Prázdný den, check-in, vznik a připnutí mise, proklik, dokončení s XP, večerní reflexe a návrat z hlavních sekcí. |
+| Mystic | COMPLETE | Zakrytá karta u rekordů a zkratka z hero. Vlastní historie, přístupné odhalení, korekce, reset s potvrzením, 24hodinové milníky a jejich zachování bez penalizace XP. V osobní databázi založen chybějící závazek Asiru s pásmem Europe/Prague a érou Obsidian Dragon. |
+| Character Editor a éry | COMPLETE | Asiru, Gnostik, Obsidian Dragon, sezónní Sagittarius, motto a editovatelné The Order. Samostatné znamení narození, média profilu a historie éry. Soukromá reflexe se zobrazuje a exportuje po výslovném otevření nebo souhlasu. Datum začátku při založení éry zůstalo otevřené. |
+| Golden Blade | COMPLETE | Lokální Cormorant Garamond s českými znaky, broušený kov na hlavních akcích a postupu, čitelnější nadpisy a karty, kontrastní hero v šesti arénách a čitelná rarita trofejí. |
+| Connected Realms | PARTIAL | Sdílený kontrakt pro sociální adaptéry, bezpečný callback a šifrované tokeny, stav, ruční test a synchronizace, 30 dní snímků, odpojení a diagnostika. Blizzard má vlastní serverový adaptér pod společnou obrazovkou. |
+| Blizzard · Hearthstone | PARTIAL | Živý Game Data API dotaz vrátil `blizzard/fresh` v 17:33 CET. Samostatná sezónní karta, lokální opt-in, cache a ruční synchronizace. Oblíbené karty, kolekce a výběr ilustračního katalogu zůstávají otevřené. Pro širší využití grafiky je potřeba ověřit konkrétní použití podle podmínek. [Blizzard Developer API Terms](https://www.blizzard.com/en-us/legal/a2989b50-5f16-43b1-abec-2ae17cc09dd6/blizzard-developer-api-terms-of-use) |
+| YouTube | BLOCKED_USER_ACTION | Audit dostupných větví, tagů, historie a místní konfigurace nenašel starý adaptér. Nový OAuth s PKCE, Data API, Analytics, video a retenční metriky ověřené mocky. Živé spojení vyžaduje Google Cloud klienta a autorizaci kanálu. |
+| Instagram | BLOCKED_USER_ACTION | Instagram Login, výměna a obnova tokenu, profil, příspěvky a Insights ověřené mocky. Živé spojení vyžaduje vlastní konfiguraci Meta, HTTPS callback a souhlas profesionálního účtu. |
+| Discord | BLOCKED_USER_ACTION | Čtecí Get Guild, počty a stav při rate limitu ověřené mocky. Živé připojení čeká na instalaci osobního bota ve správném serveru a serverový token. |
+| Rockstar | PARTIAL | Připojené účty, oddělené metriky se zdrojem a obdobím, snímky v čase, přehled položek a přímé propojení videa s projektem. Ruční analytika, projekty, náměty a questy jsou dostupné okamžitě. Živé metriky tří služeb čekají na autorizaci. |
+| GitHub synchronizace | BLOCKED_USER_ACTION | `origin` je podle GitHub API veřejný. Práce je lokální a Git bundle je uložený mimo repozitář. |
+| PostgreSQL a lokální Git | COMPLETE | Záloha po migraci, izolovaná obnova a ověřený bundle se všemi místními refs. |
+| Fyzický telefon a Safari | NOT_STARTED | Ověřený mobilní Chromium viewport. |
+
+Průvodce nastavením obsahuje přímé portály, scopes, nastavení callbacků a kroky pro obnovení přístupu. CTR miniatur z YouTube Studia se zadává ručně. Instagram může poskytovat různé metriky podle typu obsahu, rozsahu souhlasu a verze API. [Connected Realms](CONNECTED_REALMS.md)
+
+## QA a vizuální výsledek
+
+Prošly `pnpm lint`, `pnpm typecheck`, `pnpm build`, **47 unit a integračních testů** a **10 scénářů Playwright v Chromium** včetně samostatné vizuální matice v jednom běhu. API test restartuje aplikaci a kontroluje uložení postavy i éry. OAuth test pokrývá chybějící cookie, chybný a opakovaný state, PKCE, obnovu a vymazání uložených tokenů. Provider mocky kontrolují data a bezpečnou diagnostiku. Prohlížeč pokryl převod zimního času v Praze, výpočet uplynulé doby, opravu a reset v testovacím účtu, audio během navigace, soukromí, průvodce a mobilní navigaci. Vizuální matice ověřila nahrání obrázků arén a vodorovný rozsah na pěti viewports při 100 % zoomu. Historické a nové screenshoty mají syntetická data.
+
+- Dashboard 1920 × 1080 [Obsidian UI](../.tmp/obsidian-visual/after/1920x1080/dashboard.png) · [Golden Blade](../.tmp/dragon-visual/after/1920x1080/dashboard.png)
+- Arény 1440 × 900 [Obsidian UI](../.tmp/obsidian-visual/after/1440x900/areny.png) · [Golden Blade](../.tmp/dragon-visual/after/1440x900/areny.png)
+- Dashboard 1280 × 800 [Obsidian UI](../.tmp/obsidian-visual/after/1280x800/dashboard.png) · [Golden Blade](../.tmp/dragon-visual/after/1280x800/dashboard.png)
+- Tablet 768 × 1024 [Obsidian UI](../.tmp/obsidian-visual/after/768x1024/dashboard.png) · [Golden Blade](../.tmp/dragon-visual/after/768x1024/dashboard.png)
+- Mobil 375 × 812 [Obsidian UI](../.tmp/obsidian-visual/after/375x812/dashboard.png) · [Golden Blade](../.tmp/dragon-visual/after/375x812/dashboard.png)
+- Přehledy Golden Blade [desktop](../.tmp/dragon-visual/after-1920x1080-overview.jpg) · [mobil](../.tmp/dragon-visual/after-375x812-overview.jpg)
+
+Šest arén používá původní ilustrace vytvořené ImageGen pro FORGE v předchozí fázi. Hero drak je starší lokální asset z checkpointu `1e9e59b`, samostatnou licenci v repozitáři nemá doloženou. Nová typografie používá SIL OFL 1.1. Blizzard obrázky se načítají z ověřeného hostitele pouze podle nastavení sezónní karty a patří pod podmínky Game Data API. [Design system a původ souborů](DESIGN_SYSTEM.md)
+
+## Lokální start a zálohy
+
+V kořeni ForgeWoW ponech osobní `.env`. Aktualizovaná osobní Compose databáze už má obě migrace. Při instalaci na jiné kopii použij návod v README a první spuštění proveď přes `pnpm install`, `docker compose up -d postgres` a `pnpm db:migrate` pro prázdnou databázi. Po migraci spusť `pnpm run doctor` a `pnpm dev`, potom otevři `http://localhost:5173`. API běží na portu 3001. [README](../README.md)
+
+- PostgreSQL byl uložen mimo Git jako `%LOCALAPPDATA%\FORGE\Backups\forge-1a194d7605f7.dump` a obnoven pomocí `pg_restore --exit-on-error --single-transaction` do kontejneru PostgreSQL 16 bez sítě. SHA-256 `368429C29D73634E43489C7C6AED418AFB208E56FF817F09BF83932E9A76CD4E`.
+- Git bundle `%LOCALAPPDATA%\FORGE\Backups\forge-dragon-ascension-2026-12-11.bundle` ověř `git bundle verify <cesta>`. Git bundle obsahuje lokální větve a tagy. Ignorované screenshoty, databázové archivy a soubory prostředí zůstanou v lokálních adresářích.
+- Vzdálená záloha vyžaduje soukromý repozitář vyhrazený pro FORGE. V GitHubu vytvoř nebo vyber prázdný soukromý repozitář a ověř jeho viditelnost přes `gh repo view OWNER/REPO --json visibility` pod správným osobním účtem. Po kontrole historie a souborů přidej samostatný cíl `git remote add backup <soukroma-URL>`. Ověř ho přes `git remote get-url backup`. Po `git fetch backup` ověř, že jeho `main` je prázdná nebo předchůdcem místní větve. Potom lze synchronizovat `git push backup main refs/tags/dragon-ascension-checkpoint-2026-12-11`. Pro existující odlišnou historii nejprve zvol správný cíl.
+
+Pro stabilní předání je použitý checkpoint tag. Release tag `dragon-ascension-2026-12-11` čeká na dokončení zbývající produktové části a ověření živých připojení.
+
+## Archiv · Obsidian UI
 
 11. prosince 2026 · lokální release `obsidian-ui-2026-12-11`
 

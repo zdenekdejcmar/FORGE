@@ -1,12 +1,13 @@
-# Obsidian UI
+# Golden Blade · Obsidian UI
 
 FORGE používá obsidiánové pozadí, vínové povrchy, fialové stíny a antické zlato pro navigační hierarchii, herní hodnoty a hlavní akce. Obrázek Obsidiánového draka zůstává motivem profilu. Šest lokálních ilustrací rozlišuje atmosféru arén.
 
 ## Typografie, plocha a kontrast
 
-- Nadpisy a hlavní číselné hodnoty používají systémovou Georgii se serifovou náhradou. Běžný text má výchozích 16 px a systémový bezpatkový fallback s českými znaky. Názvy arén používají zavedené anglické názvy a české akce.
+- Nadpisy používají Cormorant Garamond (600–700) s Georgií jako náhradou. Latin a Latin Extended jsou dva místní WOFF2 soubory v `apps/web/public/fonts/cormorant-garamond` a pokrývají českou diakritiku. Licence SIL Open Font License 1.1 je ve stejném adresáři. Běžný text používá systémový bezpatkový řez a výchozích 16 px. [Cormorant Garamond v Google Fonts](https://github.com/google/fonts/tree/main/ofl/cormorantgaramond), [OFL](../apps/web/public/fonts/cormorant-garamond/OFL.txt)
+- Jemný vrstvený metalický gradient mají tlačítka a ukazatele postupu. Hero nadpis a velká čísla používají světlou zlatou výplň, trofeje zachovávají slovní označení rarity. Karta Mystic má fialový rámeček a textový stav odhalení. Arény používají vlastní barevnou linku nad původní ilustrací.
 - Desktop má levý rail 232 px a pracovní prostor s horní lištou. Zúžený rail má 74 px. Kontext dashboardu se od šířky 1280 px řadí do jedné obsahové oblasti. Navigace se při šířce do 1000 px přesouvá dolů. Připnuté horní ovládání soukromí zůstává dostupné.
-- Základní kontrast vypočtený z barevných tokenů dosáhl 14,43:1 pro text na povrchu, 9,10:1 pro sekundární text, 9,58:1 pro aktivní navigaci, 7,69:1 pro primární tlačítko a 15,98:1 pro pole. Krycí gradient odděluje text od obrazů. Úplná certifikace WCAG nebyla součástí ověření.
+- Obsidian UI má pro základní plnou barvu běžného textu kontrast 14,43:1, pro sekundární 9,10:1, aktivní navigaci 9,58:1 a pole 15,98:1. Golden Blade používá nejtmavší krok primárního tlačítka přibližně `#b48a4d` po překryvu. Kontrast vůči popisku `#241710` zůstává nad 5:1. Krycí gradient odděluje text od ilustrací. Režim vynucených barev zobrazí nadpis a hodnoty plnou systémovou barvou.
 - Focus má třípixelový obrys. Ovládací prvky v navigaci a přehrávači cílí na nejméně 44 px. Mobilní lišty zohledňují safe area. Přechody respektují `prefers-reduced-motion`.
 
 ## Komponenty a stavy

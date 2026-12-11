@@ -1,5 +1,13 @@
 # Changelog
 
+## Dragon Ascension
+
+- Dnešní cesta přesune fokus a posun na hlavní misi při každém prokliku, včetně opakování se stejnou URL kotvou.
+- Mystic — 1-1 je dostupný vedle silových rekordů, po načtení zakrytý. Historie, milníky a korekce se otevírají výslovně.
+- Editor postavy upravuje identitu, umění profilu, sezónní symbol i znamení narození. Aktivní éra a její historie mají samostatný editor a soukromé reflexe.
+- Golden Blade používá lokální OFL Cormorant Garamond, antické zlato, nové rámy a výraznější hierarchii trofejí, arén a herních hodnot.
+- Connected Realms přidává čtecí adaptéry YouTube, Instagram a Discord s ruční synchronizací a přehledem Rockstar. Blizzard má explicitní obnovení dat.
+
 ## Obsidian UI
 
 - Přidán společný shell s Domů, zmenšitelným sidebarem, mobilním menu, drobečkovou navigací a rychlými akcemi.

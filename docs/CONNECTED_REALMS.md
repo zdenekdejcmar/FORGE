@@ -1,0 +1,39 @@
+# Connected Realms
+
+V **Integracích** vyber službu a otevři její průvodce. **Otestovat spojení** ověří přístup k datům. **Synchronizovat** zapíše jeden snímek za UTC den a obnoví přehled Rockstar. **Odpojit** vymaže místní připojení, OAuth tokeny a snímky dané služby. Přístup udělený v externím účtu můžeš odebrat také v jeho nastavení.
+
+## Společné nastavení
+
+1. Zazálohuj místní PostgreSQL a spusť `pnpm db:migrate --connected-realms-only`.
+2. Do ignorovaného `apps/api/.env` přidej `FORGE_CONNECTED_OWNER_EMAIL` s přihlašovací adresou svého již založeného účtu FORGE. Použij unikátní náhodný `JWT_SECRET`, minimálně 24 znaků.
+3. Pro OAuth přidej `FORGE_CONNECTED_WEB_ORIGIN`, například `http://localhost:5173`, a `FORGE_INTEGRATION_KEY`. Pro klíč použij místní příkaz `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Ulož ho mimo Git a zálohuj odděleně od dumpu. Změna klíče vyžaduje novou autorizaci.
+4. Použij stejný hostitelský název pro lokální web i API, například `localhost` na obou portech. Pro HTTPS provoz přednostně servíruj web i API z jednoho originu přes reverse proxy. OAuth cookie vyžaduje, aby web a API byly podle pravidel prohlížeče same-site. Nastav `VITE_API_BASE_URL` na adresu API, kterou skutečně používá prohlížeč, a callback adresu podle ní. Na proxy zaznamenávej cestu bez query parametrů OAuth callbacku. Instagram vyžaduje HTTPS.
+5. Restartuj API. V Integracích zkontroluj stav a autorizuj vždy účet, který chceš zobrazit v Rockstar. Povol jen níže popsané scopes.
+
+OAuth state platí deset minut, váže se na jednorázovou cookie a je spotřebován před výměnou kódu. Google používá PKCE. Tokeny jsou šifrované AES-256-GCM a svázané s účtem a službou. Přehledy vrací stav, vybrané metriky a čas synchronizace. Snímky jsou dostupné v posledních 30 UTC dnech a API je průběžně promazává. Odpojení je okamžitě odstraní z aktivní databáze. Pro obnovu nebo archivaci dumpů respektuj také retenční podmínky služeb.
+
+## YouTube · ASIRU — Rockstar Arc
+
+1. V Google Cloud vytvoř vlastní projekt a povol **YouTube Data API v3** a **YouTube Analytics API**. Nastav Google Auth Platform, Branding, Audience a Data Access. Je-li aplikace v režimu Testing, přidej svůj Google účet mezi testovací uživatele.
+2. V Clients vytvoř **Web application**, přidej přesnou autorizovanou URI, například `http://localhost:3001/connected-realms/youtube/callback`. Nastav `FORGE_YOUTUBE_CLIENT_ID`, `FORGE_YOUTUBE_CLIENT_SECRET`, `FORGE_YOUTUBE_REDIRECT_URI`. Žádané scopes jsou `https://www.googleapis.com/auth/youtube.readonly` a `https://www.googleapis.com/auth/yt-analytics.readonly`.
+3. Po restartu API klikni **Autorizovat**, vyber správný kanál a uděl souhlas. Po návratu vyber **Otestovat spojení** a **Synchronizovat**. V Rockstar ověř název účtu a datum zdroje. Přístup lze odvolat v Google účtu pod připojenými aplikacemi. [Google Cloud Console](https://console.cloud.google.com/apis/credentials), [YouTube OAuth](https://developers.google.com/youtube/reporting/guides/authorization), [odvolání přístupu](https://myaccount.google.com/connections)
+
+Data API čte veřejně nebo oprávněnému majiteli dostupné počty kanálu a až 20 posledních nahrávek. Analytics API čte nepeněžní metriku kanálu v požadovaném třicetidenním okně a dostupné body retence u tří nejnovějších načtených videí. Poměr opakovaných přehrání části může přesáhnout 100 %. Thumbnail CTR ze Studia nemá použitý report, lze ho zaznamenat ručně. **Připojit k obsahovému projektu** otevře předvyplněný projekt s ID skutečného videa. [YouTube Data API](https://developers.google.com/youtube/v3), [reporty kanálu](https://developers.google.com/youtube/analytics/channel_reports), [pravidla uchovávání dat](https://developers.google.com/youtube/terms/developer-policies)
+
+## Instagram · asiru_official
+
+1. V Meta App Dashboard vytvoř nebo použij vlastní aplikaci. Přidej Instagram a vyber **API setup with Instagram login**. Přidej profesionální Creator nebo Business profil `asiru_official`. Pokud Meta vyžádá roli Instagram Tester, přidej ji a přijmi pozvánku v nastavení soukromí přihlášeného profilu. Pro vlastní přidaný účet postupuj podle požadavků Standard Access. Případná oprávnění pro jiné účty spravuje Meta.
+2. V **Business login settings** zaregistruj přesnou HTTPS adresu vlastního API zakončenou `/connected-realms/instagram/callback`. Zapiš ji jako `FORGE_INSTAGRAM_REDIRECT_URI`, Instagram App ID jako `FORGE_INSTAGRAM_APP_ID` a Instagram App Secret jako `FORGE_INSTAGRAM_APP_SECRET`. Nastav `FORGE_INSTAGRAM_API_VERSION` na podporovanou verzi z portálu ve formátu `vNN.N`.
+3. Povol `instagram_business_basic` a `instagram_business_manage_insights`, restartuj API, uděl souhlas k vlastnímu profesionálnímu profilu a spusť test i synchronizaci. Při odvolání oprávnění spravuj připojené aplikace přímo v Instagramu. [Meta Developer Dashboard](https://developers.facebook.com/apps/), [Business Login](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login), [přehled Insights](https://developers.facebook.com/documentation/instagram-platform/insights)
+
+Adaptér čte profil, dostupné počty, až 12 příspěvků a Reels a vybrané Insights až pěti položek. Dostupnost dosahu a zhlédnutí závisí na typu obsahu, verzi a uděleném oprávnění. Když Meta metriku neposkytne, přehled použije dostupné hodnoty a zobrazí stav diagnostiky.
+
+## Discord · Asiru Army
+
+1. V Developer Portal vytvoř bot aplikaci. V Installation zapni **Guild Install**, přidej scope `bot` a oprávnění nastav na 0. Privilegované Gateway Intents ponech vypnuté. Přes oficiální instalační odkaz přidej bota na svůj server.
+2. Do ignorovaného prostředí zapiš token z karty Bot jako `FORGE_DISCORD_BOT_TOKEN` a `FORGE_DISCORD_GUILD_ID=838871869989322762`. Restartuj API.
+3. Otestuj spojení, spusť synchronizaci a ověř název Asiru Army v Rockstar. Hodnoty členů a online přítomnosti jsou aproximace. Po místním odpojení lze bota odstranit v nastavení Discord serveru. [Discord Developer Portal](https://discord.com/developers/applications), [Get Guild](https://docs.discord.com/developers/resources/guild#get-guild)
+
+## Blizzard · Hearthstone
+
+Použij klienta Battle.net ve vlastním `apps/api/.env` s `BLIZZARD_CLIENT_ID` a `BLIZZARD_CLIENT_SECRET`. **Ověřit stav cache** čte existující adaptér. **Synchronizovat** provede nový dotaz s respektováním čekání po chybě. Profil klienta se ověřuje grantem Client Credentials, který připojuje instalaci FORGE ke Game Data API. V nastavení kampaně lze vypnout zobrazení sezónní karty. Pro úplné odpojení odeber oba lokální parametry a restartuj API. [Battle.net Developer Portal](https://develop.battle.net/access/clients), [Blizzard Developer API Terms](https://www.blizzard.com/en-us/legal/a2989b50-5f16-43b1-abec-2ae17cc09dd6/blizzard-developer-api-terms-of-use)

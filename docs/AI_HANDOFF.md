@@ -1,8 +1,14 @@
 # FORGE App · handoff
 
-## Obsidian UI
+## Dragon Ascension
 
-Aktuální lokální tag je `obsidian-ui-2026-12-11`. Výchozí checkpoint je `9a054c2` a implementace redesignu je v `2349b30`. Při navazování otevři [UX audit](UX_AUDIT.md), [design system](DESIGN_SYSTEM.md) a [release report](RELEASE_REPORT.md). Sdílený frontendový shell je v `apps/web/src/features/shell`. Navigaci a rychlé akce upravuj v `navigation.ts`, vizuální tokeny v `obsidian.css`. Nové originální ilustrace arén leží v `apps/web/public/art`.
+Výchozí checkpoint `dragon-ascension-baseline-2026-12-11` ukazuje na `eeb3a3b`. Commit `6122a63` opravuje proklik při stejné kotvě a přidává viditelný soukromý Mystic. Pracuj s aditivními migracemi `006-ascension-identity` a `007-connected-realms`. Osobní data zůstávají v PostgreSQL. Soukromé reflexe éry patří do výslovného načtení nebo úplného exportu. Při resetu Mystic zůstávají achievementy a XP ledger.
+
+`apps/api/src/modules/connected-realms` obsahuje OAuth, adaptéry a uložené snímky. Bezpečné použití a poskytovatelé jsou v [Connected Realms](CONNECTED_REALMS.md). Spouštěj testy proti `FORGE_QA_DATABASE_URL`, pro screenshoty nastav `FORGE_VISUAL_STAGE=after` a `FORGE_VISUAL_DIR=.tmp/dragon-visual`. Rozsah ověření, stav služeb a záloh obsahuje [release report](RELEASE_REPORT.md).
+
+## Archiv · Obsidian UI
+
+Lokální tag `obsidian-ui-2026-12-11` má výchozí checkpoint `9a054c2` a implementaci redesignu v `2349b30`. Sdílený frontendový shell je v `apps/web/src/features/shell`. Navigaci a rychlé akce upravuj v `navigation.ts`, vizuální tokeny v `obsidian.css`. Originální ilustrace arén leží v `apps/web/public/art`. [UX audit](UX_AUDIT.md), [design system](DESIGN_SYSTEM.md)
 
 Dnešní cesta skládá skutečný denní záznam, připnutý quest, dokončení questů, stav protivníka a datum deníku. Částečný zápis pouze `questId` do existujícího denního API ponechá veřejné a soukromé údaje. Soukromé deníky se načítají výslovným otevřením. Privacy Mode zavře otevřený tracker a soukromé panely, včetně při přechodu přes rychlé akce.
 
