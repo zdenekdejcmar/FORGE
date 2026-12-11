@@ -1,5 +1,11 @@
 # Changelog
 
+## Immortal Realms · Release & Playtest
+
+- Odemčené tituly, emblémy a rámečky lze nasadit na postavu. Aditivní migrace `005-equipment` ukládá výbavu k účtu.
+- Starší soukromé hodnoty check-inů jsou dostupné v explicitně otevřeném detailu dne. Vyhledávání zahrnuje Warrior rekordy a vybrané názvy deníků Developer a Rockstar.
+- Lokální PostgreSQL naslouchá na loopback portu. Osobní podpisový klíč byl změněn v ignorovaném prostředí po zjištění shody s veřejnou vývojovou šablonou.
+
 ## Immortal Realms · Chronicle & Intelligence
 
 - Kronika sjednocuje historii XP, questů, rekordů, protivníků a uzavřených dnů s časovými, kategoriálními a arénovými filtry.

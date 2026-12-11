@@ -20,7 +20,13 @@ const enemySchema = z.object({
   xpReward: z.number().int().min(0).max(10000).default(0),
 }).strict();
 
+function opponentView(enemy: typeof fairEnemies.$inferSelect) {
+  const { id, userId, characterId, entryDate, name, difficulty, primaryAttribute, questId, action, xpReward, status, createdAt, completedAt } = enemy;
+  return { id, userId, characterId, entryDate, name, difficulty, primaryAttribute, questId, action, xpReward, status, createdAt, completedAt };
+}
+
 const fairRoutes: FastifyPluginAsync = async (app) => {
+  app.addHook('onRequest', async (_request, reply) => { reply.header('Cache-Control', 'no-store'); });
   app.get(
     '/today',
     { preHandler: [app.authenticate] },
@@ -51,7 +57,7 @@ const fairRoutes: FastifyPluginAsync = async (app) => {
         )
         .limit(1);
 
-      return reply.send(row[0] ?? null);
+      return reply.send(row[0] ? opponentView(row[0]) : null);
     },
   );
 
@@ -102,7 +108,7 @@ const fairRoutes: FastifyPluginAsync = async (app) => {
         const [existing] = await tx.select().from(fairEnemies).where(day);
         return { status: 200, enemy: existing };
       });
-      return reply.code(result.status).send(result.enemy);
+      return reply.code(result.status).send(opponentView(result.enemy));
     },
   );
 
@@ -186,7 +192,7 @@ const fairRoutes: FastifyPluginAsync = async (app) => {
         return reply.code(409).send({ error: { code: 'QUEST_USED', message: 'Za tento quest už byl protivník poražen.' } });
       }
 
-      return reply.code(200).send({ ...result.enemy, newlyDefeated: result.newlyDefeated, xp: result.xp });
+      return reply.code(200).send({ ...opponentView(result.enemy), newlyDefeated: result.newlyDefeated, xp: result.xp });
     },
   );
 
@@ -240,7 +246,7 @@ const fairRoutes: FastifyPluginAsync = async (app) => {
         .returning();
 
       if (!updated[0]) return reply.code(400).send({ error: { code: 'CANNOT_ABANDON' } });
-      return reply.send(updated[0]);
+      return reply.send(opponentView(updated[0]));
     },
   );
 };

@@ -27,7 +27,7 @@ This sprint delivers the first production-quality vertical slice of the core loo
 
 ## Osobní lokální start
 
-V kořeni ForgeWoW použij existující osobní `.env`. Při první instalaci vytvoř soubor z `.env.example`. API i databázové příkazy čtou podle priority prostředí procesu, `apps/api/.env` a kořenový `.env`. Soubor v `apps/api` může obsahovat jen osobní Blizzard klient. Zachovej vlastní `JWT_SECRET` a nastavení databáze.
+V kořeni ForgeWoW použij existující osobní `.env`. Při první instalaci vytvoř soubor z `.env.example` a nastav unikátní podpisový klíč `JWT_SECRET` vygenerovaný například příkazem `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`. API i databázové příkazy čtou podle priority prostředí procesu, `apps/api/.env` a kořenový `.env`. Osobní Blizzard klient patří do ignorovaného souboru v `apps/api`.
 
 ```powershell
 pnpm install
@@ -42,7 +42,7 @@ Po změně podpisového klíče vyžaduje stará neplatná relace běžné opět
 
 ## Immortal Realms
 
-Po ověření osobní databáze a vytvoření zálohy spusť `pnpm db:migrate --living-character-only` a `pnpm db:migrate --realms-only` pro přidání tabulek Warrior, Mystic a deníků arén do už migrované kampaně. Pro prázdnou databázi použij `pnpm db:migrate`. Dashboard zpřístupňuje silové rekordy, soukromý Mystic tracker, historii check-inů a šest specializovaných arén. Mystic používá přesné okamžiky a milník počítá po uplynutí příslušného počtu 24hodinových dnů. Oprava dříve zapsaného silového výkonu aktualizuje aktuální maximum a zachová udělené achievementy jako záznamy minulých událostí.
+Po ověření osobní databáze a vytvoření zálohy spusť chybějící aditivní migrace v pořadí `pnpm db:migrate --living-character-only`, `pnpm db:migrate --realms-only`, `pnpm db:migrate --equipment-only`. Pro prázdnou databázi použij `pnpm db:migrate`. Dashboard zpřístupňuje silové rekordy, soukromý Mystic tracker, historii check-inů a šest specializovaných arén. Mystic používá přesné okamžiky a milník počítá po uplynutí příslušného počtu 24hodinových dnů. Oprava dříve zapsaného silového výkonu aktualizuje aktuální maximum a zachová udělené achievementy jako záznamy minulých událostí.
 
 ## Záloha PostgreSQL a obnova
 
@@ -54,9 +54,11 @@ Přehled současných funkcí je v [PROJECT_STATE.md](docs/PROJECT_STATE.md), p�
 
 Přihlášený přehrávač zůstává dostupný při navigaci. Pod názvem skladby najdeš playlist, import, hlasitosti a režim soustředění. Ovládání a původ hudby jsou v [AUDIO_SYSTEM.md](docs/AUDIO_SYSTEM.md).
 
-Kronika propojuje dokončení questů, ledger XP, rekordy, protivníky a uzavřené dny. Nabízí denní, sedmidenní a celkový přehled. Ctrl+K nebo tlačítko **Hledat** otevře navigaci a hledání názvů questů a arén. **Režim soukromí** skryje otevřené soukromé panely a pozastaví přístup k úplnému exportu v aktuálním prohlížeči.
+Kronika propojuje dokončení questů, ledger XP, rekordy, protivníky a uzavřené dny. Nabízí denní, sedmidenní a celkový přehled. Ctrl+K nebo tlačítko **Hledat** otevře navigaci a hledání questů, arén, silových rekordů a názvů záznamů Developer a Rockstar. **Režim soukromí** skryje otevřené soukromé panely a pozastaví přístup k úplnému exportu v aktuálním prohlížeči.
 
 Z kroniky můžeš ručně stáhnout týdenní Markdown s počty a XP, běžný JSON export nebo výslovně potvrzený úplný export. Soukromé texty a tracker patří jen do úplného exportu. JSON slouží k přenosu čitelných dat. Při obnově celé databáze použij PostgreSQL archiv.
+
+V inventáři vyber **Nasadit** u odemčeného titulu, rámečku nebo emblému. Volba se ukládá k účtu a zobrazí se na dashboardu.
 
 ## Oddělené QA
 

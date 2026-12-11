@@ -1,6 +1,7 @@
 import { campaignMigration } from './migrations/002-campaign.js';
 import { livingCharacterMigration } from './migrations/003-living-character.js';
 import { realmsMigration } from './migrations/004-realms.js';
+import { equipmentMigration } from './migrations/005-equipment.js';
 import { defaultDatabaseUrl, forgeEnvironment } from './environment.js';
 import { Client } from 'pg';
 
@@ -258,7 +259,9 @@ CREATE INDEX IF NOT EXISTS idx_xp_transactions_quest
 
 async function main() {
   await client.connect();
-  if (process.argv.includes('--realms-only')) {
+  if (process.argv.includes('--equipment-only')) {
+    await client.query(equipmentMigration);
+  } else if (process.argv.includes('--realms-only')) {
     await client.query(realmsMigration);
   } else if (process.argv.includes('--living-character-only')) {
     await client.query(livingCharacterMigration);
@@ -268,6 +271,7 @@ async function main() {
     if (!process.argv.includes('--campaign-only')) {
       await client.query(livingCharacterMigration);
       await client.query(realmsMigration);
+      await client.query(equipmentMigration);
     }
   }
   console.log('Migrations applied.');

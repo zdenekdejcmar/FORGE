@@ -29,6 +29,7 @@ test('Warrior records and Mystic privacy survive navigation and reload', async (
   await expect(page.getByRole('link', { name: /Powerlifting total 325 kg/ })).toBeVisible();
   expect(privateRequests).toHaveLength(0);
   await expect(page.getByRole('heading', { name: 'Sexuální disciplína' })).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('dashboard-records.png'), fullPage: true });
   await page.getByRole('button', { name: 'Otevřít soukromý tracker' }).click();
   await page.getByLabel(/Datum a čas začátku/).fill('2025-01-01T10:00');
   await page.getByRole('button', { name: 'Uložit začátek' }).click();
@@ -46,6 +47,7 @@ test('Warrior records and Mystic privacy survive navigation and reload', async (
   await page.getByRole('button', { name: 'Uložit výkon' }).click();
   await expect(page.getByText('Nový rekord · Získán achievement')).toBeVisible();
   await expect(page.getByRole('link', { name: /Powerlifting total 330 kg/ })).toBeVisible();
+  await expect(page.getByRole('main')).toHaveCSS('display', 'grid');
   await page.screenshot({ path: testInfo.outputPath('warrior.png'), fullPage: true });
 
   await page.getByRole('link', { name: 'Kronika' }).click();

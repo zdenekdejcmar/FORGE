@@ -56,6 +56,14 @@ export const realmEntries = pgTable('realm_entries', {
   values: jsonb('values').$type<Record<string, string | number>>().notNull(),
 });
 
+export const characterEquipment = pgTable('character_equipment', {
+  userId: uuid('user_id').notNull().references(() => users.id),
+  slot: text('slot', { enum: ['title', 'frame', 'emblem'] }).notNull(),
+  itemId: text('item_id').notNull(),
+}, (table) => ({
+  equippedSlot: primaryKey({ columns: [table.userId, table.slot] }),
+}));
+
 export const characters = pgTable('characters', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').notNull().references(() => users.id),

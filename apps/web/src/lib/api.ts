@@ -1,6 +1,6 @@
 import type { CampaignSettings, CheckinInput, DailyState } from '@forge/domain';
 import type { FeaturedHearthstoneCard } from '@forge/validation';
-import { realms, type ChronicleKind, type ChroniclePage, type ChroniclePeriod, type Lift, type RealmEntry, type RealmId, type SearchResult } from '@forge/domain';
+import { realms, type ChronicleKind, type ChroniclePage, type ChroniclePeriod, type EquipmentSlot, type Inventory, type Lift, type RealmEntry, type RealmId, type SearchResult } from '@forge/domain';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001').replace(/\/+$/, '');
 
@@ -104,6 +104,9 @@ function realmPath(realm: RealmId) {
 }
 
 export const api = {
+  inventory: (token: string) => request<Inventory>('/inventory', {}, token),
+  equip: (token: string, slot: EquipmentSlot, itemId: string | null) =>
+    request<void>(`/inventory/${slot}`, { method: 'PUT', body: JSON.stringify({ itemId }) }, token),
   chronicle: (token: string, filter: { period: ChroniclePeriod; kind?: ChronicleKind; arenaId?: string; offset: number }) => {
     const params = new URLSearchParams({ period: filter.period, offset: String(filter.offset) });
     if (filter.kind) params.set('kind', filter.kind);
@@ -159,8 +162,8 @@ export const api = {
     request<{ id: string }>(`/journal/${date}`, { method: 'PUT', body: JSON.stringify(payload), cache: 'no-store' }, token),
   getCurrentRebirth: (token: string) => request<any>('/rebirths/current', { method: 'GET' }, token),
   getTodayCheckin: (token: string) => request<Checkin | null>('/daily/today', { method: 'GET' }, token),
-  privateCheckin: (token: string, signal: AbortSignal) =>
-    request<{ reflection: string | null; state: DailyState | null }>('/daily/private/today', { cache: 'no-store', signal }, token),
+  privateCheckin: (token: string, signal: AbortSignal, day = 'today') =>
+    request<{ reflection: string | null; state: DailyState | null }>(`/daily/private/${encodeURIComponent(day)}`, { cache: 'no-store', signal }, token),
   checkinHistory: (token: string, before?: string | null) =>
     request<{ entries: Checkin[]; next: string | null }>(`/daily/history${before ? `?before=${encodeURIComponent(before)}` : ''}`, {}, token),
   postDailyCheckin: (token: string, payload: CheckinInput) => request<Checkin>('/daily/checkin', { method: 'POST', body: JSON.stringify(payload) }, token),

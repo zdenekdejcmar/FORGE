@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import {
-  arenas, attributes, campaignSettings, characters, dailyCheckins, fairEnemies, journalEntries,
+  arenas, attributes, campaignSettings, characterEquipment, characters, dailyCheckins, fairEnemies, journalEntries,
   mysticAchievements, mysticPeriods, questCompletions, quests, realmEntries, rebirths, users,
   warriorPerformances, warriorRecords, xpTransactions,
 } from '../../../../../packages/db/src/schema.js';
@@ -10,7 +10,7 @@ import { publicCheckin } from '../daily/routes.js';
 
 function exportAccount(db: FastifyInstance['db'], userId: string, privateData: boolean) {
   return db.transaction(async (tx) => {
-    const [profile, settings, arenaRows, questRows, completions, ledger, checkins, performances, records, realms] = await Promise.all([
+    const [profile, settings, arenaRows, questRows, completions, ledger, checkins, performances, records, realms, equipment] = await Promise.all([
       tx.select().from(characters).where(eq(characters.userId, userId)),
       tx.select().from(campaignSettings).where(eq(campaignSettings.userId, userId)),
       tx.select().from(arenas).where(eq(arenas.userId, userId)),
@@ -22,6 +22,8 @@ function exportAccount(db: FastifyInstance['db'], userId: string, privateData: b
       tx.select().from(warriorRecords).where(eq(warriorRecords.userId, userId)),
       tx.select().from(realmEntries).where(and(eq(realmEntries.userId, userId),
         privateData ? undefined : inArray(realmEntries.realm, ['developer', 'rockstar', 'warrior', 'discipline']))),
+      tx.select({ slot: characterEquipment.slot, itemId: characterEquipment.itemId }).from(characterEquipment)
+        .where(eq(characterEquipment.userId, userId)),
     ]);
 
     const base = {
@@ -38,6 +40,7 @@ function exportAccount(db: FastifyInstance['db'], userId: string, privateData: b
       dailyCheckins: privateData ? checkins : checkins.map(publicCheckin),
       warriorPerformances: performances,
       warriorRecords: records,
+      equipment,
       realmEntries: privateData ? realms : realms.map(({ id, realm, kind, entryDate }) => ({ id, realm, kind, entryDate })),
     };
     if (!privateData) return base;

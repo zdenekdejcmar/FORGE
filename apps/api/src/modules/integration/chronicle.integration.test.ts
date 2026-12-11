@@ -24,7 +24,12 @@ it('scopes chronology and search by owner and excludes private values from ordin
   const arenaId = arena.json().id;
   const quest = await owner('POST', '/quests', { arenaId, title: 'Chronicle work', type: 'DAILY', difficulty: 'NORMAL', xpReward: 300 });
   expect(quest.statusCode).toBe(201);
+  expect((await owner('PUT', '/inventory/title', { itemId: 'forge-warden' })).statusCode).toBe(403);
   expect((await owner('POST', `/quests/${quest.json().id}/complete`)).json().levelUp).toMatchObject({ character: true });
+  expect((await owner('PUT', '/inventory/title', { itemId: 'forge-warden' })).statusCode).toBe(204);
+  expect((await owner('PUT', '/inventory/frame', { itemId: 'forge-warden' })).statusCode).toBe(400);
+  expect((await owner('GET', '/inventory')).json()).toMatchObject({ equipped: { title: 'forge-warden' } });
+  expect((await visitor('GET', '/inventory')).json()).toEqual({ unlocked: [], equipped: {} });
 
   const note = 'sensitive fixture with unique words';
   expect((await owner('PUT', '/journal/2025-01-01', { built: note })).body).not.toContain(note);
@@ -43,11 +48,16 @@ it('scopes chronology and search by owner and excludes private values from ordin
   expect(week.json().summary).toMatchObject({ quests: 1, xp: 300 });
   expect(week.body).not.toContain(note);
   const ledger = await owner('GET', `/chronicle?period=all&kind=xp&arenaId=${arenaId}`);
+  expect(ledger.json().summary).toMatchObject({ quests: 1, xp: 300 });
   expect(ledger.json().events).toMatchObject([{ kind: 'xp', amount: 300, arenaId }]);
   expect((await visitor('GET', '/chronicle?period=all')).json().events).toEqual([]);
   expect((await owner('POST', '/chronicle/search', { query: 'Chronicle' })).json()).toMatchObject([
     { kind: 'arena', title: 'Chronicle Metal' }, { kind: 'quest', title: 'Chronicle work' },
   ]);
+  const entry = { kind: 'output', title: 'Developer evidence', entryDate: '2025-01-01', values: { skill: 'api', evidence: note } };
+  expect((await owner('POST', '/realms/developer/entries', { id: randomUUID(), entry })).statusCode).toBe(201);
+  expect((await owner('POST', '/chronicle/search', { query: 'Developer evidence' })).json())
+    .toMatchObject([{ kind: 'entry', title: entry.title, context: 'developer' }]);
   expect((await owner('POST', '/chronicle/search', { query: 'sensitive fixture' })).json()).toEqual([]);
   expect((await visitor('POST', '/chronicle/search', { query: 'Chronicle' })).json()).toEqual([]);
 

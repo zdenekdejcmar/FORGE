@@ -23,6 +23,7 @@ export function useQuestCompletion(token: string | null, userId?: string) {
         client.invalidateQueries({ queryKey: ['arenas'] }),
         client.invalidateQueries({ queryKey: ['fair-today', userId] }),
         client.invalidateQueries({ queryKey: ['chronicle'] }),
+        client.invalidateQueries({ queryKey: ['inventory', userId] }),
       ]);
     },
   });

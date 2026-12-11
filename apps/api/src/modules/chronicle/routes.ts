@@ -47,11 +47,13 @@ const chronicleRoutes: FastifyPluginAsync = async (app) => {
         WHERE true
           ${start ? sql`AND (occurred_at AT TIME ZONE ${zone})::date >= ${start}::date` : sql``}
           ${filter.arenaId ? sql`AND arena_id = ${filter.arenaId}` : sql``}
-          ${filter.kind ? sql`AND kind = ${filter.kind}` : sql``}
       )
       SELECT COALESCE((
         SELECT jsonb_agg(to_jsonb(page) ORDER BY "occurredAt" DESC, kind, id)
-        FROM (SELECT * FROM filtered ORDER BY "occurredAt" DESC, kind, id LIMIT 51 OFFSET ${filter.offset}) page
+        FROM (
+          SELECT * FROM filtered ${filter.kind ? sql`WHERE kind = ${filter.kind}` : sql``}
+          ORDER BY "occurredAt" DESC, kind, id LIMIT 51 OFFSET ${filter.offset}
+        ) page
       ), '[]'::jsonb) events,
       (SELECT jsonb_build_object(
         'xp', COALESCE(sum(amount) FILTER (WHERE kind = 'xp'), 0),
@@ -69,10 +71,17 @@ const chronicleRoutes: FastifyPluginAsync = async (app) => {
     const { query } = z.object({ query: z.string().trim().min(2).max(100) }).strict().parse(request.body);
     const userId = request.user!.id;
     const results = await app.db.execute<SearchResult>(sql`
-      SELECT id, kind, title FROM (
-        SELECT id, 'quest' AS kind, title FROM quests WHERE user_id = ${userId}
+      SELECT id, kind, title, context FROM (
+        SELECT id, 'quest' AS kind, title, NULL::text AS context FROM quests WHERE user_id = ${userId}
         UNION ALL
-        SELECT id, 'arena' AS kind, name AS title FROM arenas WHERE user_id = ${userId} AND deleted_at IS NULL
+        SELECT id, 'arena', name, NULL FROM arenas WHERE user_id = ${userId} AND deleted_at IS NULL
+        UNION ALL
+        SELECT id, 'entry', title, realm FROM realm_entries
+          WHERE user_id = ${userId} AND realm IN ('developer', 'rockstar')
+        UNION ALL
+        SELECT performance_id, 'record',
+          CASE lift WHEN 'bench' THEN 'Bench press' WHEN 'squat' THEN 'Squat' WHEN 'deadlift' THEN 'Deadlift' END,
+          lift FROM warrior_records WHERE user_id = ${userId}
       ) items
       WHERE strpos(lower(title), lower(${query})) > 0
       ORDER BY kind, title, id LIMIT 12

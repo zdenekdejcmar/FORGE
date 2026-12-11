@@ -55,5 +55,9 @@ test('chronicle, Ctrl+K, Privacy Mode and manual export', async ({ page }, testI
   expect(body).toContain('XP 100');
   expect(body).not.toContain('Verify the ledger');
   expect(body).not.toContain('Private journal fixture');
+  await expect(page.getByRole('main')).toHaveCSS('display', 'grid');
   await page.screenshot({ path: testInfo.outputPath('chronicle.png'), fullPage: true });
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.screenshot({ path: testInfo.outputPath('chronicle-mobile.png'), fullPage: true });
 });

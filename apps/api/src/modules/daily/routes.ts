@@ -96,12 +96,13 @@ const dailyRoutes: FastifyPluginAsync = async (app) => {
     return { entries, next: rows.length > 30 ? entries[29].entryDate : null };
   });
 
-  app.get('/private/today', { preHandler: [app.authenticate] }, async (request, reply) => {
+  app.get('/private/:day', { preHandler: [app.authenticate] }, async (request, reply) => {
     reply.header('Cache-Control', 'no-store');
     const userId = request.user!.id;
-    const today = await todayForUser(app.db, userId);
+    const { day } = z.object({ day: z.union([z.literal('today'), z.string().date()]) }).parse(request.params);
+    const date = day === 'today' ? await todayForUser(app.db, userId) : day;
     const [row] = await app.db.select({ reflection: dailyCheckins.reflection, states: dailyCheckins.states })
-      .from(dailyCheckins).where(and(eq(dailyCheckins.userId, userId), eq(dailyCheckins.entryDate, today)));
+      .from(dailyCheckins).where(and(eq(dailyCheckins.userId, userId), eq(dailyCheckins.entryDate, date)));
     return { reflection: row?.reflection ?? null, state: deserializeStates(row?.states).SEXUAL_DISCIPLINE ?? null };
   });
 

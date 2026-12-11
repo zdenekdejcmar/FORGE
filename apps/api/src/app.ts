@@ -7,6 +7,7 @@ import mysticRoutes from './modules/mystic/routes.js';
 import realmRoutes from './modules/realms/routes.js';
 import chronicleRoutes from './modules/chronicle/routes.js';
 import exportRoutes from './modules/chronicle/export.js';
+import equipmentRoutes from './modules/character/equipment.js';
 import authPlugin from './plugins/auth.js';
 import dbPlugin from './plugins/db.js';
 import swaggerPlugin from './plugins/swagger.js';
@@ -38,6 +39,7 @@ export async function buildApp() {
 
   app.register(authRoutes, { prefix: '/auth' });
   app.register(characterRoutes, { prefix: '/character' });
+  app.register(equipmentRoutes, { prefix: '/inventory' });
   app.register(arenaRoutes, { prefix: '/arenas' });
   app.register(questRoutes, { prefix: '/quests' });
   app.register(progressionRoutes, { prefix: '/progress' });

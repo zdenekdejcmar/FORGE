@@ -83,6 +83,7 @@ export default function DailyCheckin({ token, userId, record, pending, unavailab
         qc.invalidateQueries({ queryKey: ['progress-character'] }),
         qc.invalidateQueries({ queryKey: ['attributes'] }),
         qc.invalidateQueries({ queryKey: ['chronicle'] }),
+        qc.invalidateQueries({ queryKey: ['inventory', userId] }),
       ]);
     },
   });

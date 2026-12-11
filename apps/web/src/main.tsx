@@ -8,7 +8,7 @@ import './styles.css';
 if (typeof window !== 'undefined' && window.location.search.includes('autoCreateCharacter=1')) {
   try {
     localStorage.setItem('autoCreateCharacter', '1');
-  } catch (err) {
+  } catch {
     // ignore localStorage errors in test environments
   }
 }

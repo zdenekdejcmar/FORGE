@@ -1,6 +1,6 @@
 import { FastifyPluginAsync } from 'fastify';
 import { eq, sql } from 'drizzle-orm';
-import { characters, users, questCompletions, xpTransactions, attributes } from '../../../../../packages/db/src/schema';
+import { characters, xpTransactions, attributes } from '../../../../../packages/db/src/schema';
 import { characterSchema } from '../../../../../packages/validation/src/index';
 import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors/http.js';
 

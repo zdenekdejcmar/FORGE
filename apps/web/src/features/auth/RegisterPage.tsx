@@ -26,7 +26,7 @@ export default function RegisterPage() {
         const auto = typeof window !== 'undefined' && (window.location.search.includes('autoCreateCharacter=1') || localStorage.getItem('autoCreateCharacter') === '1');
         if (auto) {
           // clear flag to avoid affecting other flows
-            try { localStorage.removeItem('autoCreateCharacter'); } catch (err) {
+            try { localStorage.removeItem('autoCreateCharacter'); } catch {
               // ignore localStorage errors in test env
             }
           await api.createCharacter(response.token, { name: response.user.email.split('@')[0], title: 'New Forge', archetype: '', lore: '', avatarUrl: '' });
@@ -34,9 +34,9 @@ export default function RegisterPage() {
         } else {
           navigate('/onboarding');
         }
-      } catch (e) {
+      } catch {
         // if auto-creating fails, fall back to onboarding
-          try { localStorage.removeItem('autoCreateCharacter'); } catch (err) {
+          try { localStorage.removeItem('autoCreateCharacter'); } catch {
             // ignore localStorage errors in test env
           }
         navigate('/onboarding');

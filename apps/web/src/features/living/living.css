@@ -1,16 +1,25 @@
-.living-page {
+.page-shell.living-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  align-items: stretch;
+  justify-content: stretch;
   gap: 1.25rem;
   max-width: 62rem;
   margin-inline: auto;
+  padding: clamp(1rem, 3vw, 2rem);
   color: #f3eef5;
 }
 
 .living-page .panel {
+  width: 100%;
+  min-width: 0;
   background: linear-gradient(150deg, #342526, #20202a 70%);
   border-color: #67564f;
 }
 
+.living-page .dashboard-header h1 { margin-bottom: 0; font-family: Georgia, serif; }
+.living-page .arena-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
 .living-page a { color: #f1c782; }
 .living-page :focus-visible { outline: 3px solid #e8ba67; outline-offset: 3px; }
 .lift-grid, .milestone-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: .65rem; }
@@ -19,6 +28,7 @@
 .milestone-grid, .living-list { list-style: none; padding: 0; }
 .milestone-card { border-top: 3px solid var(--milestone); background: #231d31; }
 .milestone-card strong { color: var(--milestone); }
+.milestone-mark { color: var(--milestone); font-size: 1.2rem; }
 .living-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; border-bottom: 1px solid #67564f; padding: .55rem 0; }
 .living-actions, .living-form, .living-form fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
 .living-form fieldset { margin: 0; padding: 0; min-width: 0; border: 0; }

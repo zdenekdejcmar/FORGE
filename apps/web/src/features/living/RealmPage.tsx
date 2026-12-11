@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { millisecondsPerDay, realmIds, realms, type RealmEntry, type RealmField, type RealmId } from '@forge/domain';
 import { api } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
@@ -32,11 +32,13 @@ function EntryField({ field, value }: { field: RealmField; value?: string | numb
 
 function RealmJournal({ id, token }: { id: RealmId; token: string }) {
   const realm = realms[id];
+  const [params] = useSearchParams();
+  const focus = params.get('focus');
   const [snapshot, setSnapshot] = useState<{ entries: RealmEntry[]; today: string }>();
   const [kind, setKind] = useState(realm.kinds[0].key);
   const [edit, setEdit] = useState<RealmEntry>();
   const [submissionId, setSubmissionId] = useState(() => crypto.randomUUID());
-  const [period, setPeriod] = useState(30);
+  const [period, setPeriod] = useState(() => focus ? 0 : 30);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -51,6 +53,12 @@ function RealmJournal({ id, token }: { id: RealmId; token: string }) {
       .catch(() => { if (!controller.signal.aborted) setError('Historii arény se nepodařilo načíst.'); });
     return () => controller.abort();
   }, [token, id, reload]);
+
+  useEffect(() => {
+    if (focus && snapshot?.entries.some((entry) => entry.id === focus)) {
+      document.getElementById(`realm-entry-${focus}`)?.focus();
+    }
+  }, [focus, snapshot]);
 
   const fields = realm.kinds.find((option) => option.key === kind)?.fields ?? [];
   async function save(form: HTMLFormElement) {
@@ -123,8 +131,8 @@ function RealmJournal({ id, token }: { id: RealmId; token: string }) {
       {!entries.length && <p>V tomto období nejsou žádné záznamy.</p>}
       <ul className="realm-history">{entries.map((entry) => {
         const entryKind = realm.kinds.find((option) => option.key === entry.kind);
-        return <li key={entry.id}><details>
-          <summary><strong>{entry.title}</strong> · {entryKind?.label} · <time dateTime={entry.entryDate}>{displayDate(entry.entryDate)}</time></summary>
+        return <li key={entry.id}><details open={focus === entry.id || undefined}>
+          <summary id={`realm-entry-${entry.id}`}><strong>{entry.title}</strong> · {entryKind?.label} · <time dateTime={entry.entryDate}>{displayDate(entry.entryDate)}</time></summary>
           <dl>{entryKind?.fields.flatMap((field) => {
             const value = entry.values[field.key];
             if (value === undefined) return [];

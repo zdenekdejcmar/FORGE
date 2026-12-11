@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { liftNames, lifts, type Lift } from '@forge/domain';
 import { useAuth } from '../auth/AuthContext';
@@ -33,10 +33,15 @@ export function WarriorSummary({ token, userId }: { token: string; userId: strin
 function LiftDetail({ lift, token, userId }: { lift: Lift; token: string; userId: string }) {
   const client = useQueryClient();
   const { feedback } = useForgeAudio();
+  const [params] = useSearchParams();
+  const focus = params.get('focus');
   const [editing, setEditing] = useState<Performance>();
   const [submissionId, setSubmissionId] = useState(() => crypto.randomUUID());
   const [notice, setNotice] = useState('');
   const query = useQuery({ queryKey: ['warrior', userId, lift], queryFn: () => api.warriorLift(token, lift) });
+  useEffect(() => {
+    if (focus && query.data?.some(({ id }) => id === focus)) document.getElementById(`performance-${focus}`)?.focus();
+  }, [focus, query.data]);
   const save = useMutation({
     mutationFn: async ({ grams, performedOn }: { grams: number; performedOn: string }) => {
       if (editing) {
@@ -51,7 +56,11 @@ function LiftDetail({ lift, token, userId }: { lift: Lift; token: string; userId
       setEditing(undefined);
       setSubmissionId(crypto.randomUUID());
       setNotice(record ? 'Nový rekord · Získán achievement' : 'Výkon uložen.');
-      await client.invalidateQueries({ queryKey: ['warrior', userId] });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['warrior', userId] }),
+        client.invalidateQueries({ queryKey: ['inventory', userId] }),
+        client.invalidateQueries({ queryKey: ['chronicle'] }),
+      ]);
     },
   });
   const dated = (query.data ?? []).filter((row) => row.performedOn !== null);
@@ -89,7 +98,7 @@ function LiftDetail({ lift, token, userId }: { lift: Lift; token: string; userId
           <strong>{kilograms(row.grams)}</strong></div>)}
       </figure>}
       <ul className="living-list">
-        {query.data?.map((row) => <li key={row.id}><span>{displayDate(row.performedOn)} · {kilograms(row.grams)}</span>
+        {query.data?.map((row) => <li key={row.id} id={`performance-${row.id}`} tabIndex={-1}><span>{displayDate(row.performedOn)} · {kilograms(row.grams)}</span>
           <button disabled={save.isPending} onClick={() => { setEditing(row); setNotice(''); save.reset(); }}>Upravit</button></li>)}
       </ul>
     </section>

@@ -63,4 +63,12 @@ test('audio follows navigation, respects focus, and persists imported audio and 
   await settings.getByLabel('Režim soustředění').uncheck();
   await settings.getByRole('button', { name: 'Ztlumit' }).click();
   await expect.poll(() => audio.evaluate((element) => element.muted)).toBe(true);
+
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+  await page.getByRole('link', { name: 'Inventář', exact: true }).click();
+  await page.getByRole('button', { name: 'Nasadit Strážce výhně' }).click();
+  await expect(page.getByRole('button', { name: 'Sundat Strážce výhně' })).toBeVisible();
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+  await page.reload();
+  await expect(page.getByText('Strážce výhně', { exact: true })).toBeVisible();
 });

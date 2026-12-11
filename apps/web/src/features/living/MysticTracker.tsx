@@ -122,7 +122,8 @@ function PrivateTracker({ token, close }: { token: string; close: () => void }) 
           {mysticMilestones.map((milestone) => {
             const earned = snapshot.milestones.find(({ days }) => days === milestone.days);
             return <li key={milestone.days} className="milestone-card" style={{ '--milestone': milestone.color } as CSSProperties}>
-              <span>{milestone.days} dní</span><strong>{milestone.name}</strong>
+              <span><span className="milestone-mark" aria-hidden="true">{milestone.glyph} </span>{milestone.days} dní</span>
+              <strong>{milestone.name}</strong>
               <span>{earned ? time(earned.reachedAt) : 'Zatím nedosažený'}</span>
             </li>;
           })}

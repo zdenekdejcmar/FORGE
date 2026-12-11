@@ -19,6 +19,16 @@ const destinations = [
   ...realmIds.map((id) => ({ title: realms[id].name, path: `/realms/${id}` })),
 ];
 
+function searchAction(result: SearchResult) {
+  const focus = encodeURIComponent(result.id);
+  switch (result.kind) {
+    case 'arena': return { title: `Aréna · ${result.title}`, path: `/arenas?focus=${focus}` };
+    case 'quest': return { title: `Quest · ${result.title}`, path: `/quests?focus=${focus}` };
+    case 'entry': return { title: `Záznam · ${result.title}`, path: `/realms/${result.context}?focus=${focus}` };
+    case 'record': return { title: `Rekord · ${result.title}`, path: `/warrior/${result.context}?focus=${focus}` };
+  }
+}
+
 export default function ForgeTools({ children }: { children: ReactNode }) {
   const { token, user } = useAuth();
   return token && user ? <AccountTools key={user.id} token={token} userId={user.id}>{children}</AccountTools> : <>{children}</>;
@@ -82,13 +92,7 @@ function CommandSearch({ token, close }: { token: string; close: () => void }) {
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [token, trimmed]);
 
-  const actions = [
-    ...local,
-    ...remote.map(({ id, kind, title }) => ({
-      title: `${kind === 'quest' ? 'Quest' : 'Aréna'} · ${title}`,
-      path: `${kind === 'quest' ? '/quests' : '/arenas'}?focus=${encodeURIComponent(id)}`,
-    })),
-  ];
+  const actions = [...local, ...remote.map(searchAction)];
   function choose(path: string) { close(); navigate(path); }
   return <>
     <div className="section-header"><h2 id="forge-command-label">Hledat ve FORGE</h2><button onClick={close}>Zavřít</button></div>
@@ -96,10 +100,10 @@ function CommandSearch({ token, close }: { token: string; close: () => void }) {
       event.preventDefault();
       if (actions.length === 1) choose(actions[0].path);
     }}>
-      <label>Stránka, quest nebo aréna<input value={query} maxLength={100} onChange={(event) => setQuery(event.target.value)} /></label>
+      <label>Stránka nebo název záznamu<input value={query} maxLength={100} onChange={(event) => setQuery(event.target.value)} /></label>
     </form>
     {trimmed.length >= 2 && search?.query !== trimmed && <p role="status">Hledám…</p>}
-    {search?.query === trimmed && search.error && <p role="alert">Questy a arény se nepodařilo prohledat.</p>}
+    {search?.query === trimmed && search.error && <p role="alert">Záznamy se nepodařilo prohledat.</p>}
     {!actions.length && (trimmed.length < 2 || search?.query === trimmed) && <p>Žádný výsledek.</p>}
     <ul className="command-results">{actions.map(({ title, path }) =>
       <li key={path}><button onClick={() => choose(path)}>{title}</button></li>)}</ul>

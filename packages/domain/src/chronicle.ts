@@ -21,4 +21,9 @@ export type ChroniclePage = {
   today: string;
 };
 
-export type SearchResult = { id: string; kind: 'quest' | 'arena'; title: string };
+export type SearchResult = {
+  id: string;
+  kind: 'quest' | 'arena' | 'entry' | 'record';
+  title: string;
+  context: string | null;
+};

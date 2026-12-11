@@ -48,6 +48,9 @@
 
 .forge-wordmark { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; }
 .forge-wordmark strong { font-family: Georgia, serif; font-size: 1.65rem; letter-spacing: 0.13em; color: var(--accent); }
+.hero-profile[data-frame='antique-gold'] { padding: .6rem; border: 2px solid #e8ba67; border-radius: .45rem; box-shadow: inset 0 0 0 3px #322722; }
+.hero-profile .equipped-title, .equipped-emblem { color: #ffd893; }
+.equipped-emblem { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border: 1px solid currentColor; border-radius: 30%; }
 .forge-wordmark span, .dashboard-muted, .obsidian-dashboard .season-note { color: var(--muted); }
 .dashboard-header nav, .mission-links { display: flex; flex-wrap: wrap; gap: 0.15rem 1rem; }
 .dashboard-header nav a { min-height: 44px; display: inline-flex; align-items: center; }
