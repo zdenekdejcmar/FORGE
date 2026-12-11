@@ -1,4 +1,4 @@
-import type { CampaignSettings, CheckinInput, DailyState } from '@forge/domain';
+import type { CampaignSettings, CheckinInput, ConnectedProvider, ConnectionView, DailyState } from '@forge/domain';
 import type { FeaturedHearthstoneCard } from '@forge/validation';
 import { realms, type ChronicleKind, type ChroniclePage, type ChroniclePeriod, type EquipmentSlot, type Inventory, type Lift, type RealmEntry, type RealmId, type SearchResult } from '@forge/domain';
 
@@ -48,7 +48,10 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string |
 }
 
 type User = { id: string; email: string };
-type Character = { id: string; name: string; title?: string | null; archetype?: string | null; avatarUrl?: string | null; lore?: string | null; userId?: string; createdAt?: string; updatedAt?: string };
+export type CharacterEdit = { name: string; title: string; archetype: string; avatarUrl: string; bannerUrl: string; faction: string; motto: string; natalSymbol: string; seasonalSymbol: string };
+type Character = { id: string; name: string; lore?: string | null; userId?: string; createdAt?: string; updatedAt?: string }
+  & Partial<Record<Exclude<keyof CharacterEdit, 'name'>, string | null>>;
+export type Era = { id: string; name: string; startsOn: string | null; endsOn: string | null; motto: string | null; reflection?: string | null };
 type Arena = { id: string; name: string; slug: string; description?: string | null; userId?: string; createdAt?: string; updatedAt?: string; deletedAt?: string | null };
 export type Quest = { id: string; title: string; description?: string | null; arenaId: string; type: string; difficulty: string; xpReward: number; status?: string; dueAt?: string | null; completedAt?: string | null };
 type CharacterProgress = { level: number; totalXp: number; xpIntoLevel: number; xpRemaining: number; progressPercent: number };
@@ -91,8 +94,8 @@ export type Performance = { id: string; grams: number; performedOn: string | nul
 export type WarriorSummary = { records: Partial<Record<Lift, Performance>>; totalGrams: number | null };
 export type WarriorRecord = { performanceId: string; lift: Lift; grams: number; performedOn: string; awardedAt: string };
 export type MysticSnapshot = {
-  active: { id: string; startedAt: string } | null;
-  history: { id: string; startedAt: string; endedAt: string }[];
+  active: { id: string; startedAt: string; timeZone?: string | null; eraLabel?: string | null } | null;
+  history: { id: string; startedAt: string; endedAt: string; timeZone?: string | null; eraLabel?: string | null }[];
   milestones: { days: number; reachedAt: string }[];
   newlyEarned: number[];
   serverTime: string;
@@ -104,7 +107,16 @@ function realmPath(realm: RealmId) {
 }
 
 export const api = {
-  updateCharacter: (token: string, payload: { name: string; title: string; archetype: string }) =>
+  connections: (token: string) => request<ConnectionView[]>('/connected-realms', { cache: 'no-store' }, token),
+  authorizeConnection: (token: string, provider: ConnectedProvider) => request<{ url: string }>(
+    '/connected-realms/' + provider + '/authorize', { method: 'POST', credentials: 'include' }, token),
+  connectionOperation: (token: string, provider: ConnectedProvider, action: 'test' | 'sync' | 'disconnect') =>
+    request<ConnectionView>('/connected-realms/' + provider + '/' + action, { method: 'POST', signal: AbortSignal.timeout(30000) }, token),
+  eras: (token: string) => request<Era[]>('/character/eras', {}, token),
+  privateEras: (token: string) => request<Era[]>('/character/eras/private', { cache: 'no-store' }, token),
+  changeEra: (token: string, payload: { mode: 'edit' | 'start'; activeId: string | null; name: string; startsOn: string | null; motto: string | null; reflection?: string | null }) =>
+    request<Era>('/character/eras', {method:'PUT',body:JSON.stringify(payload)}, token),
+  updateCharacter: (token: string, payload: CharacterEdit) =>
     request<Character>('/character', { method: 'PATCH', body: JSON.stringify(payload) }, token),
   journalDates: (token: string) => request<{ id: string; entryDate: string }[]>('/journal', {}, token),
   inventory: (token: string) => request<Inventory>('/inventory', {}, token),
@@ -141,6 +153,7 @@ export const api = {
   resetMystic: (token: string, payload: { activeId: string; nextId: string }) =>
     request<MysticSnapshot>('/private/mystic/tracker/reset', { method: 'POST', body: JSON.stringify(payload), cache: 'no-store' }, token),
   getHearthstoneCard: (token: string) => request<FeaturedHearthstoneCard>('/hearthstone/featured-card', {}, token),
+  refreshHearthstoneCard: (token: string) => request<FeaturedHearthstoneCard>('/hearthstone/refresh', { method: 'POST' }, token),
   getCampaign: (token: string) => request<CampaignSettings>('/me/life-phase', {}, token),
   saveCampaign: (token: string, payload: CampaignSettings) => request<CampaignSettings>('/me/life-phase', { method: 'PUT', body: JSON.stringify(payload) }, token),
   register: (payload: { email: string; password: string }) => request<{ token: string; user: User }>('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),

@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import { qaApiUrl } from '../scripts/qa-environment';
 
 const stage = process.env.FORGE_VISUAL_STAGE;
+const directory = process.env.FORGE_VISUAL_DIR ?? '.tmp/obsidian-visual';
 const viewports = [[1920,1080],[1440,900],[1280,800],[768,1024],[375,812]] as const;
 const pages = [
   ['dashboard','/'], ['questy','/quests'], ['areny','/arenas'], ['vybava','/inventory'],
@@ -56,24 +57,24 @@ test('Obsidian UI screenshot matrix with synthetic data', async ({ page }) => {
         )).toBeTruthy();
       }
       if (stage === 'after') expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `${name} ${width}px`).toBeLessThanOrEqual(width);
-      await page.screenshot({path: `.tmp/obsidian-visual/${stage}/${width}x${height}/${name}.png`,fullPage:true});
+      await page.screenshot({path: `${directory}/${stage}/${width}x${height}/${name}.png`,fullPage:true});
     }
     if (stage === 'after' && (width === 1920 || width === 375)) {
       await page.goto('/');
       await page.getByRole('button', { name: 'Odkrýt' }).click();
       await expect(page.getByText('Sexuální disciplína', { exact: true })).toBeVisible();
-      await page.screenshot({path: `.tmp/obsidian-visual/${stage}/${width}x${height}/tracker.png`,fullPage:true});
+      await page.screenshot({path: `${directory}/${stage}/${width}x${height}/tracker.png`,fullPage:true});
       await page.getByRole('button', { name: 'Režim soukromí' }).click();
       await expect(page.getByText('Sexuální disciplína', { exact: true })).toHaveCount(0);
       await page.getByRole('button', { name: 'Režim soukromí' }).click();
       await page.goto('/settings');
       await page.locator('.audio-settings > summary').click();
-      await page.screenshot({path: `.tmp/obsidian-visual/${stage}/${width}x${height}/audio.png`,fullPage:true});
+      await page.screenshot({path: `${directory}/${stage}/${width}x${height}/audio.png`,fullPage:true});
       if (width === 375) {
         await page.locator('.audio-settings > summary').click();
         await page.getByRole('navigation', { name:'Mobilní navigace' }).getByRole('button', { name:'Další' }).click();
         await expect(page.getByRole('dialog',{name:'Další sekce'})).toBeVisible();
-        await page.screenshot({path: `.tmp/obsidian-visual/${stage}/${width}x${height}/mobilni-menu.png`});
+        await page.screenshot({path: `${directory}/${stage}/${width}x${height}/mobilni-menu.png`});
       }
     }
   }

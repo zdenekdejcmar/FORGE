@@ -1,3 +1,5 @@
+@import url('/fonts/cormorant-garamond/font.css');
+
 :root {
   --obs-bg: #100e12;
   --obs-panel: #1d1921;
@@ -10,7 +12,8 @@
   --obs-success: #aed5a5;
   --obs-sidebar: 232px;
   --obs-mobile-nav: calc(60px + env(safe-area-inset-bottom, 0px));
-  --obs-heading: Georgia, 'Times New Roman', serif;
+  --obs-heading: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --obs-metal: repeating-linear-gradient(104deg,#fff1ce2b 0 1px,#65380d12 1px 3px), linear-gradient(174deg,#fff0cb 0%,#edcb90 36%,#c09052 55%,#eed0a0 90%);
 }
 
 .forge-experience { background: radial-gradient(ellipse at 86% 0%, #271923, transparent 62rem), var(--obs-bg); color: var(--obs-text); }
@@ -43,8 +46,9 @@
 .obs-mobile-brand, .obs-mobile-nav { display: none; }
 .obs-shell .forge-button, .obs-dialog .forge-button { display: inline-flex; gap: .45rem; align-items: center; justify-content: center; min-height: 44px; border: 1px solid #6b5260; border-radius: .45rem; padding: .58rem .85rem; background: #30252e; color: var(--obs-text); font-size: .93rem; font-weight: 650; text-decoration: none; line-height: 1.3; }
 .obs-shell .forge-button:hover, .obs-dialog .forge-button:hover { background: #443244; border-color: #a77c63; }
-.obs-shell .forge-button-primary, .obs-dialog .forge-button-primary { background: linear-gradient(145deg, #f8d59b, #d5a160); color: #221510; border-color: #e8bc78; }
-.obs-shell .forge-button-primary:hover { background: #ffe0a6; color: #221510; }
+.obs-shell .forge-button-primary, .obs-dialog .forge-button-primary { background: var(--obs-metal); color: #241710; border-color: #f0c991; box-shadow: inset 0 1px #fff3d4a0, 0 2px 6px #10090e55; }
+.obs-shell .forge-button-primary:hover { background: #f7d8a1; color: #241710; border-color:#ffe8b6; }
+.obs-shell .forge-button:disabled { opacity:.62; cursor:not-allowed; }
 .obs-shell .forge-button[aria-pressed='true'] { background: #ead09a; color: #221510; }
 .obs-shell :is(a,button,input,textarea,select,summary):focus-visible, .obs-dialog :focus-visible { outline: 3px solid #ffdc99; outline-offset: 3px; }
 .obs-dialog { width: min(475px, calc(100% - 1.5rem)); max-height: 78dvh; border: 1px solid #806248; border-radius: .8rem; padding: 1rem; color: var(--obs-text); background: #251b25; }
@@ -67,12 +71,12 @@
 .obs-workspace :is(.living-page,.obs-page) :is(select,input:not([type='checkbox']),textarea) { min-width: 0; background: #16131a; color: var(--obs-text); border-color: #675260; }
 .obs-workspace :is(.living-page,.obs-page) label { color: var(--obs-muted); }
 .obs-workspace :is(.living-page,.obs-page) a:not(.forge-button) { color: var(--obs-gold-light); }
-.obs-workspace .obs-page-title { display: grid; gap: .45rem; padding-bottom: .7rem; border-bottom: 1px solid #4b3944; }
+.obs-workspace .obs-page-title { display: grid; gap: .45rem; padding-bottom: .7rem; border-bottom: 1px solid; border-image: linear-gradient(90deg,#c59b67,#68444c 52%,#48304122) 1; }
 .obs-page-title p { margin: 0; color: var(--obs-muted); }
 .obs-meter { display: block; appearance: none; max-width: 100%; width: 100%; height: 10px; border: 1px solid #70553f; border-radius: 100px; overflow: hidden; background: #171319; color: var(--obs-gold); }
 .obs-meter::-webkit-progress-bar { background: #171319; }
-.obs-meter::-webkit-progress-value { background: linear-gradient(90deg,#956636,#f0c687); transition: width .45s ease-out; }
-.obs-meter::-moz-progress-bar { background: linear-gradient(90deg,#956636,#f0c687); }
+.obs-meter::-webkit-progress-value { background: var(--obs-metal); transition: width .45s ease-out; }
+.obs-meter::-moz-progress-bar { background: var(--obs-metal); }
 .obs-meter.boss-meter::-webkit-progress-value { background: #d06b73; }
 .obs-meter.boss-meter::-moz-progress-bar { background: #d06b73; }
 .obs-empty { margin: 0; color: var(--obs-muted); }
@@ -80,6 +84,11 @@
 .obs-progress-links { display: flex; flex-wrap: wrap; gap: .6rem; }
 .obs-integration-card { display: grid; align-content: start; gap: .65rem; }
 .obs-integration-card h2, .obs-integration-card p { margin: 0; }
+.obs-integration-card :is(code,li) { overflow-wrap:anywhere; }
+.obs-source-metrics { display:grid; gap:.3rem; margin:.25rem 0; }
+.obs-source-metrics > div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.6rem; }
+.obs-source-metrics dd { margin:0; color:var(--obs-gold-light); font-variant-numeric:tabular-nums; }
+.obs-provider-icon { width:3rem; height:3rem; border-radius:.4rem; }
 .obs-integration-mark { display:grid;place-items:center; width:46px;height:46px;border:1px solid #725337;border-radius:.5rem;color:var(--obs-gold);background:#35252a; }
 .obs-status { width: max-content; max-width:100%; padding: .2rem .55rem; border-radius: .35rem; border:1px solid #75634f; color: #f5d399; font-size:.8rem; font-weight:700; }
 .obs-status[data-state='CONNECTED'] { color: #c1e3ba; border-color: #658565; }
@@ -121,7 +130,7 @@
 .obs-workspace .obsidian-dashboard .panel { border-radius: .65rem; }
 .obs-workspace .obsidian-dashboard .dragon-hero {
   min-height: 370px;
-  background-image: linear-gradient(90deg,#18121bf7 0%,#1b1420cf 33%,#1b152044 65%,#21142010), url('/art/obsidian-dragon.jpg');
+  background-image: linear-gradient(90deg,#100d14fa 0%,#1b1420da 33%,#28152658 66%,#21142010), var(--profile-art, url('/art/obsidian-dragon.jpg'));
   background-size: cover;
   background-position: center, center 32%;
   border-color: #89603c; box-shadow: inset 0 0 0 3px #ab744729;
@@ -130,7 +139,7 @@
 .obs-workspace .obsidian-dashboard[data-theme='classic'] .dragon-hero { background-image: linear-gradient(130deg,#132123,#294247); }
 .obs-workspace .obsidian-dashboard .hero-identity { width:min(100%, 450px); }
 .obs-workspace .obsidian-dashboard .hero-motto { margin-bottom:.65rem; }
-.obs-workspace .obsidian-dashboard .hero-identity h1 { font-size:clamp(2.2rem,4vw,3rem); color:#fff2df; }
+.obs-workspace .obsidian-dashboard .hero-identity h1 { font:700 clamp(2.75rem,5vw,4.25rem)/1.01 var(--obs-heading); color:#fff2df; overflow-wrap:anywhere; }
 .obs-hero-meta { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:.8rem; }
 .obs-hero-meta span { display:inline-flex; gap:.35rem; align-items:center; padding:.2rem .55rem; background:#271d29d9; border:1px solid #816248; border-radius:.3rem; color:#ffe0ad; font-size:.84rem; font-weight:650; }
 .obs-hero-metrics { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.3rem; margin:.4rem 0; }
@@ -192,8 +201,10 @@
 .realm-hero-copy { position:relative; z-index:1; padding:clamp(1.15rem,4vw,2.2rem); }
 .realm-hero-copy p { margin:.45rem 0 .75rem; }
 .realm-hero-copy .dashboard-kicker { display:inline-flex; align-items:center; gap:.45rem; color:var(--realm-accent); background:#1b141bc9; padding:.35rem .55rem; border-radius:.35rem; }
-.obs-workspace .realm-hero h1 { color:#fff2f8; }
-.obs-workspace .obs-profile-cover { min-height:310px; align-items:center; background:linear-gradient(90deg,#1c141cf7 0%,#1c141cca 55%,#1c141c30),url('/art/obsidian-dragon.jpg') center/cover !important; }
+.obs-workspace .realm-hero h1 { font-size:clamp(2.45rem,4.8vw,4.25rem); color:#fff2f8; }
+.realm-hero::before { content:''; position:absolute; z-index:1; inset:0; pointer-events:none; box-shadow:inset 0 0 0 1px var(--realm-accent,#987350); opacity:.55; }
+.obs-workspace .obs-profile-cover { min-height:310px; align-items:center; background:linear-gradient(90deg,#1c141cf7 0%,#1c141cca 55%,#1c141c30),var(--profile-art, url('/art/obsidian-dragon.jpg')) center/cover !important; }
+.obs-profile-avatar { display:block; width:4.5rem; height:4.5rem; border:1px solid #bf945a; border-radius:.4rem; object-fit:cover; }
 .obs-workspace .obs-profile-cover > div { max-width:480px; }
 .obs-profile-cover .obs-meter { margin:.8rem 0 .35rem; }
 .obs-stat-tile, .obs-trophy-card { display:grid; gap:.42rem; min-width:0; padding:.75rem; border:1px solid #694c4c; border-radius:.45rem; background:#30222a; overflow-wrap:anywhere; }
@@ -203,6 +214,20 @@
 .obs-trophy-card strong { color:var(--obs-text); font:700 1.3rem var(--obs-heading); }
 .obs-trophy-card.locked { background:#231e28; border-color:#4f414e; }
 .obs-trophy-card.locked > svg { color:#ad9aa8; }
+.obs-trophy-card[data-rarity='rare']:not(.locked) { border-color:#ac7951; background:linear-gradient(145deg,#462a2d,#211823 72%); }
+.obs-trophy-card[data-rarity='rare']:not(.locked) > svg { color:#f8cb8c; }
+.obs-shell :is(.obs-trophy-card,.obs-stat-tile):hover { border-color:#edb879; }
+@supports (background-clip:text) {
+  .obs-workspace .obsidian-dashboard .hero-identity h1,
+  .obs-workspace .obsidian-dashboard .obs-hero-metrics strong,
+  .obs-workspace .obsidian-dashboard .lift-stat strong {
+    background:linear-gradient(173deg,#fff7e2 18%,#f8dfb7 46%,#d1a26d 77%,#ffdfa5 96%);
+    background-clip:text; color:transparent;
+  }
+}
+@media (forced-colors:active) {
+  .obs-workspace .obsidian-dashboard :is(.hero-identity h1,.obs-hero-metrics strong,.lift-stat strong) { color:CanvasText; background:none; }
+}
 .obs-section-heading + h3, .obs-trophy-card + h3 { margin-top:.6rem; }
 .obs-quest-card { display:grid; align-content:start; }
 .obs-quest-card > .forge-button { justify-self:start; }

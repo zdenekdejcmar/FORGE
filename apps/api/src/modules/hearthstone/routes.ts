@@ -9,7 +9,8 @@ const hearthstoneRoutes: FastifyPluginAsync = async (app) => {
     fetch,
     (diagnostic) => app.log.warn({ ...diagnostic, integration: 'hearthstone' }, 'Hearthstone refresh unavailable'),
   );
-  app.get('/featured-card', { preHandler: [app.authenticate] }, featuredCard);
+  app.get('/featured-card', { preHandler: [app.authenticate] }, () => featuredCard());
+  app.post('/refresh', { preHandler: [app.authenticate] }, () => featuredCard(true));
 };
 
 export default hearthstoneRoutes;

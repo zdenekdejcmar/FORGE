@@ -10,6 +10,10 @@ const displayZone = 'Europe/Prague';
 const dateTime = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeStyle: 'medium', timeZone: displayZone });
 const browserZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+function localInput(date: Date) {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+}
+
 function elapsed(ms: number) {
   const minutes = Math.floor(ms / 60_000);
   return `${Math.floor(minutes / 1440)} d · ${Math.floor(minutes / 60) % 24} h · ${minutes % 60} min`;
@@ -26,7 +30,10 @@ export default function MysticTracker({ token, detailLink }: { token: string; de
   const { hash, key } = useLocation();
   useEffect(() => { if (privacy) setVisible(false); }, [privacy]);
   useEffect(() => {
-    if (hash === '#tracker') trigger.current?.scrollIntoView({ block: 'center' });
+    if (hash === '#tracker') {
+      trigger.current?.scrollIntoView({ block: 'center' });
+      trigger.current?.focus({ preventScroll: true });
+    }
   }, [hash, key]);
   return <section className="panel obs-mystic" id="tracker" aria-labelledby="mystic-heading">
     <h2 id="mystic-heading">Mystic — 1-1</h2>
@@ -103,7 +110,8 @@ function PrivateTracker({ token, close }: { token: string; close: () => void }) 
     {error && <p role="alert">{error} <button type="button" onClick={() => setRetry((value) => value + 1)}>Načíst znovu</button></p>}
     {!snapshot && !error && <p role="status">Načítám tracker…</p>}
     {snapshot && <>
-      {active ? <p><strong>{elapsed(elapsedMs)}</strong><br />Začátek {time(active.startedAt)} · {displayZone}</p>
+      {active ? <p><strong>{elapsed(elapsedMs)}</strong><br />Začátek {time(active.startedAt)} · {active.timeZone || displayZone}
+        {active.eraLabel && <><br />Éra · {active.eraLabel}</>}</p>
         : <p>Začátek období můžete zadat, až budete znát jeho čas.</p>}
       {active && <div className="living-actions">
         <button disabled={busy} onClick={() => { setEditing((value) => !value); setConfirming(false); }}>Upravit začátek</button>
@@ -118,11 +126,15 @@ function PrivateTracker({ token, close }: { token: string; close: () => void }) 
         event.preventDefault();
         const input = String(new FormData(event.currentTarget).get('start'));
         const startedAt = new Date(input);
-        if (Number.isNaN(startedAt.getTime())) { setError('Zadejte platný čas.'); return; }
+        if (Number.isNaN(startedAt.getTime()) || !localInput(startedAt).startsWith(input)) {
+          setError('Zadejte platný čas pro uvedené časové pásmo.');
+          return;
+        }
         void change(() => api.setMysticStart(token, { id: active?.id ?? crypto.randomUUID(),
           startedAt: startedAt.toISOString(), previousStartedAt: active?.startedAt ?? null }));
       }}>
-        <label>Datum a čas začátku · {browserZone}<input type="datetime-local" name="start" step="1" required /></label>
+        <label>Datum a čas začátku · {browserZone}<input type="datetime-local" name="start" step="1" required
+          defaultValue={active ? localInput(new Date(active.startedAt)) : undefined} /></label>
         <button type="submit" disabled={busy}>Uložit začátek</button>
       </form>}
       <details>
@@ -141,7 +153,7 @@ function PrivateTracker({ token, close }: { token: string; close: () => void }) 
       <details>
         <summary>Historie období</summary>
         {snapshot.history.length ? <ul className="living-list">{snapshot.history.map((period) =>
-          <li key={period.id}>{time(period.startedAt)} až {time(period.endedAt)}</li>)}</ul>
+          <li key={period.id}>{time(period.startedAt)} až {time(period.endedAt)}{period.eraLabel && ' · ' + period.eraLabel}</li>)}</ul>
           : <p>Zatím žádné uzavřené období.</p>}
       </details>
     </>}

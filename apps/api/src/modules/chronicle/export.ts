@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import {
-  arenas, attributes, campaignSettings, characterEquipment, characters, dailyCheckins, fairEnemies, journalEntries,
+  arenas, attributes, campaignSettings, characterEquipment, characterEras, characters, dailyCheckins, fairEnemies, journalEntries,
   mysticAchievements, mysticPeriods, questCompletions, quests, realmEntries, rebirths, users,
   warriorPerformances, warriorRecords, xpTransactions,
 } from '../../../../../packages/db/src/schema.js';
@@ -45,7 +45,7 @@ function exportAccount(db: FastifyInstance['db'], userId: string, privateData: b
     };
     if (!privateData) return base;
 
-    const [account, journal, periods, milestones, opponents, rebirthHistory, attributeValues] = await Promise.all([
+    const [account, journal, periods, milestones, opponents, rebirthHistory, attributeValues, eras] = await Promise.all([
       tx.select({ id: users.id, email: users.email, createdAt: users.createdAt }).from(users).where(eq(users.id, userId)),
       tx.select().from(journalEntries).where(eq(journalEntries.userId, userId)),
       tx.select().from(mysticPeriods).where(eq(mysticPeriods.userId, userId)),
@@ -53,9 +53,10 @@ function exportAccount(db: FastifyInstance['db'], userId: string, privateData: b
       tx.select().from(fairEnemies).where(eq(fairEnemies.userId, userId)),
       tx.select().from(rebirths).where(eq(rebirths.userId, userId)),
       profile.length ? tx.select().from(attributes).where(inArray(attributes.characterId, profile.map(({ id }) => id))) : [],
+      tx.select().from(characterEras).where(eq(characterEras.userId, userId)),
     ]);
     return { ...base, account: account[0], settings: settings[0]?.preferences ?? null, journal, periods, milestones, opponents,
-      rebirths: rebirthHistory, attributes: attributeValues };
+      rebirths: rebirthHistory, attributes: attributeValues, eras };
   }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 }
 

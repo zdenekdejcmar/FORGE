@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import { and, desc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { z } from 'zod';
-import { mysticAchievements, mysticPeriods, users } from '../../../../../packages/db/src/schema.js';
+import { characterEras, mysticAchievements, mysticPeriods, users } from '../../../../../packages/db/src/schema.js';
 import { millisecondsPerDay, mysticMilestones } from '../../../../../packages/domain/src/living-character.js';
 import { ConflictError, ValidationError } from '../../shared/errors/http.js';
 
@@ -14,7 +14,14 @@ const changeStart = z.object({
   previousStartedAt: z.string().datetime({ offset: true }).nullable(),
 }).strict();
 const reset = z.object({ activeId: uuid, nextId: uuid }).strict();
-const periodFields = { id: mysticPeriods.id, startedAt: mysticPeriods.startedAt, endedAt: mysticPeriods.endedAt };
+const periodFields = { id: mysticPeriods.id, startedAt: mysticPeriods.startedAt, endedAt: mysticPeriods.endedAt,
+  timeZone: mysticPeriods.timeZone, eraLabel: mysticPeriods.eraLabel };
+
+async function newPeriodContext(tx: Transaction, userId: string) {
+  const [era] = await tx.select({ name: characterEras.name }).from(characterEras)
+    .where(and(eq(characterEras.userId, userId), isNull(characterEras.endsOn)));
+  return { timeZone: 'Europe/Prague', eraLabel: era?.name ?? null };
+}
 
 async function award(tx: Transaction, period: Period, now: Date) {
   const earned = mysticMilestones.flatMap(({ days }) => {
@@ -46,7 +53,7 @@ const mysticRoutes: FastifyPluginAsync = async (app) => {
       const milestones = await tx.select({ days: mysticAchievements.days, reachedAt: mysticAchievements.reachedAt })
         .from(mysticAchievements).where(eq(mysticAchievements.userId, userId)).orderBy(mysticAchievements.days);
       return {
-        active: active ? { id: active.id, startedAt: active.startedAt } : null,
+        active: active ? { id: active.id, startedAt: active.startedAt, timeZone: active.timeZone, eraLabel: active.eraLabel } : null,
         history,
         milestones,
         newlyEarned: earned.map(({ days }) => days),
@@ -81,7 +88,7 @@ const mysticRoutes: FastifyPluginAsync = async (app) => {
       if (active) {
         await tx.update(mysticPeriods).set({ startedAt }).where(eq(mysticPeriods.id, active.id));
       } else {
-        const [created] = await tx.insert(mysticPeriods).values({ id: input.id, userId, startedAt })
+        const [created] = await tx.insert(mysticPeriods).values({ id: input.id, userId, startedAt, ...await newPeriodContext(tx, userId) })
           .onConflictDoNothing().returning({ id: mysticPeriods.id });
         if (!created) throw new ConflictError('TRACKER_CHANGED', 'Otevřete tracker znovu.');
       }
@@ -97,7 +104,7 @@ const mysticRoutes: FastifyPluginAsync = async (app) => {
         throw new ConflictError('TRACKER_CHANGED', 'Období se mezitím změnilo. Otevřete tracker znovu.');
       }
       await tx.update(mysticPeriods).set({ endedAt: now }).where(eq(mysticPeriods.id, active.id));
-      const [created] = await tx.insert(mysticPeriods).values({ id: nextId, userId, startedAt: now })
+      const [created] = await tx.insert(mysticPeriods).values({ id: nextId, userId, startedAt: now, ...await newPeriodContext(tx, userId) })
         .onConflictDoNothing().returning({ id: mysticPeriods.id });
       if (!created) throw new ConflictError('TRACKER_CHANGED', 'Otevřete tracker znovu.');
     });

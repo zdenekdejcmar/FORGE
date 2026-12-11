@@ -156,10 +156,10 @@ export function createHearthstoneAdapter(
     return card;
   }
 
-  return function getFeaturedCard(): Promise<FeaturedHearthstoneCard> {
+  return function getFeaturedCard(force = false): Promise<FeaturedHearthstoneCard> {
     const now = Date.now();
-    if (live && now - live.fetchedAt < freshFor) return Promise.resolve({ ...live.card, status: 'cached' });
     if (backoff && now < backoff.retryAt) return Promise.resolve(useBackoff(backoff));
+    if (!force && live && now - live.fetchedAt < freshFor) return Promise.resolve({ ...live.card, status: 'cached' });
     pending ??= loadCard().finally(() => { pending = undefined; });
     return pending;
   };

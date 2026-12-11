@@ -5,6 +5,7 @@ import { characterSchema } from '../../../../../packages/validation/src/index';
 import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors/http.js';
 
 const characterRoutes: FastifyPluginAsync = async (app) => {
+  app.addHook('onRequest', async (_request, reply) => { reply.header('Cache-Control', 'no-store'); });
   app.post('/', { preHandler: [app.authenticate] }, async (request, reply) => {
     const userId = request.user!.id;
     const existing = await app.db.select().from(characters).where(eq(characters.userId, userId)).limit(1);
@@ -22,6 +23,11 @@ const characterRoutes: FastifyPluginAsync = async (app) => {
       archetype: parsed.data.archetype || null,
       lore: parsed.data.lore || null,
       avatarUrl: parsed.data.avatarUrl || null,
+      bannerUrl: parsed.data.bannerUrl || null,
+      faction: parsed.data.faction || null,
+      motto: parsed.data.motto || null,
+      natalSymbol: parsed.data.natalSymbol || null,
+      seasonalSymbol: parsed.data.seasonalSymbol || null,
     }).returning();
 
     // create core attributes for the new character

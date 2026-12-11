@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { qaApiUrl } from '../scripts/qa-environment';
 
+test.use({ timezoneId: 'Europe/Prague' });
+
 test('Warrior records and Mystic privacy survive navigation and reload', async ({ page }, testInfo) => {
   const signup = await page.request.post(`${qaApiUrl}/auth/register`, {
     data: { email: `living-${randomUUID()}@forge.test`, password: 'TestPass123!' },
@@ -34,11 +36,22 @@ test('Warrior records and Mystic privacy survive navigation and reload', async (
   await page.getByLabel(/Datum a čas začátku/).fill('2025-01-01T10:00');
   await page.getByRole('button', { name: 'Uložit začátek' }).click();
   await expect(page.getByRole('button', { name: 'Resetovat období' })).toBeVisible();
+  await page.getByRole('button', { name: 'Upravit začátek' }).click();
+  await expect(page.getByLabel(/Datum a čas začátku/)).toHaveValue(/^2025-01-01T10:00/);
+  await page.getByLabel(/Datum a čas začátku/).fill('2025-01-02T10:00');
+  const updated = page.waitForResponse((response) => response.url().endsWith('/private/mystic/tracker/start') && response.ok());
+  await page.getByRole('button', { name: 'Uložit začátek' }).click();
+  const tracker = await (await updated).json();
+  expect(tracker.active).toMatchObject({ startedAt:'2025-01-02T09:00:00.000Z', timeZone:'Europe/Prague' });
+  const minutes = Math.floor((Date.parse(tracker.serverTime) - Date.parse(tracker.active.startedAt)) / 60000);
+  await expect(page.getByText(`${Math.floor(minutes / 1440)} d · ${Math.floor(minutes / 60) % 24} h · ${minutes % 60} min`, {exact:true})).toBeVisible();
   await page.getByText('Milníky', { exact: true }).click();
   await expect(page.getByText('The Initiate', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Resetovat období' }).click();
   await page.getByRole('button', { name: 'Potvrdit reset' }).click();
   await expect(page.getByRole('button', { name: 'Potvrdit reset' })).toHaveCount(0);
+  expect((await (await page.request.get(qaApiUrl + '/progress/character', { headers })).json()).totalXp).toBe(0);
+  await expect(page.getByText('The Initiate', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Skrýt' }).click();
 
   await page.getByRole('link', { name: /Bench press 75 kg/ }).click();

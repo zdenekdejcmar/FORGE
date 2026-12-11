@@ -71,7 +71,7 @@ export const realms: Record<RealmId, Realm> = {
     { key: 'content', label: 'Obsahový projekt', fields: [
       { key: 'platform', label: 'Platforma', type: 'select', options: [
         { value: 'youtube', label: 'YouTube' }, { value: 'instagram', label: 'Instagram' }, { value: 'other', label: 'Jiná' },
-      ] }, note,
+      ] }, { key: 'video', label: 'Propojené video (odkaz nebo ID)', type: 'text' }, note,
     ] },
     { key: 'music', label: 'Hudební projekt', fields: [note] },
     { key: 'arc', label: 'Rockstar Arc', fields: [note] },

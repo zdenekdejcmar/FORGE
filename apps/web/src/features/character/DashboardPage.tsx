@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { calendarDay, defaultCampaign, equipment, liftNames, phaseDay } from '@forge/domain';
@@ -17,6 +17,7 @@ import { useInventory } from '../living/useInventory';
 import { ActionLink, Icon, Meter } from '../shell/ui';
 import Guide from '../shell/Guide';
 import DailyJourney from './DailyJourney';
+import { useEras } from '../shell/EraEditor';
 import './black-empire.css';
 
 const dateLabel = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -38,6 +39,7 @@ export default function DashboardPage() {
   const { feedback } = useForgeAudio();
   const enabled = !!token && !!userId;
   const inventory = useInventory(token, userId);
+  const activeEra = useEras(token).data?.find(({ endsOn }) => !endsOn);
   const records = useQuery({ queryKey: ['warrior', userId, 'records'], queryFn: () => api.warriorRecords(token!), enabled });
 
   const characterQuery = useQuery({ queryKey: ['character'], queryFn: () => api.getCharacter(token!), enabled, retry: false });
@@ -139,10 +141,14 @@ export default function DashboardPage() {
         <button onClick={retryProfile} disabled={characterQuery.isFetching}>Načíst znovu</button>
       </section>}
 
-      <section className="panel dragon-hero" aria-labelledby="hero-name">
+      <section className="panel dragon-hero" aria-labelledby="hero-name"
+        style={character.bannerUrl ? { '--profile-art': `url(${JSON.stringify(character.bannerUrl)})` } as CSSProperties : undefined}>
         <div className="hero-identity">
           <div className="obs-hero-meta"><span><Icon name="character" size={17} /> {character.archetype || 'Postava'}</span>
-            {phase && <span>{phase.name} · {day >= 1 ? `Den ${day} · Europe/Prague` : 'Fáze teprve začne'}</span>}</div>
+            {activeEra && activeEra.name !== phase?.name && <span>{activeEra.name}</span>}
+            {phase && <span>{phase.name} · {day >= 1 ? `Den ${day} · Europe/Prague` : 'Fáze teprve začne'}</span>}
+            {character.seasonalSymbol && <span>Sezóna · {character.seasonalSymbol}</span>}
+            {character.faction && <span>{character.faction}</span>}</div>
           <div className="hero-profile" data-frame={equipped?.frame}>
             {character.avatarUrl && <img src={character.avatarUrl} alt="" referrerPolicy="no-referrer" />}
             <div><h1 id="hero-name">{character.name}</h1>{character.title && <p>{character.title}</p>}
@@ -157,10 +163,10 @@ export default function DashboardPage() {
             <p className="dashboard-muted">{progress.xpRemaining} XP do další úrovně</p>
           </> : <p className="dashboard-muted">{progressQuery.isPending ? 'Načítám postup…' : 'Postup se nepodařilo načíst.'}</p>}
           {rebirth && <p className="dashboard-muted">Zrození · {rebirth}</p>}
-          {settings.themeKey === 'obsidian-dragon' && <p className="dashboard-kicker hero-motto">Move in silence. Let results speak.</p>}
+          {(character.motto || activeEra?.motto) && <p className="dashboard-kicker hero-motto">{character.motto || activeEra?.motto}</p>}
           <div className="obs-progress-links"><ActionLink primary to="/#journey-title">Dnešní cesta <Icon name="arrow" size={16} /></ActionLink>
-            <ActionLink to="/character">Detail postavy</ActionLink>
-            <ActionLink to="/realms/mystic#tracker"><Icon name="moon" size={16} /> Mystic tracker</ActionLink></div>
+            <ActionLink to="/character?edit=1">Editor postavy</ActionLink>
+            <ActionLink to="/#tracker"><Icon name="moon" size={16} /> Mystic tracker</ActionLink></div>
         </div>
       </section>
 

@@ -1,7 +1,9 @@
 import { campaignMigration } from './migrations/002-campaign.js';
+import { ascensionIdentityMigration } from './migrations/006-ascension-identity.js';
 import { livingCharacterMigration } from './migrations/003-living-character.js';
 import { realmsMigration } from './migrations/004-realms.js';
 import { equipmentMigration } from './migrations/005-equipment.js';
+import { connectedRealmsMigration } from './migrations/007-connected-realms.js';
 import { defaultDatabaseUrl, forgeEnvironment } from './environment.js';
 import { Client } from 'pg';
 
@@ -259,7 +261,11 @@ CREATE INDEX IF NOT EXISTS idx_xp_transactions_quest
 
 async function main() {
   await client.connect();
-  if (process.argv.includes('--equipment-only')) {
+  if (process.argv.includes('--connected-realms-only')) {
+    await client.query(connectedRealmsMigration);
+  } else if (process.argv.includes('--ascension-identity-only')) {
+    await client.query(ascensionIdentityMigration);
+  } else if (process.argv.includes('--equipment-only')) {
     await client.query(equipmentMigration);
   } else if (process.argv.includes('--realms-only')) {
     await client.query(realmsMigration);
@@ -272,6 +278,8 @@ async function main() {
       await client.query(livingCharacterMigration);
       await client.query(realmsMigration);
       await client.query(equipmentMigration);
+      await client.query(ascensionIdentityMigration);
+      await client.query(connectedRealmsMigration);
     }
   }
   console.log('Migrations applied.');

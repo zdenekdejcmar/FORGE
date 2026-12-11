@@ -20,6 +20,11 @@ export const characterSchema = z.object({
   archetype: z.string().trim().max(120).optional().or(z.literal('')),
   lore: z.string().trim().max(500).optional().or(z.literal('')),
   avatarUrl: z.string().url().optional().or(z.literal('')),
+  bannerUrl: z.string().url().refine((value) => /^https?:\/\//i.test(value)).or(z.literal('')).optional(),
+  faction: z.string().trim().max(120).optional(),
+  motto: z.string().trim().max(250).optional(),
+  natalSymbol: z.string().trim().max(80).optional(),
+  seasonalSymbol: z.string().trim().max(80).optional(),
 });
 
 export const arenaSchema = z.object({

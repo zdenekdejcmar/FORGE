@@ -8,6 +8,36 @@ export const users = pgTable('users', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const realmConnections = pgTable('realm_connections', {
+  userId: uuid('user_id').notNull().references(() => users.id),
+  provider: text('provider').notNull(),
+  revision: uuid('revision').notNull().defaultRandom(),
+  status: text('status').notNull(),
+  operationUntil: timestamp('operation_until', { withTimezone: true }),
+  credentials: text('credentials'),
+  accountName: text('account_name'),
+  accountId: text('account_id'),
+  lastSync: timestamp('last_sync', { withTimezone: true }),
+}, (table) => ({ pk: primaryKey({ columns: [table.userId, table.provider] }) }));
+
+export const realmOauthFlows = pgTable('realm_oauth_flows', {
+  userId: uuid('user_id').notNull().references(() => users.id),
+  provider: text('provider').notNull(),
+  revision: uuid('revision').notNull(),
+  stateDigest: text('state_digest').notNull().unique(),
+  browserDigest: text('browser_digest').notNull(),
+  verifier: text('verifier').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+}, (table) => ({ pk: primaryKey({ columns: [table.userId, table.provider] }) }));
+
+export const realmSnapshots = pgTable('realm_snapshots', {
+  userId: uuid('user_id').notNull().references(() => users.id),
+  provider: text('provider').notNull(),
+  accountId: text('account_id').notNull(),
+  day: date('captured_on').notNull(),
+  payload: jsonb('payload').notNull(),
+}, (table) => ({ pk: primaryKey({ columns: [table.userId, table.provider, table.accountId, table.day] }) }));
+
 export const campaignSettings = pgTable('campaign_settings', {
   userId: uuid('user_id').primaryKey().references(() => users.id),
   preferences: jsonb('preferences').notNull(),
@@ -36,6 +66,8 @@ export const mysticPeriods = pgTable('mystic_periods', {
   userId: uuid('user_id').notNull().references(() => users.id),
   startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
   endedAt: timestamp('ended_at', { withTimezone: true }),
+  timeZone: text('time_zone'),
+  eraLabel: text('era_label'),
 });
 
 export const mysticAchievements = pgTable('mystic_milestones', {
@@ -71,9 +103,24 @@ export const characters = pgTable('characters', {
   title: text('title'),
   archetype: text('archetype'),
   avatarUrl: text('avatar_url'),
+  faction: text('faction'),
+  motto: text('motto'),
+  bannerUrl: text('banner_url'),
+  natalSymbol: text('natal_symbol'),
+  seasonalSymbol: text('seasonal_symbol'),
   lore: text('lore'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const characterEras = pgTable('character_eras', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  name: text('name').notNull(),
+  startsOn: date('starts_on'),
+  endsOn: date('ends_on'),
+  motto: text('motto'),
+  reflection: text('reflection'),
 });
 
 export const arenas = pgTable('arenas', {

@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import campaignRoutes from './modules/campaign/routes.js';
 import hearthstoneRoutes from './modules/hearthstone/routes.js';
+import connectedRealmRoutes, { type ConnectedRealmOptions } from './modules/connected-realms/routes.js';
 import warriorRoutes from './modules/warrior/routes.js';
 import mysticRoutes from './modules/mystic/routes.js';
 import realmRoutes from './modules/realms/routes.js';
@@ -14,6 +15,7 @@ import swaggerPlugin from './plugins/swagger.js';
 import { setupErrorHandler } from './shared/http/error-handler.js';
 import authRoutes from './modules/auth/routes.js';
 import characterRoutes from './modules/character/routes.js';
+import eraRoutes from './modules/character/eras.js';
 import arenaRoutes from './modules/arenas/routes.js';
 import questRoutes from './modules/quests/routes.js';
 import progressionRoutes from './modules/progression/routes.js';
@@ -23,9 +25,11 @@ import dailyRoutes from './modules/daily/routes.js';
 import rebirthRoutes from './modules/rebirths/routes.js';
 import fairRoutes from './modules/fairEnemies/routes.js';
 
-export async function buildApp() {
+export async function buildApp(connectedRealmOptions?: ConnectedRealmOptions) {
   const app = Fastify({
-    logger: process.env.NODE_ENV !== 'production',
+    logger: process.env.NODE_ENV !== 'production' ? {
+      serializers: { req: (request) => ({ method: request.method, url: request.url?.split('?')[0] }) },
+    } : false,
   });
 
   await app.register(cors, {
@@ -39,6 +43,7 @@ export async function buildApp() {
 
   app.register(authRoutes, { prefix: '/auth' });
   app.register(characterRoutes, { prefix: '/character' });
+  app.register(eraRoutes, { prefix: '/character/eras' });
   app.register(equipmentRoutes, { prefix: '/inventory' });
   app.register(arenaRoutes, { prefix: '/arenas' });
   app.register(questRoutes, { prefix: '/quests' });
@@ -50,6 +55,7 @@ export async function buildApp() {
   app.register(fairRoutes, { prefix: '/fair-enemies' });
 
   app.register(hearthstoneRoutes, { prefix: '/hearthstone' });
+  app.register(connectedRealmRoutes, { ...connectedRealmOptions, prefix: '/connected-realms' });
 
   app.register(campaignRoutes, { prefix: '/me' });
   app.register(warriorRoutes, { prefix: '/warrior' });

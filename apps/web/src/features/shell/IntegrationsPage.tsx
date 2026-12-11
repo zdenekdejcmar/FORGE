@@ -1,23 +1,80 @@
-import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLocation } from 'react-router-dom';
+import type { ConnectionView } from '@forge/domain';
 import { api } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
+import { usePrivacyMode } from '../journal/ForgeTools';
+import { connectionInfo, connectionQuery, connectionStatus } from '../living/ConnectedRealms';
 import { ActionButton, ActionLink, Icon } from './ui';
 
-const integrations = [
-  { title: 'YouTube', state: 'NOT CONFIGURED', text: 'Rockstar ukládá analytiku zadanou ručně. V této verzi chybí OAuth, tokenové úložiště i cesta pro načítání dat.', url: 'https://developers.google.com/youtube/analytics/reference/reports/query', link: 'Dokumentace YouTube Analytics' },
-  { title: 'Instagram', state: 'PLANNED', text: 'Připojení profesionálního profilu a import metrik patří do dalšího sprintu.', url: 'https://developers.facebook.com/docs/instagram-platform/', link: 'Dokumentace Instagram Platform' },
-  { title: 'Discord · Asiru Army', state: 'PLANNED', text: 'Komunitní integrace Asiru Army je plánovaná.', url: 'https://discord.com/developers/docs/intro', link: 'Dokumentace Discordu' },
-  { title: 'GitHub', state: 'DISCONNECTED', text: 'Tato instalace odpovídá lokálnímu release obsidian-ui-2026-12-11. Synchronizace čeká na ověřený soukromý remote.', url: 'https://github.com/zdenekdejcmar/FORGE', link: 'Výchozí repozitář' },
-] as const;
+function ProviderCard({ connection, token }: { connection: ConnectionView; token: string }) {
+  const { provider, status, accountName, lastSync, snapshots } = connection;
+  const info = connectionInfo[provider];
+  const client = useQueryClient();
+  const { hash } = useLocation();
+  const action = useMutation({
+    mutationFn: async (operation: 'authorize' | 'test' | 'sync' | 'disconnect') => {
+      if (operation === 'authorize') {
+        window.location.assign((await api.authorizeConnection(token, provider)).url);
+        return;
+      }
+      return api.connectionOperation(token, provider, operation);
+    },
+    onSuccess: (updated) => {
+      if (updated) client.setQueryData<ConnectionView[]>(connectionQuery(token).queryKey,
+        (previous) => previous?.map((row) => row.provider === provider ? updated : row));
+    },
+  });
+  useEffect(() => {
+    if (hash === '#' + provider) document.getElementById(provider)?.focus();
+  }, [hash, provider]);
+  const configured = status !== 'NOT_CONFIGURED';
+  return <article className="panel obs-integration-card" id={provider} tabIndex={-1} aria-labelledby={provider + '-title'}>
+    <h2 id={provider + '-title'}>{info.name}</h2>
+    <span className="obs-status" data-state={status}>{status}</span>
+    <p>{connectionStatus[status]}</p>
+    {accountName && <p>Účet · {accountName}</p>}
+    {lastSync && <p>Poslední synchronizace · <time dateTime={lastSync}>{new Date(lastSync).toLocaleString('cs-CZ')}</time></p>}
+    {snapshots.length > 0 && <p>Uložené dny · {snapshots.length}. <ActionLink to="/realms/rockstar">Přehled metrik</ActionLink></p>}
+    <div className="obs-progress-links">
+      {configured && provider !== 'discord' && <ActionButton primary disabled={action.isPending} onClick={() => action.mutate('authorize')}>Autorizovat</ActionButton>}
+      {configured && <><ActionButton disabled={action.isPending} onClick={() => action.mutate('test')}>Otestovat spojení</ActionButton>
+        <ActionButton disabled={action.isPending} onClick={() => action.mutate('sync')}>Synchronizovat</ActionButton></>}
+      {(accountName || !['NOT_CONFIGURED','DISCONNECTED'].includes(status)) && <ActionButton disabled={action.isPending} onClick={() => {
+        if (window.confirm('Odpojit službu a odstranit uložené snímky v této instalaci?')) action.mutate('disconnect');
+      }}>Odpojit</ActionButton>}
+    </div>
+    {action.isPending && <p role="status">Zpracovávám požadavek…</p>}
+    {action.isError && <p role="alert">{action.error.message}</p>}
+    {action.isSuccess && action.data && <p role="status">{connectionStatus[action.data.status]}</p>}
+    <details open={hash === '#' + provider || undefined}><summary>Průvodce nastavením</summary>
+      <p>Zdroj dat · {info.source}</p><p>Oprávnění · <code>{info.scope}</code></p>
+      <p>Server vyžaduje <code>FORGE_CONNECTED_OWNER_EMAIL</code>. Pro OAuth nastav také <code>FORGE_CONNECTED_WEB_ORIGIN</code> a <code>FORGE_INTEGRATION_KEY</code>.</p>
+      <ol>{info.setup.map((step) => <li key={step}>{step}</li>)}</ol>
+    </details>
+    <a href={info.portal} rel="noreferrer">Oficiální portál pro vývojáře</a>
+  </article>;
+}
 
 export default function IntegrationsPage() {
   const { token } = useAuth();
+  const privacy = usePrivacyMode();
+  const connected = useQuery(connectionQuery(privacy ? null : token));
   const card = useQuery({ queryKey: ['hearthstone-featured-card'], queryFn: () => api.getHearthstoneCard(token!), enabled: !!token, retry: false });
+  const refresh = useMutation({
+    mutationFn: () => api.refreshHearthstoneCard(token!),
+    onSuccess: (data) => client.setQueryData(['hearthstone-featured-card'], data),
+  });
+  const client = useQueryClient();
   const result = card.data;
   const diagnostic = result && 'diagnostic' in result ? result.diagnostic : undefined;
-  const state = card.isError || result?.status === 'stale' ? 'ERROR'
-    : result?.source === 'blizzard' ? 'CONNECTED'
-    : diagnostic?.reason === 'missing_configuration' ? 'NOT CONFIGURED' : result ? 'ERROR' : null;
+  const state = diagnostic?.reason === 'missing_configuration' ? 'NOT_CONFIGURED'
+    : diagnostic?.reason === 'rate_limited' ? 'RATE_LIMITED'
+    : diagnostic?.httpStatus === 401 ? 'TOKEN_EXPIRED'
+    : diagnostic?.httpStatus === 403 ? 'INSUFFICIENT_PERMISSIONS'
+    : card.isError || result?.status === 'stale' ? 'ERROR'
+    : result?.source === 'blizzard' ? 'CONNECTED' : result ? 'ERROR' : null;
   const fetchedAt = result && 'fetchedAt' in result ? result.fetchedAt : null;
   return <main className="page-shell obs-page">
     <header className="obs-page-title"><h1>Integrace</h1><p>Connected Realms</p></header>
@@ -30,15 +87,21 @@ export default function IntegrationsPage() {
         <p>Cache · {result?.status === 'fresh' ? 'Čerstvá data' : result?.status === 'cached' ? 'Platná cache' : result?.status === 'stale' ? 'Poslední data z cache' : result?.status === 'fallback' ? 'Záložní katalog' : 'Stav není dostupný'}</p>
         {fetchedAt && <p>Poslední úspěch · <time dateTime={fetchedAt}>{new Date(fetchedAt).toLocaleString('cs-CZ')}</time></p>}
         {diagnostic && diagnostic.reason !== 'missing_configuration' && <p>Načtení se nezdařilo. {diagnostic.httpStatus ? `HTTP ${diagnostic.httpStatus}.` : 'Zkontroluj spojení se službou.'}</p>}
-        <ActionButton onClick={() => void card.refetch()} disabled={card.isFetching}>{card.isFetching ? 'Obnovuji…' : 'Obnovit data'}</ActionButton>
-        <a href="https://develop.battle.net/documentation/hearthstone/game-data-apis">Dokumentace Battle.net</a>
-        <details><summary>Nastavení připojení</summary><p>Osobní Blizzard klient se nastavuje na serveru v ignorovaném souboru <code>apps/api/.env</code>. Po změně restartuj API. Sezónní výzdobu lze ovládat v nastavení kampaně.</p><ActionLink to="/settings">Nastavení kampaně</ActionLink></details>
+        {result && <p>Sezónní karta · <a href={result.sourceUrl} rel="noreferrer">{result.name}</a></p>}
+        <div className="obs-progress-links">
+          <ActionButton onClick={() => void card.refetch()} disabled={card.isFetching || refresh.isPending}>Ověřit stav cache</ActionButton>
+          <ActionButton onClick={() => refresh.mutate()} disabled={card.isFetching || refresh.isPending}>Synchronizovat</ActionButton>
+        </div>
+        {refresh.isPending && <p role="status">Synchronizuji…</p>}
+        {refresh.isError && <p role="alert">{refresh.error.message}</p>}
+        {refresh.isSuccess && <p role="status">{refresh.data.source === 'blizzard' && refresh.data.status === 'fresh' ? 'Karta synchronizována.' : 'Použita dostupná cache nebo katalog.'}</p>}
+        <a href="https://develop.battle.net/access/clients">Portál Battle.net</a>
+        <details><summary>Průvodce nastavením</summary><p>Klient Battle.net používá Client Credentials. Nastav <code>BLIZZARD_CLIENT_ID</code> a <code>BLIZZARD_CLIENT_SECRET</code> v ignorovaném <code>apps/api/.env</code> a restartuj API. Pro odpojení této instalace odeber credentials a znovu spusť API.</p><ActionLink to="/settings">Nastavení sezónní výzdoby</ActionLink></details>
       </article>
-      {integrations.map(({title,state: status,text,url,link}) => <article className="panel obs-integration-card" key={title}>
-        <span className="obs-integration-mark"><Icon name={title === 'GitHub' ? 'settings' : 'integrations'} size={24}/></span>
-        <h2>{title}</h2><span className="obs-status" data-state={status}>{status}</span><p>{text}</p>
-        {title === 'YouTube' && <ActionLink to="/realms/rockstar">Ruční analytika Rockstar</ActionLink>}<a href={url}>{link}</a>
-      </article>)}
+      {privacy && <p role="status">Připojené účty jsou v režimu soukromí skryté.</p>}
+      {!privacy && connected.isPending && <p role="status">Načítám připojení…</p>}
+      {connected.isError && <p role="alert">Připojení se nepodařilo načíst. <ActionButton onClick={() => void connected.refetch()}>Načíst znovu</ActionButton></p>}
+      {!privacy && token && connected.data?.map((row) => <ProviderCard key={row.provider} connection={row} token={token} />)}
     </div>
   </main>;
 }

@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import MysticTracker from './MysticTracker';
 import { displayDate, WarriorSummary } from './WarriorPage';
 import RealmStats from './RealmStats';
+import { RockstarConnections } from './ConnectedRealms';
 import { usePrivacyMode } from '../journal/ForgeTools';
 import { ActionButton, ActionLink, Icon } from '../shell/ui';
 import './living.css';
@@ -50,6 +51,8 @@ function RealmJournal({ id, token }: { id: RealmId; token: string }) {
   const { hash } = useLocation();
   const focus = params.get('focus');
   const requested = params.get('new');
+  const linkedVideo = params.get('video');
+  const projectDefaults: Record<string, string | undefined> = { video: linkedVideo ?? undefined, platform: 'youtube' };
   const [snapshot, setSnapshot] = useState<{ entries: RealmEntry[]; today: string }>();
   const [kind, setKind] = useState(() => realm.kinds.find(({key}) => key === requested)?.key ?? realm.kinds[0].key);
   const [edit, setEdit] = useState<RealmEntry>();
@@ -61,6 +64,14 @@ function RealmJournal({ id, token }: { id: RealmId; token: string }) {
   const [saved, setSaved] = useState(false);
   const [reload, setReload] = useState(0);
   const formHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const requestedKind = realm.kinds.find(({ key }) => key === requested);
+    if (requestedKind) {
+      setKind(requestedKind.key);
+      setEdit(undefined);
+    }
+  }, [realm, requested, linkedVideo]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -124,10 +135,13 @@ function RealmJournal({ id, token }: { id: RealmId; token: string }) {
           <label>Typ záznamu<select value={kind} onChange={(event) => setKind(event.target.value)}>
             {realm.kinds.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
           </select></label>
-          <div className="realm-form-grid" key={edit?.id ?? submissionId}>
+          <div className="realm-form-grid" key={edit?.id ?? (submissionId + kind + (linkedVideo ?? ''))}>
             <label>{kind === 'analytics' ? 'Název videa' : 'Název'}<input name="title" defaultValue={edit?.title} maxLength={160} required /></label>
             <label>Datum<input name="date" type="date" min="0001-01-01" max={snapshot.today} defaultValue={edit?.entryDate ?? snapshot.today} required /></label>
-            {fields.map((field) => <EntryField key={`${kind}:${field.key}`} field={field} value={edit?.kind === kind ? edit.values[field.key] : undefined} />)}
+            {fields.map((field) => <EntryField key={`${kind}:${field.key}`} field={field}
+              value={edit?.kind === kind ? edit.values[field.key] :
+                id === 'rockstar' && kind === 'content' && linkedVideo ?
+                  projectDefaults[field.key] : undefined} />)}
           </div>
           <ActionButton type="submit" primary>{busy ? 'Ukládám…' : 'Uložit záznam'}</ActionButton>
           {edit && <button type="button" onClick={() => { setEdit(undefined); setSaveError(''); }}>Zrušit úpravu</button>}
@@ -194,6 +208,7 @@ function RealmScreen({ id, token, userId }: { id: RealmId; token: string; userId
       </div>
     </header>
     {id === 'warrior' && <WarriorSummary token={token} userId={userId} />}
+    {id === 'rockstar' && <RockstarConnections token={token} />}
     {id === 'mystic' && <MysticTracker token={token} />}
     {id === 'discipline' && <div className="panel living-actions"><Link to="/#daily-checkin-heading">Dnešní check-in</Link><Link to="/checkins">Historie check-inů</Link></div>}
     {(!realm.private || (open && !privacy)) && <RealmJournal id={id} token={token} />}

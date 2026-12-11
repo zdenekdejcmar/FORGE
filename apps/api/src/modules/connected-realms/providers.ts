@@ -1,0 +1,240 @@
+import { z } from 'zod';
+import type { ConnectedSnapshot, ConnectionStatus, Metric } from '@forge/domain';
+
+const accessToken = z.object({
+  access_token: z.string().min(1), expires_in: z.number().positive().optional(),
+  refresh_token: z.string().min(1).optional(),
+});
+export const credentialsSchema = z.object({ access: z.string(), refresh: z.string().optional(), expiresAt: z.number() });
+export type Credentials = z.infer<typeof credentialsSchema>;
+type Client = { id: string; secret: string; redirect: string };
+export type Adapter = {
+  read(token?: string): Promise<ConnectedSnapshot>;
+  oauth?: {
+    redirect: string;
+    authorization(state: string, challenge: string): string;
+    exchange(code: string, verifier: string): Promise<Credentials>;
+    refresh(credentials: Credentials): Promise<Credentials>;
+  };
+};
+
+export class ProviderError extends Error {
+  constructor(readonly status: ConnectionStatus) { super(status); }
+}
+
+function url(base: string, query: Record<string, string>) {
+  const result = new URL(base);
+  result.search = new URLSearchParams(query).toString();
+  return result.toString();
+}
+
+async function json<T>(fetcher: typeof fetch, endpoint: string, options: RequestInit = {}, tokenExchange = false): Promise<T> {
+  try {
+    const response = await fetcher(endpoint, { ...options, redirect: 'error', signal: AbortSignal.timeout(6000) });
+    if (response.ok) return await response.json() as T;
+    const detail = await response.json().catch(() => undefined);
+    const reason = detail?.error?.errors?.[0]?.reason;
+    if (response.status === 429 || detail?.error?.code === 4 || detail?.error?.code === 613 ||
+        ['quotaExceeded', 'rateLimitExceeded', 'dailyLimitExceeded', 'userRateLimitExceeded'].includes(reason)) {
+      throw new ProviderError('RATE_LIMITED');
+    }
+    if (detail?.error === 'invalid_grant' || detail?.error?.code === 190 || response.status === 401) {
+      throw new ProviderError('TOKEN_EXPIRED');
+    }
+    if ([403, 404].includes(response.status)) throw new ProviderError('INSUFFICIENT_PERMISSIONS');
+    if (tokenExchange && response.status === 400) throw new ProviderError('AUTHORIZATION_REQUIRED');
+    throw new ProviderError('ERROR');
+  } catch (error) {
+    throw error instanceof ProviderError ? error : new ProviderError('ERROR');
+  }
+}
+
+function bearer(access: string | undefined) {
+  if (!access) throw new ProviderError('AUTHORIZATION_REQUIRED');
+  return { headers: { Authorization: 'Bearer ' + access } };
+}
+
+function tokenResult(response: unknown, previous?: Credentials): Credentials {
+  const parsed = accessToken.parse(response);
+  return {
+    access: parsed.access_token,
+    refresh: parsed.refresh_token ?? previous?.refresh,
+    expiresAt: Date.now() + (parsed.expires_in ?? 3600) * 1000,
+  };
+}
+
+function metrics(values: [string, unknown, string?][]): Metric[] {
+  return values.flatMap(([name, value, unit]) => {
+    if (typeof value !== 'number' && (typeof value !== 'string' || value.trim() === '')) return [];
+    const numeric = Number(value);
+    return Number.isFinite(numeric) && numeric >= 0 ? [{ name, value: numeric, unit }] : [];
+  });
+}
+
+type YouTubeItem = {
+  id: string;
+  snippet: { title: string; publishedAt?: string };
+  statistics: Record<string, string | boolean>;
+  contentDetails: { relatedPlaylists?: { uploads?: string }; videoId?: string };
+};
+type Page<T> = { items?: T[]; data?: T[] };
+
+export function youtubeAdapter(client: Client, fetcher: typeof fetch): Adapter {
+  const scope = 'https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly';
+  const tokens = (form: Record<string, string>) => json(fetcher, 'https://oauth2.googleapis.com/token', {
+    method: 'POST', body: new URLSearchParams({ client_id: client.id, client_secret: client.secret, ...form }),
+  }, true);
+  const data = (resource: string, params: Record<string, string>, access?: string) =>
+    json<Page<YouTubeItem>>(fetcher, url('https://www.googleapis.com/youtube/v3/' + resource, params), bearer(access));
+  return {
+    oauth: {
+      redirect: client.redirect,
+      authorization: (state, challenge) => url('https://accounts.google.com/o/oauth2/v2/auth', {
+        client_id: client.id, redirect_uri: client.redirect, scope, state, response_type: 'code',
+        access_type: 'offline', prompt: 'consent', code_challenge: challenge, code_challenge_method: 'S256',
+      }),
+      exchange: async (code, verifier) => tokenResult(await tokens({
+        code, code_verifier: verifier, grant_type: 'authorization_code', redirect_uri: client.redirect,
+      })),
+      refresh: async (previous) => {
+        if (!previous.refresh) throw new ProviderError('TOKEN_EXPIRED');
+        return tokenResult(await tokens({ grant_type: 'refresh_token', refresh_token: previous.refresh }), previous);
+      },
+    },
+    async read(access) {
+      const channels = await data('channels', { part: 'snippet,statistics,contentDetails', mine: 'true' }, access);
+      const channel = channels.items?.[0];
+      if (!channel) throw new ProviderError('INSUFFICIENT_PERMISSIONS');
+      const uploads = channel.contentDetails.relatedPlaylists?.uploads;
+      const snapshot: ConnectedSnapshot = {
+        accountId: channel.id, accountName: channel.snippet.title,
+        metrics: metrics([
+          ['Odběratelé', channel.statistics.hiddenSubscriberCount ? undefined : channel.statistics.subscriberCount],
+          ['Zhlédnutí kanálu', channel.statistics.viewCount], ['Videa', channel.statistics.videoCount],
+        ]),
+      };
+      const to = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      const from = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+      const analytics = (params: Record<string, string>) => json<{ rows?: number[][] }>(fetcher,
+        url('https://youtubeanalytics.googleapis.com/v2/reports', {
+          ids: 'channel==MINE', startDate: from, endDate: to, ...params,
+        }), bearer(access));
+      const report = async () => {
+        const result = await analytics({ metrics: 'views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage' });
+        const row = result.rows?.[0];
+        if (row) snapshot.report = { from, to, metrics: metrics([
+          ['Zhlédnutí', row[0]], ['Doba sledování', row[1], 'min'], ['Průměrná doba sledování', row[2], 's'],
+          ['Průměrná zhlédnutá část', row[3], '%'],
+        ]) };
+      };
+      const videos = async () => {
+        if (!uploads) return;
+        const page = await data('playlistItems', { part: 'contentDetails', playlistId: uploads, maxResults: '20' }, access);
+        const ids = page.items?.flatMap((item) => item.contentDetails.videoId ?? []) ?? [];
+        if (!ids.length) return;
+        const result = await data('videos', { part: 'snippet,statistics', id: ids.join(',') }, access);
+        snapshot.items = result.items?.map((item) => ({
+          id: item.id, title: item.snippet.title, publishedAt: item.snippet.publishedAt,
+          url: url('https://www.youtube.com/watch', { v: item.id }),
+          metrics: metrics([['Zhlédnutí', item.statistics.viewCount], ['Lajky', item.statistics.likeCount], ['Komentáře', item.statistics.commentCount]]),
+        }));
+      };
+      const results = await Promise.allSettled([report(), videos()]);
+      const rejected = results.find((result) => result.status === 'rejected');
+      if (rejected) snapshot.advisory = rejected.reason instanceof ProviderError ? rejected.reason.status : 'ERROR';
+      if (!snapshot.advisory && snapshot.report && snapshot.items?.length) {
+        const samples = await Promise.allSettled(snapshot.items.slice(0, 3).map(async (item) => {
+          const result = await analytics({ dimensions: 'elapsedVideoTimeRatio', metrics: 'audienceWatchRatio',
+            filters: 'video==' + item.id });
+          const segments = (result.rows ?? []).flatMap(([position, watchRatio]) =>
+            [0.25, 0.5, 0.75, 1].includes(position) && Number.isFinite(watchRatio) && watchRatio >= 0
+              ? [{ position, watchRatio }] : []);
+          if (segments.length) item.retention = { from, to, segments };
+        }));
+        const failed = samples.find((result) => result.status === 'rejected');
+        if (failed) snapshot.advisory = failed.reason instanceof ProviderError ? failed.reason.status : 'ERROR';
+      }
+      return snapshot;
+    },
+  };
+}
+
+type InstagramMedia = {
+  id: string; media_type: string; media_product_type?: string; caption?: string;
+  permalink?: string; timestamp?: string; like_count?: number; comments_count?: number;
+};
+
+export function instagramAdapter(client: Client, version: string, fetcher: typeof fetch): Adapter {
+  const graph = 'https://graph.instagram.com/';
+  return {
+    oauth: {
+      redirect: client.redirect,
+      authorization: (state) => url('https://www.instagram.com/oauth/authorize', {
+        client_id: client.id, redirect_uri: client.redirect, state, response_type: 'code',
+        scope: 'instagram_business_basic,instagram_business_manage_insights', enable_fb_login: '0',
+      }),
+      exchange: async (code) => {
+        const short = accessToken.parse(await json(fetcher, 'https://api.instagram.com/oauth/access_token', {
+          method: 'POST',
+          body: new URLSearchParams({ client_id: client.id, client_secret: client.secret, code,
+            grant_type: 'authorization_code', redirect_uri: client.redirect }),
+        }, true));
+        return tokenResult(await json(fetcher, url(graph + 'access_token', {
+          grant_type: 'ig_exchange_token', client_secret: client.secret, access_token: short.access_token,
+        }), {}, true));
+      },
+      refresh: async (previous) => tokenResult(await json(fetcher, url(graph + 'refresh_access_token', {
+        grant_type: 'ig_refresh_token', access_token: previous.access,
+      }), {}, true)),
+    },
+    async read(access) {
+      const authorization = bearer(access);
+      const account = await json<{id: string; username: string; followers_count?: number; media_count?: number}>(fetcher,
+        url(graph + version + '/me', { fields: 'id,username,followers_count,media_count' }), authorization);
+      if (!account.id || !account.username) throw new ProviderError('ERROR');
+      const snapshot: ConnectedSnapshot = {
+        accountId: account.id, accountName: '@' + account.username,
+        metrics: metrics([['Sledující', account.followers_count], ['Příspěvky', account.media_count]]),
+      };
+      try {
+        const media = await json<Page<InstagramMedia>>(fetcher, url(graph + version + '/me/media', {
+          fields: 'id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count', limit: '12',
+        }), authorization);
+        snapshot.items = (media.data ?? []).map((item) => ({
+          id: item.id, title: item.caption?.slice(0, 120) || (item.media_product_type === 'REELS' ? 'Reel' : item.media_type),
+          publishedAt: item.timestamp, url: /^https:\/\/(?:www\.)?instagram\.com\//.test(item.permalink ?? '') ? item.permalink : undefined,
+          metrics: metrics([['Lajky', item.like_count], ['Komentáře', item.comments_count]]),
+        }));
+        const insights = await Promise.allSettled(snapshot.items.slice(0, 5).map(async (item) => {
+          const result = await json<Page<{name: string; values?: {value: number}[] }>>(fetcher,
+            url(graph + version + '/' + encodeURIComponent(item.id) + '/insights', { metric: 'reach,views' }), authorization);
+          item.metrics.push(...metrics((result.data ?? []).flatMap((metric): [string, unknown][] =>
+            metric.name === 'reach' || metric.name === 'views'
+              ? [[metric.name === 'reach' ? 'Dosah' : 'Zhlédnutí', metric.values?.[0]?.value]] : [])));
+        }));
+        const rejected = insights.find((result) => result.status === 'rejected');
+        if (rejected) snapshot.advisory = rejected.reason instanceof ProviderError ? rejected.reason.status : 'ERROR';
+      } catch (error) {
+        snapshot.advisory = error instanceof ProviderError ? error.status : 'ERROR';
+      }
+      return snapshot;
+    },
+  };
+}
+
+export function discordAdapter(guildId: string, token: string, fetcher: typeof fetch): Adapter {
+  return {
+    async read() {
+      const guild = await json<{id: string; name: string; icon: string | null; approximate_member_count?: number;
+        approximate_presence_count?: number}>(fetcher,
+        'https://discord.com/api/v10/guilds/' + guildId + '?with_counts=true',
+        { headers: { Authorization: 'Bot ' + token } });
+      if (guild.id !== guildId || !guild.name) throw new ProviderError('ERROR');
+      return {
+        accountId: guild.id, accountName: guild.name,
+        icon: guild.icon && /^[a-z0-9_]+$/i.test(guild.icon) ? 'https://cdn.discordapp.com/icons/' + guildId + '/' + guild.icon + '.webp' : undefined,
+        metrics: metrics([['Členové přibližně', guild.approximate_member_count], ['Online přibližně', guild.approximate_presence_count]]),
+      };
+    },
+  };
+}

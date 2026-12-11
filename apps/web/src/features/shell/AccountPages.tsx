@@ -1,14 +1,15 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { equipment, liftNames } from '@forge/domain';
-import { api } from '../../lib/api';
+import { api, type CharacterEdit } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
 import CampaignSettingsForm from '../character/CampaignSettingsForm';
 import { displayDate, kilograms, WarriorSummary } from '../living/WarriorPage';
 import { useInventory } from '../living/useInventory';
 import Guide from './Guide';
 import { ActionButton, ActionLink, Icon, Meter, SectionHeading } from './ui';
+import EraEditor, { useEras } from './EraEditor';
 
 export function SettingsPage() {
   const { token, user, logout } = useAuth();
@@ -63,41 +64,65 @@ export function StatsPage() {
 
 export function CharacterPage() {
   const { token, user } = useAuth();
-  const [editing, setEditing] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const editing = params.get('edit') === '1';
+  const setEditing = (active: boolean) => setParams(active ? { edit: '1' } : {});
+  const firstField = useRef<HTMLInputElement>(null);
+  const eras = useEras(token);
+  const activeEra = eras.data?.find(({ endsOn }) => !endsOn);
   const qc = useQueryClient();
   const character = useQuery({ queryKey: ['character'], queryFn: () => api.getCharacter(token!), enabled: !!token });
   const progress = useQuery({ queryKey: ['progress-character'], queryFn: () => api.getProgressCharacter(token!), enabled: !!token });
   const inventory = useInventory(token, user?.id);
   const campaign = useQuery({ queryKey: ['campaign-settings', user?.id], queryFn: () => api.getCampaign(token!), enabled: !!token && !!user });
   const loadout = equipment.filter(({id}) => Object.values(inventory.data?.equipped ?? {}).includes(id));
+  const profileReady = !!character.data;
+  useEffect(() => {
+    if (editing && profileReady) firstField.current?.focus();
+  }, [editing, profileReady]);
   const save = useMutation({
-    mutationFn: (data: { name: string; archetype: string; title: string }) => api.updateCharacter(token!, data),
+    mutationFn: (data: CharacterEdit) => api.updateCharacter(token!, data),
     onSuccess: async () => { await qc.invalidateQueries({queryKey:['character']}); setEditing(false); },
   });
   return <main className="page-shell obs-page">
     <header className="obs-page-title"><h1>Postava</h1></header>
     {character.isPending ? <p role="status">Načítám postavu…</p> : character.isError ? <p role="alert">Postavu se nepodařilo načíst.</p>
-      : character.data ? <section className="panel obs-profile-cover">
+      : character.data ? <section className="panel obs-profile-cover" style={character.data.bannerUrl ?
+        { '--profile-art': `url(${JSON.stringify(character.data.bannerUrl)})` } as CSSProperties : undefined}>
         <div><p className="dashboard-kicker">{character.data.archetype || 'Postava'}</p><h2>{character.data.name}</h2>
-          {campaign.data?.phase?.name && <p>{campaign.data.phase.name}</p>}
+          {character.data.avatarUrl && <img className="obs-profile-avatar" src={character.data.avatarUrl} alt="" referrerPolicy="no-referrer" />}
+          {(activeEra?.name || campaign.data?.phase?.name) && <p>{activeEra?.name || campaign.data?.phase?.name}</p>}
+          {character.data.faction && <p>{character.data.faction}</p>}
+          {character.data.natalSymbol && <p>Znamení narození · {character.data.natalSymbol}</p>}
+          {character.data.seasonalSymbol && <p>Sezónní symbol · {character.data.seasonalSymbol}</p>}
           {progress.data && <><div className="obs-progress-links"><ActionLink to="/stats">Úroveň {progress.data.level}</ActionLink>
             <ActionLink to="/journal?kind=xp">{progress.data.totalXp} XP</ActionLink></div>
             <Meter label="Postup k další úrovni" value={progress.data.progressPercent} /><p>{progress.data.xpRemaining} XP do další úrovně</p></>}
-          <p>{loadout.find((item) => item.slot === 'title')?.name || character.data.title}</p>
+          <p>{character.data.title || loadout.find((item) => item.slot === 'title')?.name}</p>
+          {character.data.motto && <p>{character.data.motto}</p>}
           <div className="obs-progress-links"><ActionLink to="/inventory">Výbava</ActionLink><ActionButton onClick={() => setEditing(!editing)}>Upravit profil</ActionButton></div>
         </div>
       </section> : <ActionLink primary to="/onboarding">Vytvořit postavu</ActionLink>}
     {editing && character.data && <form className="panel obs-page-grid" onSubmit={(event) => {
       event.preventDefault();
       const fields = new FormData(event.currentTarget);
-      save.mutate({ name:String(fields.get('name')), archetype:String(fields.get('class')), title:String(fields.get('title')) });
+      save.mutate({ name:String(fields.get('name')), archetype:String(fields.get('class')), title:String(fields.get('title')),
+        faction:String(fields.get('faction')), motto:String(fields.get('motto')), avatarUrl:String(fields.get('avatarUrl')),
+        bannerUrl:String(fields.get('bannerUrl')), natalSymbol:String(fields.get('natalSymbol')), seasonalSymbol:String(fields.get('seasonalSymbol')) });
     }}>
-      <label>Jméno<input name="name" required minLength={2} maxLength={80} defaultValue={character.data.name} /></label>
+      <label>Jméno<input ref={firstField} name="name" required minLength={2} maxLength={80} defaultValue={character.data.name} /></label>
       <label>Třída<input name="class" maxLength={120} defaultValue={character.data.archetype ?? ''} /></label>
       <label>Titul<input name="title" maxLength={120} defaultValue={character.data.title ?? ''} /></label>
+      <label>Řád nebo frakce<input name="faction" maxLength={120} defaultValue={character.data.faction ?? ''} /></label>
+      <label>Motto<input name="motto" maxLength={250} defaultValue={character.data.motto ?? ''} /></label>
+      <label>Avatar URL<input name="avatarUrl" type="url" defaultValue={character.data.avatarUrl ?? ''} /></label>
+      <label>Banner URL<input name="bannerUrl" type="url" defaultValue={character.data.bannerUrl ?? ''} /></label>
+      <label>Znamení narození<input name="natalSymbol" maxLength={80} defaultValue={character.data.natalSymbol ?? ''} /></label>
+      <label>Sezónní symbol<input name="seasonalSymbol" maxLength={80} defaultValue={character.data.seasonalSymbol ?? ''} /></label>
       <ActionButton primary type="submit" disabled={save.isPending}>{save.isPending ? 'Ukládám…' : 'Uložit profil'}</ActionButton>
       {save.isError && <p role="alert">{save.error.message}</p>}
     </form>}
+    {token && character.data && <EraEditor token={token} />}
     <section className="panel"><SectionHeading title="Nasazená výbava"><Link to="/inventory">Spravovat výbavu</Link></SectionHeading>
       {loadout.length ? <ul className="living-list">{loadout.map(({id,name}) => <li key={id}>{name}</li>)}</ul> : <p className="obs-empty">Výbavu lze nasadit po odemčení v inventáři.</p>}
       <div className="obs-progress-links"><ActionLink to="/achievements">Odznaky a trofeje</ActionLink><ActionLink to="/journal">Historie progrese</ActionLink></div>
@@ -121,7 +146,7 @@ export function AchievementsPage() {
       {filter !== 'unlocks' && <><h3>Silové rekordy</h3>
         {records.data?.length === 0 && <p className="obs-empty">První trofej získáš za překonání vlastního rekordu.</p>}
         <div className="obs-page-grid">{records.data?.map((record) =>
-          <Link className="obs-trophy-card" to={`/warrior/${record.lift}?focus=${record.performanceId}`} key={record.performanceId}>
+          <Link className="obs-trophy-card" data-rarity="rare" to={`/warrior/${record.lift}?focus=${record.performanceId}`} key={record.performanceId}>
             <Icon name="trophy" size={32} /><span className="obs-status">Vzácná · Získáno</span>
             <strong>{liftNames[record.lift]} · {kilograms(record.grams)}</strong><small>Odemčeno {displayDate(record.awardedAt)}</small>
           </Link>,
@@ -129,7 +154,7 @@ export function AchievementsPage() {
       {filter !== 'records' && inventory.data && <><h3>Odměny postavy</h3>
         <div className="obs-page-grid">{equipment.map((item) => {
           const earned = inventory.data.unlocked.includes(item.id);
-          return <Link key={item.id} className={`obs-trophy-card${earned ? '' : ' locked'}`} to="/inventory">
+          return <Link key={item.id} className={`obs-trophy-card${earned ? '' : ' locked'}`} data-rarity={item.level && item.level >= 3 ? 'rare' : 'common'} to="/inventory">
             <Icon name={item.slot === 'emblem' ? 'shield' : 'trophy'} size={32} />
             <span className="obs-status">{item.level && item.level >= 3 ? 'Vzácná' : 'Běžná'} · {earned ? 'Odemčeno' : 'Uzamčeno'}</span>
             <strong>{item.name}</strong><small>{item.requirement}</small>
