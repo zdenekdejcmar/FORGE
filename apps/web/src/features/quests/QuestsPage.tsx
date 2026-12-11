@@ -1,17 +1,24 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../../lib/api';
 import { useQuestCompletion } from './useQuestCompletion';
 import { useForgeAudio } from '../audio/ForgeAudio';
-import { Link, useSearchParams } from 'react-router-dom';
+import { ActionButton, ActionLink, Icon } from '../shell/ui';
+
+const categories: Record<string, string> = { MAIN:'Hlavní', DAILY:'Denní', WEEKLY:'Týdenní', SIDE:'Vedlejší', BOSS:'Boss', MAINTENANCE:'Údržba', RECOVERY:'Regenerace', EXPLORATION:'Průzkum' };
+const difficulties: Record<string, string> = { TRIVIAL:'Triviální', EASY:'Snadná', NORMAL:'Normální', HARD:'Těžká', EPIC:'Epická', BOSS:'Boss' };
+const statuses: Record<string, string> = { DRAFT:'Rozpracováno', ACTIVE:'Aktivní', COMPLETED:'Dokončeno', ABANDONED:'Opuštěno' };
 
 export default function QuestsPage() {
   const { token, user } = useAuth();
   const { effect, feedback } = useForgeAudio();
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const showForm = params.get('new') === '1';
+  const missionMode = params.get('mission') === '1';
   const focus = params.get('focus');
   const [title, setTitle] = useState('');
   const [arenaId, setArenaId] = useState('');
@@ -31,58 +38,66 @@ export default function QuestsPage() {
     setParams(updated);
   }
 
-  const createQuest = useMutation({
-    mutationFn: () => api.createQuest(token!, { title, arenaId, type, difficulty, xpReward, status: 'ACTIVE' }),
-    onSuccess: () => {
-      feedback({ effect: 'accepted', title: 'Quest přijat' });
-      qc.invalidateQueries({ queryKey: ['quests'] });
-      showQuestForm(false);
-      setTitle('');
+  const pin = useMutation({
+    mutationFn: (questId: string) => api.postDailyCheckin(token!, { questId }),
+    onSuccess: (record) => {
+      qc.setQueryData(['daily-today', user?.id], record);
+      void qc.invalidateQueries({queryKey: ['checkin-history', user?.id]});
+      navigate('/#featured-quest');
     },
   });
-
-  const completeQuest = useQuestCompletion(token, user?.id);
-
-  const quests = questsQuery.data ?? [];
   const arenas = arenasQuery.data ?? [];
+  const effectiveArena = arenaId || arenas[0]?.id || '';
+  const createQuest = useMutation({
+    mutationFn: () => api.createQuest(token!, { title: title.trim(), arenaId: effectiveArena, type, difficulty, xpReward, status: 'ACTIVE' }),
+    onSuccess: (quest) => {
+      feedback({ effect: 'accepted', title: 'Quest přijat' });
+      void qc.invalidateQueries({ queryKey: ['quests'] });
+      showQuestForm(false);
+      setTitle('');
+      if (missionMode) pin.mutate(quest.id);
+    },
+  });
+  const completeQuest = useQuestCompletion(token, user?.id);
+  const quests = questsQuery.data ?? [];
 
-  return (
-    <div className="page-shell">
-      <div className="panel">
-        <div className="section-header"><h1>Quest Log</h1><Link to="/">Dashboard</Link>
-          <button onClick={() => { effect('click'); showQuestForm(!showForm); }}>New Quest</button></div>
-        {showForm && (
-          <div className="stack form-box">
-            <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-            <label>Arena<select value={arenaId} onChange={(e) => setArenaId(e.target.value)}>
-              <option value="">Vyberte arénu</option>
-              {arenas.map((arena) => <option key={arena.id} value={arena.id}>{arena.name}</option>)}
-            </select></label>
-            <label>Type<select value={type} onChange={(e) => setType(e.target.value)}>
-              {['MAIN','DAILY','WEEKLY','SIDE','BOSS','MAINTENANCE','RECOVERY','EXPLORATION'].map((value) => <option key={value} value={value}>{value}</option>)}
-            </select></label>
-            <label>Difficulty<select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
-              {['TRIVIAL','EASY','NORMAL','HARD','EPIC','BOSS'].map((value) => <option key={value} value={value}>{value}</option>)}
-            </select></label>
-            <label>XP Reward<input type="number" value={xpReward} onChange={(e) => setXpReward(Number(e.target.value))} /></label>
-            <button onClick={() => createQuest.mutate()} disabled={!title || !arenaId}>Save Quest</button>
-          </div>
-        )}
-
-        <div className="quest-list">
-          {quests.length === 0 ? <p className="empty-state">Your quest log is empty. Create the next thing worth fighting for.</p> : quests.map((quest) => (
-            <div key={quest.id} id={`quest-${quest.id}`} tabIndex={-1} className="quest-row">
-              <div>
-                <h3>{quest.title}</h3>
-                <p>{quest.status} • {quest.type} • {quest.difficulty} • {quest.xpReward} XP</p>
-              </div>
-              <button onClick={() => completeQuest.mutate(quest.id)} disabled={completeQuest.isPending || quest.status === 'COMPLETED' || quest.status === 'ABANDONED'}>{quest.status === 'COMPLETED' ? 'Completed' : 'Complete'}</button>
-            </div>
-          ))}
-        </div>
-        {createQuest.isError && <p role="alert">{createQuest.error.message}</p>}
-        {completeQuest.isError && <p role="alert">{completeQuest.error.message}</p>}
-      </div>
+  return <main className="page-shell obs-page">
+    <header className="obs-page-title"><h1>{missionMode ? 'Vybrat hlavní misi' : 'Questy'}</h1>
+      {missionMode && <p>Vyber aktivní quest nebo vytvoř jeden konkrétní další krok.</p>}
+    </header>
+    <div className="obs-progress-links">
+      <ActionButton primary aria-expanded={showForm} onClick={() => { effect('click'); showQuestForm(!showForm); }}>{showForm ? 'Zavřít formulář' : 'Nový quest'}</ActionButton>
+      {missionMode && <ActionLink to="/">Zpět na denní cestu</ActionLink>}
     </div>
-  );
+    {showForm && <form className="panel obs-quest-form" onSubmit={(event) => {
+      event.preventDefault();
+      createQuest.mutate();
+    }}>
+      <label>Název<input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={150} /></label>
+      <label>Aréna<select value={effectiveArena} onChange={(e) => setArenaId(e.target.value)} required>
+        <option value="">Vyber arénu</option>{arenas.map((arena) => <option key={arena.id} value={arena.id}>{arena.name}</option>)}
+      </select></label>
+      <label>Typ<select value={type} onChange={(e) => setType(e.target.value)}>{Object.entries(categories).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+      <label>Obtížnost<select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>{Object.entries(difficulties).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+      <label>Odměna XP<input type="number" min={0} max={10000} value={xpReward} onChange={(e) => setXpReward(Number(e.target.value))} /></label>
+      <ActionButton type="submit" primary disabled={!title.trim() || !effectiveArena || createQuest.isPending}>{createQuest.isPending ? 'Ukládám…' : missionMode ? 'Vytvořit hlavní misi' : 'Uložit quest'}</ActionButton>
+      {arenasQuery.isSuccess && !arenas.length && <p className="obs-empty">Nejdřív založ arénu questu na stránce Arény.</p>}
+    </form>}
+    {questsQuery.isPending && <p role="status">Načítám questy…</p>}
+    {questsQuery.isError && <p role="alert">Questy se nepodařilo načíst. <ActionButton onClick={() => void questsQuery.refetch()}>Načíst znovu</ActionButton></p>}
+    {createQuest.isError && <p role="alert">{createQuest.error.message}</p>}
+    {pin.isError && <p role="alert">{pin.error.message}</p>}
+    {completeQuest.isError && <p role="alert">{completeQuest.error.message}</p>}
+    {questsQuery.isSuccess && !quests.length && <div className="panel"><h2>Deník čeká na první quest</h2><p className="obs-empty">Zapiš konkrétní krok, který tě posune dál.</p></div>}
+    <div className="obs-page-grid">
+      {quests.map((quest) => <article key={quest.id} id={`quest-${quest.id}`} tabIndex={-1} className="panel obs-quest-card">
+        <div className="obs-section-heading"><Icon name="quest" size={25} /><span className="obs-status">{statuses[quest.status ?? 'ACTIVE']}</span></div>
+        <h2>{quest.title}</h2>
+        {quest.description && <p>{quest.description}</p>}
+        <p>{categories[quest.type]} · {difficulties[quest.difficulty]} · <strong>{quest.xpReward} XP</strong></p>
+        {quest.status === 'ACTIVE' && <ActionButton primary onClick={() => missionMode ? pin.mutate(quest.id) : completeQuest.mutate(quest.id)}
+          disabled={completeQuest.isPending || pin.isPending}>{missionMode ? 'Nastavit jako hlavní misi' : 'Dokončit quest'}</ActionButton>}
+      </article>)}
+    </div>
+  </main>;
 }

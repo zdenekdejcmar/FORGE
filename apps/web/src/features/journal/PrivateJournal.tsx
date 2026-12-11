@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { api, type JournalEntry } from '../../lib/api';
 import { displayDate } from '../living/WarriorPage';
 
 export default function PrivateJournal({ token }: { token: string }) {
+  const qc = useQueryClient();
   const [book, setBook] = useState<{ entries: JournalEntry[]; today: string }>();
   const [selected, setSelected] = useState('');
   const [retry, setRetry] = useState(0);
@@ -45,6 +47,7 @@ export default function PrivateJournal({ token }: { token: string }) {
       setStatus('saving');
       try {
         const saved = await api.upsertJournal(token, selected, values);
+        void qc.invalidateQueries({ queryKey: ['journal-dates'] });
         const entry = { id: saved.id, entryDate: selected, ...values };
         setBook({ today: book.today, entries: [entry, ...book.entries.filter((row) => row.id !== entry.id)]
           .sort((a, b) => b.entryDate.localeCompare(a.entryDate)) });

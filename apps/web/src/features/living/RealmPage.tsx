@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { millisecondsPerDay, realmIds, realms, type RealmEntry, type RealmField, type RealmId } from '@forge/domain';
 import { api } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
@@ -7,13 +7,27 @@ import MysticTracker from './MysticTracker';
 import { displayDate, WarriorSummary } from './WarriorPage';
 import RealmStats from './RealmStats';
 import { usePrivacyMode } from '../journal/ForgeTools';
+import { ActionButton, ActionLink, Icon } from '../shell/ui';
 import './living.css';
+
+const identity = {
+  mystic: { title: 'Mystic Sanctuary', action: 'Zapsat sen', icon: 'moon', color: '#cfb5f5' },
+  warrior: { title: 'Hall of Strength', action: 'Zapsat trénink', icon: 'weight', color: '#f0b882' },
+  developer: { title: 'Arcane Workshop', action: 'Zapsat výstup', icon: 'integrations', color: '#9dcfff' },
+  rockstar: { title: 'Crimson Stage', action: 'Zapsat námět', icon: 'trophy', color: '#f4a1ad' },
+  sovereign: { title: 'Emerald Citadel', action: 'Otevřít finanční deník', icon: 'inventory', color: '#addcb6' },
+  discipline: { title: 'Obsidian Monastery', action: 'Zapsat spánek', icon: 'shield', color: '#e2b194' },
+} as const;
 
 export function RealmLinks() {
   return <div className="realm-links">
     {realmIds.map((id) => <Link className="realm-link" key={id} to={`/realms/${id}`}
-      style={{ '--realm-accent': realms[id].accent } as CSSProperties}>
-      <strong>{realms[id].name}</strong><span>{realms[id].tagline}</span>
+      aria-label={`${realms[id].name} ${realms[id].tagline}`} style={{ '--realm-accent': identity[id].color } as CSSProperties}>
+      <img src={`/art/${id}.jpg`} alt="" loading="lazy" decoding="async" />
+      <span className="realm-card-body"><i><Icon name={identity[id].icon} /></i>
+        <small>{identity[id].title}</small><strong>{realms[id].name}</strong><span>{realms[id].tagline}</span>
+        <span className="realm-enter">Vstoupit <Icon name="arrow" size={17} /></span>
+      </span>
     </Link>)}
   </div>;
 }
@@ -33,9 +47,11 @@ function EntryField({ field, value }: { field: RealmField; value?: string | numb
 function RealmJournal({ id, token }: { id: RealmId; token: string }) {
   const realm = realms[id];
   const [params] = useSearchParams();
+  const { hash } = useLocation();
   const focus = params.get('focus');
+  const requested = params.get('new');
   const [snapshot, setSnapshot] = useState<{ entries: RealmEntry[]; today: string }>();
-  const [kind, setKind] = useState(realm.kinds[0].key);
+  const [kind, setKind] = useState(() => realm.kinds.find(({key}) => key === requested)?.key ?? realm.kinds[0].key);
   const [edit, setEdit] = useState<RealmEntry>();
   const [submissionId, setSubmissionId] = useState(() => crypto.randomUUID());
   const [period, setPeriod] = useState(() => focus ? 0 : 30);
@@ -55,10 +71,11 @@ function RealmJournal({ id, token }: { id: RealmId; token: string }) {
   }, [token, id, reload]);
 
   useEffect(() => {
+    if (hash === '#zaznam' && snapshot) formHeading.current?.focus();
     if (focus && snapshot?.entries.some((entry) => entry.id === focus)) {
       document.getElementById(`realm-entry-${focus}`)?.focus();
     }
-  }, [focus, snapshot]);
+  }, [focus, hash, snapshot]);
 
   const fields = realm.kinds.find((option) => option.key === kind)?.fields ?? [];
   async function save(form: HTMLFormElement) {
@@ -112,7 +129,7 @@ function RealmJournal({ id, token }: { id: RealmId; token: string }) {
             <label>Datum<input name="date" type="date" min="0001-01-01" max={snapshot.today} defaultValue={edit?.entryDate ?? snapshot.today} required /></label>
             {fields.map((field) => <EntryField key={`${kind}:${field.key}`} field={field} value={edit?.kind === kind ? edit.values[field.key] : undefined} />)}
           </div>
-          <button type="submit">{busy ? 'Ukládám…' : 'Uložit záznam'}</button>
+          <ActionButton type="submit" primary>{busy ? 'Ukládám…' : 'Uložit záznam'}</ActionButton>
           {edit && <button type="button" onClick={() => { setEdit(undefined); setSaveError(''); }}>Zrušit úpravu</button>}
         </fieldset>
       </form>
@@ -162,22 +179,23 @@ export default function RealmPage() {
 
 function RealmScreen({ id, token, userId }: { id: RealmId; token: string; userId: string }) {
   const realm = realms[id];
+  const art = identity[id];
   const [open, setOpen] = useState(false);
   const privacy = usePrivacyMode();
   useEffect(() => { if (privacy) setOpen(false); }, [privacy]);
-  return <main className="page-shell living-page realm-page" lang="cs" style={{ '--realm-accent': realm.accent } as CSSProperties}>
-    <header className="dashboard-header">
-      <div><h1>{realm.name}</h1><p>{realm.tagline}</p></div>
-      <nav aria-label="Navigace arény"><Link to="/">Dashboard</Link><Link to="/arenas">Arény</Link><Link to="/quests">Questy</Link></nav>
+  return <main className="page-shell living-page realm-page" lang="cs" style={{ '--realm-accent': art.color } as CSSProperties}>
+    <header className="realm-hero">
+      <img src={`/art/${id}.jpg`} alt="" />
+      <div className="realm-hero-copy"><p className="dashboard-kicker"><Icon name={art.icon} /> {art.title}</p>
+        <h1>{realm.name}</h1><p>{realm.tagline}</p>
+        {realm.private ? <ActionButton primary aria-expanded={open && !privacy} disabled={privacy} onClick={() => setOpen(!open)}>
+          {open && !privacy ? 'Skrýt soukromý deník' : art.action}
+        </ActionButton> : <ActionLink primary to="#zaznam">{art.action}</ActionLink>}
+      </div>
     </header>
     {id === 'warrior' && <WarriorSummary token={token} userId={userId} />}
     {id === 'mystic' && <MysticTracker token={token} />}
     {id === 'discipline' && <div className="panel living-actions"><Link to="/#daily-checkin-heading">Dnešní check-in</Link><Link to="/checkins">Historie check-inů</Link></div>}
-    {realm.private && <div className="panel">
-      <button aria-expanded={open && !privacy} disabled={privacy} onClick={() => setOpen((visible) => !visible)}>
-        {open && !privacy ? 'Skrýt soukromý deník' : 'Otevřít soukromý deník'}
-      </button>
-    </div>}
     {(!realm.private || (open && !privacy)) && <RealmJournal id={id} token={token} />}
   </main>;
 }

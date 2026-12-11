@@ -21,7 +21,7 @@ export default function LoginPage() {
       login(response.token, response.user);
       navigate('/');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed.');
+      setError(err instanceof Error ? err.message : 'Přihlášení se nepodařilo.');
     } finally {
       setLoading(false);
     }
@@ -30,22 +30,22 @@ export default function LoginPage() {
   return (
     <div className="auth-shell">
       <div className="auth-card">
-        <p className="eyebrow">FORGE ACCESS</p>
-        <h1>Log in</h1>
+        <p className="eyebrow">FORGE</p>
+        <h1>Přihlášení</h1>
         <form onSubmit={onSubmit}>
           <label>
-            Email
+            E-mail
             <input name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </label>
           <label>
-            Password
+            Heslo
             <input name="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </label>
           {error && <div className="alert error">{error}</div>}
-          <button type="submit" disabled={loading}>{loading ? 'Signing in...' : 'Login'}</button>
+          <button type="submit" disabled={loading}>{loading ? 'Přihlašuji…' : 'Přihlásit se'}</button>
         </form>
         <p className="subtle">
-          Need an account? <Link to="/register">Register</Link>
+          Potřebuješ účet? <Link to="/register">Vytvořit účet</Link>
         </p>
       </div>
     </div>

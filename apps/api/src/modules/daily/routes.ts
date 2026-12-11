@@ -44,14 +44,14 @@ function parseStates(raw: unknown): Record<DailyDomainName, DailyState> {
 }
 
 const checkinSchema = z.object({
-  states: z.record(z.enum(VALID_DAILY_STATES)).default({}),
+  states: z.record(z.enum(VALID_DAILY_STATES)).optional(),
   questId: z.string().uuid().nullable().optional(),
   energy: z.number().int().min(1).max(5).nullable().optional(),
   reflection: z.string().trim().max(800).nullable().optional(),
   privateState: z.enum(VALID_DAILY_STATES).nullable().optional(),
   archetype: z.custom<keyof typeof archetypes>((value) =>
     typeof value === 'string' && Object.hasOwn(archetypes, value)).nullable().optional(),
-}).strict().refine(({ states }) => Object.keys(states).every((key) => DAILY_DOMAINS.some((domain) => domain === key)));
+}).strict().refine(({ states }) => Object.keys(states ?? {}).every((key) => DAILY_DOMAINS.some((domain) => domain === key)));
 
 function deserializeStates(
   value: unknown,
@@ -141,13 +141,17 @@ const dailyRoutes: FastifyPluginAsync = async (app) => {
         .where(and(eq(dailyCheckins.userId, userId), lt(dailyCheckins.entryDate, today)))
         .orderBy(sql`${dailyCheckins.entryDate} DESC`).limit(1);
 
-      const privateValue = privateState === undefined ? states.SEXUAL_DISCIPLINE : privateState;
-      const publicStates = shareableStates(states);
-      const changedStates = (state?: DailyState | null) =>
-        JSON.stringify({ ...publicStates, ...(state ? { SEXUAL_DISCIPLINE: state } : {}) });
-      const changes = { states: changedStates(privateValue), questId, energy, reflection, archetype };
+      const privateValue = privateState === undefined ? states?.SEXUAL_DISCIPLINE : privateState;
+      const changedStates = (current: string | null) => {
+        if (states === undefined && privateValue === undefined) return current;
+        const publicStates = shareableStates(states ?? current);
+        const retained = deserializeStates(current).SEXUAL_DISCIPLINE;
+        const nextPrivate = privateValue === undefined ? retained : privateValue;
+        return JSON.stringify({ ...publicStates, ...(nextPrivate ? { SEXUAL_DISCIPLINE: nextPrivate } : {}) });
+      };
+      const changes = { questId, energy, reflection, archetype };
       const [created] = await app.db.insert(dailyCheckins)
-        .values({ ...changes, userId, characterId, entryDate: today, momentum: previous[0]?.momentum ?? 0 })
+        .values({ ...changes, states: changedStates(null), userId, characterId, entryDate: today, momentum: previous[0]?.momentum ?? 0 })
         .onConflictDoNothing({ target: [dailyCheckins.userId, dailyCheckins.entryDate] })
         .returning();
       if (created) return reply.code(201).send(publicCheckin(created));
@@ -156,9 +160,8 @@ const dailyRoutes: FastifyPluginAsync = async (app) => {
         const day = and(eq(dailyCheckins.userId, userId), eq(dailyCheckins.entryDate, today), isNull(dailyCheckins.resolvedAt));
         const [current] = await tx.select({ states: dailyCheckins.states }).from(dailyCheckins).where(day).for('update');
         if (!current) return;
-        const retained = deserializeStates(current.states).SEXUAL_DISCIPLINE;
         const [row] = await tx.update(dailyCheckins).set({
-          ...changes, states: changedStates(privateValue === undefined ? retained : privateValue),
+          ...changes, states: changedStates(current.states),
         }).where(day).returning();
         return row;
       });

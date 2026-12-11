@@ -8,8 +8,8 @@ export default function OnboardingPage() {
   const { token } = useAuth();
   const [step, setStep] = useState(1);
   const [character, setCharacter] = useState({ name: '', title: '', archetype: '', lore: '', avatarUrl: '' });
-  const [arenaName, setArenaName] = useState('Developer');
-  const [questTitle, setQuestTitle] = useState('Ship the first FORGE vertical slice');
+  const [arenaName, setArenaName] = useState('');
+  const [questTitle, setQuestTitle] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -20,7 +20,7 @@ export default function OnboardingPage() {
       await api.createCharacter(token, character);
       setStep(2);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Character creation failed.');
+      setError(err instanceof Error ? err.message : 'Postavu se nepodařilo vytvořit.');
     } finally {
       setLoading(false);
     }
@@ -30,14 +30,14 @@ export default function OnboardingPage() {
     if (!token) return;
     setLoading(true);
     try {
-      const arena = await api.createArena(token, { name: arenaName, slug: arenaName.toLowerCase(), description: 'Core production arena.' });
+      const arena = await api.createArena(token, { name: arenaName, slug: arenaName.toLowerCase() });
       if (!arena?.id) {
-        throw new Error('Arena creation failed.');
+        throw new Error('Arénu se nepodařilo vytvořit.');
       }
 
       await api.createQuest(token, {
         title: questTitle,
-        description: 'Ship the first FORGE vertical slice.',
+
         arenaId: arena.id,
         type: 'MAIN',
         difficulty: 'HARD',
@@ -46,37 +46,37 @@ export default function OnboardingPage() {
       });
       navigate('/');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Setup failed.');
+      setError(err instanceof Error ? err.message : 'První quest se nepodařilo vytvořit.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="page-shell">
+    <main className="page-shell obs-page">
       <div className="panel">
-        <p className="eyebrow">INITIALIZE</p>
-        <h1>Forge your first identity</h1>
+        <h1>{step === 1 ? 'Vytvoř postavu' : 'První quest'}</h1>
         {error && <div className="alert error">{error}</div>}
 
         {step === 1 && (
           <div className="stack">
-            <label>Name<input value={character.name} onChange={(e) => setCharacter({ ...character, name: e.target.value })} /></label>
-            <label>Title<input value={character.title} onChange={(e) => setCharacter({ ...character, title: e.target.value })} /></label>
-            <label>Archetype<input value={character.archetype} onChange={(e) => setCharacter({ ...character, archetype: e.target.value })} /></label>
-            <label>Lore<textarea value={character.lore} onChange={(e) => setCharacter({ ...character, lore: e.target.value })} /></label>
-            <button onClick={createCharacter} disabled={loading || !character.name}>{loading ? 'Creating...' : 'Create Character'}</button>
+            <label>Jméno<input value={character.name} onChange={(e) => setCharacter({ ...character, name: e.target.value })} /></label>
+            <label>Titul<input value={character.title} onChange={(e) => setCharacter({ ...character, title: e.target.value })} /></label>
+            <label>Třída<input value={character.archetype} onChange={(e) => setCharacter({ ...character, archetype: e.target.value })} /></label>
+            <label>Příběh postavy<textarea value={character.lore} onChange={(e) => setCharacter({ ...character, lore: e.target.value })} /></label>
+            <button onClick={createCharacter} disabled={loading || !character.name}>{loading ? 'Vytvářím…' : 'Vytvořit postavu'}</button>
           </div>
         )}
 
         {step === 2 && (
           <div className="stack">
-            <label>Primary Arena<input value={arenaName} onChange={(e) => setArenaName(e.target.value)} /></label>
-            <label>First Quest<input value={questTitle} onChange={(e) => setQuestTitle(e.target.value)} /></label>
-            <button onClick={createArenaAndQuest} disabled={loading || !questTitle}>{loading ? 'Creating...' : 'Create First Quest'}</button>
+            <label>První aréna<input value={arenaName} onChange={(e) => setArenaName(e.target.value)} /></label>
+            <label>Název prvního questu<input value={questTitle} onChange={(e) => setQuestTitle(e.target.value)} /></label>
+            <button onClick={createArenaAndQuest} disabled={loading || !questTitle.trim() || !arenaName.trim()}>{loading ? 'Vytvářím…' : 'Vytvořit první quest'}</button>
+            <button type="button" disabled={loading} onClick={() => navigate('/')}>Přeskočit první quest</button>
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 }

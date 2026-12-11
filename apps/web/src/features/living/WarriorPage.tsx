@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { liftNames, lifts, type Lift } from '@forge/domain';
 import { useAuth } from '../auth/AuthContext';
 import { api, type Performance } from '../../lib/api';
 import { useForgeAudio } from '../audio/ForgeAudio';
+import { Icon } from '../shell/ui';
 import './living.css';
 
 const weight = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 3 });
@@ -14,17 +15,19 @@ export const displayDate = (day: string | null) => day ? date.format(new Date(da
 
 export function WarriorSummary({ token, userId }: { token: string; userId: string }) {
   const summary = useQuery({ queryKey: ['warrior', userId, 'summary'], queryFn: () => api.warriorSummary(token) });
-  return <section className="panel" aria-labelledby="warrior-heading">
-    <h2 id="warrior-heading"><Link to="/warrior">Silové rekordy</Link></h2>
+  return <section className="panel obs-warrior-summary" aria-labelledby="warrior-heading">
+    <div className="obs-section-heading"><h2 id="warrior-heading">Silové rekordy</h2><Link to="/warrior">Historie rekordů <Icon name="arrow" size={16} /></Link></div>
     {summary.isPending && <p role="status">Načítám rekordy…</p>}
     {summary.isError && <p role="alert">Rekordy se nepodařilo načíst. <button onClick={() => void summary.refetch()}>Načíst znovu</button></p>}
     {summary.data && <div className="lift-grid">
       {lifts.map((lift) => <Link className="lift-stat" key={lift} to={`/warrior/${lift}`}>
         <span>{liftNames[lift]}</span>
         <strong>{summary.data.records[lift] ? kilograms(summary.data.records[lift]!.grams) : 'Bez výkonu'}</strong>
+        <Icon name="weight" size={23} />
       </Link>)}
       <Link to="/warrior" className="lift-stat"><span>Powerlifting total</span>
         <strong>{summary.data.totalGrams === null ? 'Chybí výkon' : kilograms(summary.data.totalGrams)}</strong>
+        <Icon name="trophy" size={23} />
       </Link>
     </div>}
   </section>;
@@ -34,6 +37,7 @@ function LiftDetail({ lift, token, userId }: { lift: Lift; token: string; userId
   const client = useQueryClient();
   const { feedback } = useForgeAudio();
   const [params] = useSearchParams();
+  const { hash } = useLocation();
   const focus = params.get('focus');
   const [editing, setEditing] = useState<Performance>();
   const [submissionId, setSubmissionId] = useState(() => crypto.randomUUID());
@@ -42,6 +46,7 @@ function LiftDetail({ lift, token, userId }: { lift: Lift; token: string; userId
   useEffect(() => {
     if (focus && query.data?.some(({ id }) => id === focus)) document.getElementById(`performance-${focus}`)?.focus();
   }, [focus, query.data]);
+  useEffect(() => { if (hash === '#vykon') document.getElementById('vykon')?.focus(); }, [hash]);
   const save = useMutation({
     mutationFn: async ({ grams, performedOn }: { grams: number; performedOn: string }) => {
       if (editing) {
@@ -68,7 +73,7 @@ function LiftDetail({ lift, token, userId }: { lift: Lift; token: string; userId
 
   return <>
     <section className="panel">
-      <h2>{liftNames[lift]}</h2>
+      <h2 id="vykon" tabIndex={-1}>{liftNames[lift]}</h2>
       <form className="living-form" key={editing?.id ?? submissionId} onSubmit={(event) => {
         event.preventDefault();
         const fields = new FormData(event.currentTarget);

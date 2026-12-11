@@ -12,6 +12,8 @@ import CheckinHistory from './features/living/CheckinHistory';
 import RealmPage from './features/living/RealmPage';
 import { ForgeAudio } from './features/audio/ForgeAudio';
 import InventoryPage from './features/living/InventoryPage';
+import { AchievementsPage, CharacterPage, SettingsPage, StatsPage } from './features/shell/AccountPages';
+import IntegrationsPage from './features/shell/IntegrationsPage';
 import { AuthProvider, useAuth } from './features/auth/AuthContext';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -36,6 +38,11 @@ export default function App() {
             <Route path="/checkins" element={<ProtectedRoute><CheckinHistory /></ProtectedRoute>} />
             <Route path="/realms/:realm" element={<ProtectedRoute><RealmPage /></ProtectedRoute>} />
             <Route path="/inventory" element={<ProtectedRoute><InventoryPage /></ProtectedRoute>} />
+            <Route path="/character" element={<ProtectedRoute><CharacterPage /></ProtectedRoute>} />
+            <Route path="/stats" element={<ProtectedRoute><StatsPage /></ProtectedRoute>} />
+            <Route path="/achievements" element={<ProtectedRoute><AchievementsPage /></ProtectedRoute>} />
+            <Route path="/integrations" element={<ProtectedRoute><IntegrationsPage /></ProtectedRoute>} />
+            <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
           </Routes>
         </ForgeTools>
       </ForgeAudio>

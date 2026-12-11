@@ -72,7 +72,7 @@ function ChronicleExports({ token }: { token: string }) {
     finally { setPending(false); }
   }
 
-  return <section className="panel">
+  return <section className="panel" id="export">
     <h2>Stáhnout data</h2>
     <div className="living-actions">
       <button disabled={pending} onClick={() => void save('markdown')}>Týdenní Markdown pro AI</button>
@@ -94,7 +94,7 @@ export default function ChroniclePage() {
   const period = chroniclePeriods.includes(periodParam) ? periodParam : 'week';
   const arenaParam = params.get('arenaId');
   const arenaId = arenaParam && /^[\da-f-]{36}$/i.test(arenaParam) ? arenaParam : undefined;
-  const [openJournal, setOpenJournal] = useState(false);
+  const [openJournal, setOpenJournal] = useState(() => params.get('open') === 'private' && !privacyMode);
   useEffect(() => { if (privacyMode) setOpenJournal(false); }, [privacyMode]);
 
   const arenas = useQuery({ queryKey: ['arenas'], queryFn: () => api.getArenas(token!), enabled: !!token && !!user });
@@ -147,7 +147,7 @@ export default function ChroniclePage() {
         {log.isFetchingNextPage ? 'Načítám…' : 'Načíst starší události'}
       </button>}
     </section>
-    <section className="panel">
+    <section className="panel" id="denik">
       <button type="button" aria-expanded={openJournal && !privacyMode} disabled={privacyMode} onClick={() => setOpenJournal((value) => !value)}>
         {openJournal && !privacyMode ? 'Skrýt soukromý deník' : 'Otevřít soukromý deník'}
       </button>

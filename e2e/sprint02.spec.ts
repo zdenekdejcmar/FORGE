@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 
 test('seeded rebirth, attributes, daily check-in and opponent still work', async ({ page }) => {
   await page.goto('/?autoCreateCharacter=1');
-  await page.getByText('Register', { exact: true }).click();
+  await page.getByRole('link', { name: 'Vytvořit účet', exact: true }).click();
   await page.locator('input[name=email]').fill(`e2e+${randomUUID()}@example.local`);
   await page.locator('input[name=password]').fill('E2ePass123!');
   await page.locator('button[type=submit]').click();

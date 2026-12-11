@@ -42,7 +42,7 @@ export default function RegisterPage() {
         navigate('/onboarding');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Registration failed.');
+      setError(err instanceof Error ? err.message : 'Registrace se nepodařila.');
     } finally {
       setLoading(false);
     }
@@ -51,22 +51,22 @@ export default function RegisterPage() {
   return (
     <div className="auth-shell">
       <div className="auth-card">
-        <p className="eyebrow">CREATE ACCOUNT</p>
-        <h1>Register</h1>
+        <p className="eyebrow">FORGE</p>
+        <h1>Nový účet</h1>
         <form onSubmit={onSubmit}>
           <label>
-            Email
+            E-mail
             <input name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </label>
           <label>
-            Password
+            Heslo
             <input name="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </label>
           {error && <div className="alert error">{error}</div>}
-          <button type="submit" disabled={loading}>{loading ? 'Creating account...' : 'Create account'}</button>
+          <button type="submit" disabled={loading}>{loading ? 'Vytvářím účet…' : 'Vytvořit účet'}</button>
         </form>
         <p className="subtle">
-          Already a member? <Link to="/login">Login</Link>
+          Už máš účet? <Link to="/login">Přihlásit se</Link>
         </p>
       </div>
     </div>

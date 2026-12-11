@@ -3,19 +3,18 @@ import { useNavigate } from 'react-router-dom';
 import { realmIds, realms, type SearchResult } from '@forge/domain';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../../lib/api';
+import AppShell from '../shell/AppShell';
+import { navigation, quickActions } from '../shell/navigation';
 import './chronicle.css';
 
 const PrivacyContext = createContext(false);
 export const usePrivacyMode = () => useContext(PrivacyContext);
 
 const destinations = [
-  { title: 'Dashboard', path: '/' },
-  { title: 'Denní check-in', path: '/#daily-checkin-heading' },
+  ...navigation,
+  ...quickActions,
   { title: 'Silové rekordy', path: '/warrior' },
-  { title: 'Questy', path: '/quests' },
-  { title: 'Kronika', path: '/journal' },
   { title: 'XP transakce', path: '/journal?kind=xp' },
-  { title: 'Inventář', path: '/inventory' },
   ...realmIds.map((id) => ({ title: realms[id].name, path: `/realms/${id}` })),
 ];
 
@@ -63,11 +62,9 @@ function AccountTools({ token, userId, children }: { token: string; userId: stri
     }
   }, [open]);
   return <PrivacyContext.Provider value={privacy}>
-    <div className="forge-tools" lang="cs">
-      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>Hledat <kbd>Ctrl K</kbd></button>
-      <button type="button" aria-pressed={privacy} onClick={() => setPrivacy((active) => !active)}>Režim soukromí</button>
-    </div>
-    {children}
+    <AppShell privacy={privacy} onPrivacy={() => setPrivacy((active) => !active)} onSearch={() => setOpen(true)}>
+      {children}
+    </AppShell>
     <dialog className="forge-command" ref={dialog} onClose={() => setOpen(false)} aria-labelledby="forge-command-label">
       {open && <CommandSearch token={token} close={() => dialog.current?.close()} />}
     </dialog>

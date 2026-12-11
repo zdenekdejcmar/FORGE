@@ -33,7 +33,11 @@ it('scopes chronology and search by owner and excludes private values from ordin
 
   const note = 'sensitive fixture with unique words';
   expect((await owner('PUT', '/journal/2025-01-01', { built: note })).body).not.toContain(note);
-  expect((await owner('POST', '/daily/checkin', { reflection: note, privateState: 'DONE' })).statusCode).toBe(201);
+  expect((await owner('POST', '/daily/checkin', { states: { SLEEP: 'REST' }, reflection: note, privateState: 'DONE' })).statusCode).toBe(201);
+  const pinned = await owner('POST', '/daily/checkin', { questId: quest.json().id });
+  expect(pinned.statusCode).toBe(200);
+  expect(JSON.parse(pinned.json().states)).toEqual({ SLEEP: 'REST' });
+  expect((await owner('GET', '/daily/private/today')).json()).toEqual({ reflection: note, state: 'DONE' });
   const mystic = await owner('PUT', '/private/mystic/tracker/start', {
     id: randomUUID(), previousStartedAt: null, startedAt: '2025-01-04T10:00:00.000Z',
   });

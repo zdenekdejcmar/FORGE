@@ -4,10 +4,11 @@ import { DAILY_DOMAINS, type CampaignSettings } from '@forge/domain';
 import { api } from '../../lib/api';
 import { checkinLabels } from './checkin-labels';
 
-export default function CampaignSettingsForm({ settings, token, userId }: {
+export default function CampaignSettingsForm({ settings, token, userId, expanded }: {
   settings: CampaignSettings;
   token: string;
   userId: string;
+  expanded?: boolean;
 }) {
   const qc = useQueryClient();
   const [name, setName] = useState(settings.phase?.name ?? '');
@@ -32,7 +33,7 @@ export default function CampaignSettingsForm({ settings, token, userId }: {
   const hasPhase = Boolean(name.trim() || startsOn || checkpointOn);
 
   return (
-    <details className="panel campaign-settings">
+    <details className="panel campaign-settings" open={expanded}>
       <summary>Nastavení kampaně</summary>
       <form onSubmit={(event) => {
         event.preventDefault();

@@ -50,7 +50,7 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string |
 type User = { id: string; email: string };
 type Character = { id: string; name: string; title?: string | null; archetype?: string | null; avatarUrl?: string | null; lore?: string | null; userId?: string; createdAt?: string; updatedAt?: string };
 type Arena = { id: string; name: string; slug: string; description?: string | null; userId?: string; createdAt?: string; updatedAt?: string; deletedAt?: string | null };
-export type Quest = { id: string; title: string; description?: string | null; arenaId: string; type: string; difficulty: string; xpReward: number; status?: string; dueAt?: string | null };
+export type Quest = { id: string; title: string; description?: string | null; arenaId: string; type: string; difficulty: string; xpReward: number; status?: string; dueAt?: string | null; completedAt?: string | null };
 type CharacterProgress = { level: number; totalXp: number; xpIntoLevel: number; xpRemaining: number; progressPercent: number };
 type QuestCompletion = {
   reward: { xp: number };
@@ -104,6 +104,9 @@ function realmPath(realm: RealmId) {
 }
 
 export const api = {
+  updateCharacter: (token: string, payload: { name: string; title: string; archetype: string }) =>
+    request<Character>('/character', { method: 'PATCH', body: JSON.stringify(payload) }, token),
+  journalDates: (token: string) => request<{ id: string; entryDate: string }[]>('/journal', {}, token),
   inventory: (token: string) => request<Inventory>('/inventory', {}, token),
   equip: (token: string, slot: EquipmentSlot, itemId: string | null) =>
     request<void>(`/inventory/${slot}`, { method: 'PUT', body: JSON.stringify({ itemId }) }, token),

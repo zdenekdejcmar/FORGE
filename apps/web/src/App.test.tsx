@@ -14,6 +14,6 @@ describe('application shell', () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getByText(/log in/i)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Přihlášení' })).toBeTruthy();
   });
 });

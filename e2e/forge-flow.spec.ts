@@ -11,15 +11,15 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
     const questTitle = 'Dokončit zkušební úkol';
 
     await page.goto('/register');
-    await page.getByLabel('Email').fill(`player-${randomUUID()}@forge.test`);
-    await page.getByLabel('Password').fill('Password123!');
-    await page.getByRole('button', { name: 'Create account' }).click();
+    await page.getByLabel('E-mail').fill(`player-${randomUUID()}@forge.test`);
+    await page.getByLabel('Heslo').fill('Password123!');
+    await page.getByRole('button', { name: 'Vytvořit účet' }).click();
     await expect(page).toHaveURL(/\/onboarding$/);
-    await page.getByLabel('Name').fill(characterName);
-    await page.getByRole('button', { name: 'Create Character' }).click();
-    await page.getByLabel('Primary Arena').fill('Core Forge');
-    await page.getByLabel('First Quest').fill('Příprava zkušební mise');
-    await page.getByRole('button', { name: 'Create First Quest' }).click();
+    await page.getByLabel('Jméno').fill(characterName);
+    await page.getByRole('button', { name: 'Vytvořit postavu' }).click();
+    await page.getByLabel('První aréna').fill('Core Forge');
+    await page.getByLabel('Název prvního questu').fill('Příprava zkušební mise');
+    await page.getByRole('button', { name: 'Vytvořit první quest' }).click();
     await expect(page).toHaveURL(/\/$/);
     const hero = page.getByRole('region', { name: characterName });
     await expect(hero.getByText('0 XP', { exact: true })).toBeVisible();

@@ -36,7 +36,7 @@ test('audio follows navigation, respects focus, and persists imported audio and 
   await expect(page).toHaveURL(/\/quests$/);
   await expect(audio).toHaveAttribute('src', source!);
   await expect(page.getByRole('button', { name: 'Pozastavit' })).toBeVisible();
-  await page.getByRole('button', { name: 'Complete', exact: true }).click();
+  await page.getByRole('button', { name: 'Dokončit quest', exact: true }).click();
   const reward = page.getByRole('complementary', { name: 'Herní odměna' });
   await expect(reward.getByText('Nová úroveň 2')).toBeVisible();
   await expect(reward.getByText('+300 XP')).toBeVisible();
@@ -64,11 +64,10 @@ test('audio follows navigation, respects focus, and persists imported audio and 
   await settings.getByRole('button', { name: 'Ztlumit' }).click();
   await expect.poll(() => audio.evaluate((element) => element.muted)).toBe(true);
 
-  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
-  await page.getByRole('link', { name: 'Inventář', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Hlavní navigace' }).getByRole('link', { name: 'Výbava', exact: true }).click();
   await page.getByRole('button', { name: 'Nasadit Strážce výhně' }).click();
   await expect(page.getByRole('button', { name: 'Sundat Strážce výhně' })).toBeVisible();
-  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Hlavní navigace' }).getByRole('link', { name: 'Domů', exact: true }).click();
   await page.reload();
   await expect(page.getByText('Strážce výhně', { exact: true })).toBeVisible();
 });

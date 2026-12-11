@@ -1,0 +1,84 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { realmIds, realms, type RealmId } from '@forge/domain';
+import { navigation, quickActions } from './navigation';
+import { ActionButton, Icon } from './ui';
+import './obsidian.css';
+
+function locationGroup(path: string) {
+  if (path.startsWith('/realms')) return '/arenas';
+  if (path.startsWith('/warrior') || path === '/checkins') return '/stats';
+  return path;
+}
+
+export default function AppShell({ children, privacy, onPrivacy, onSearch }: {
+  children: ReactNode; privacy: boolean; onPrivacy: () => void; onSearch: () => void;
+}) {
+  const { pathname, hash } = useLocation();
+  const group = locationGroup(pathname);
+  const title = navigation.find(({ path }) => path === group)?.title ?? 'Postava';
+  const deepRealm = pathname.split('/')[2] as RealmId;
+  const back = pathname.startsWith('/realms/') ? '/arenas' : pathname.startsWith('/warrior/') ? '/warrior'
+    : pathname === '/warrior' || pathname === '/checkins' ? '/stats' : null;
+  const deepTitle = realmIds.includes(deepRealm) ? realms[deepRealm].name : pathname.startsWith('/warrior') ? 'Silové rekordy' : 'Check-in';
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem('forge-sidebar') === 'compact'; } catch { return false; }
+  });
+  const more = useRef<HTMLDialogElement>(null);
+  const quick = useRef<HTMLDialogElement>(null);
+  const appNav = navigation.map(({ path, title: label, icon }) =>
+    <Link key={path} to={path} aria-current={path === group ? 'page' : undefined} title={label}
+      aria-label={label} className={path === group ? 'obs-nav-link current' : 'obs-nav-link'} onClick={() => more.current?.close()}>
+      <Icon name={icon} /><span>{label}</span>
+    </Link>,
+  );
+  useEffect(() => {
+    if (!hash) window.scrollTo(0, 0);
+    more.current?.close();
+    quick.current?.close();
+  }, [pathname, hash]);
+
+  return <div className={`obs-shell${collapsed ? ' obs-shell-compact' : ''}`} lang="cs">
+    <aside className="obs-sidebar">
+      <Link to="/" className="obs-brand" aria-label="FORGE – Domů"><span className="obs-brand-mark"><Icon name="brand" size={25} /></span><strong>FORGE</strong></Link>
+      <nav aria-label="Hlavní navigace">{appNav}</nav>
+      <ActionButton aria-label={collapsed ? 'Rozbalit navigaci' : 'Zmenšit navigaci'} className="obs-collapse"
+        onClick={() => {
+          const next = !collapsed;
+          setCollapsed(next);
+          try { localStorage.setItem('forge-sidebar', next ? 'compact' : 'expanded'); } catch { /* In-memory state still works. */ }
+        }}><Icon name="collapse" /><span>Zmenšit navigaci</span></ActionButton>
+    </aside>
+    <div className="obs-workspace">
+      <header className="obs-topbar">
+        <Link to="/" className="obs-mobile-brand" aria-label="FORGE – Domů"><Icon name="brand" /><strong>FORGE</strong></Link>
+        <div className="obs-crumbs" aria-label="Drobečková navigace">
+          {back ? <><Link to={back}>‹ Zpět</Link><span aria-hidden="true">/</span><strong>{deepTitle}</strong></> : <strong>{title}</strong>}
+        </div>
+        <div className="obs-tools">
+          <ActionButton aria-haspopup="dialog" aria-label="Hledat" onClick={onSearch}><Icon name="search" /><span>Hledat</span><kbd>Ctrl K</kbd></ActionButton>
+          <ActionButton aria-label="Režim soukromí" aria-pressed={privacy} onClick={onPrivacy}><Icon name="shield" /><span>Soukromí</span></ActionButton>
+          <ActionButton className="obs-quick-trigger" primary aria-haspopup="dialog" aria-label="Rychlé akce" onClick={() => quick.current?.showModal()}>＋ <span>Rychlé akce</span></ActionButton>
+        </div>
+      </header>
+      {children}
+    </div>
+    <nav className="obs-mobile-nav" aria-label="Mobilní navigace">
+      {navigation.filter(({path}) => ['/', '/quests', '/arenas', '/journal'].includes(path)).map(({path,title: label,icon}) =>
+        <Link key={path} to={path} aria-current={path === group ? 'page' : undefined} className={path === group ? 'current' : ''}><Icon name={icon}/><span>{label}</span></Link>,
+      )}
+      <button type="button" aria-haspopup="dialog" onClick={() => more.current?.showModal()}><Icon name="more"/><span>Další</span></button>
+    </nav>
+    <dialog className="obs-dialog" ref={more} aria-labelledby="obs-more-title">
+      <div className="obs-section-heading"><h2 id="obs-more-title">Další sekce</h2><ActionButton onClick={() => more.current?.close()}>Zavřít</ActionButton></div>
+      <nav aria-label="Všechny sekce">{appNav}</nav>
+      <ActionButton onClick={() => { more.current?.close(); quick.current?.showModal(); }}>Rychlé akce</ActionButton>
+    </dialog>
+    <dialog className="obs-dialog" ref={quick} aria-labelledby="obs-quick-title">
+      <div className="obs-section-heading"><h2 id="obs-quick-title">Rychlé akce</h2><ActionButton onClick={() => quick.current?.close()}>Zavřít</ActionButton></div>
+      <nav aria-label="Rychlé akce">{quickActions.map(({path,title: label,icon}) =>
+        <Link className="obs-nav-link" to={path} key={path} onClick={() => quick.current?.close()}><Icon name={icon}/>{label}</Link>,
+      )}</nav>
+    </dialog>
+  </div>;
+}

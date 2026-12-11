@@ -50,9 +50,9 @@ test('Warrior records and Mystic privacy survive navigation and reload', async (
   await expect(page.getByRole('main')).toHaveCSS('display', 'grid');
   await page.screenshot({ path: testInfo.outputPath('warrior.png'), fullPage: true });
 
-  await page.getByRole('link', { name: 'Kronika' }).click();
+  await page.getByRole('navigation', { name: 'Hlavní navigace' }).getByRole('link', { name: 'Kronika', exact: true }).click();
   await expect(page.getByRole('link', { name: /Nový rekord · Bench press · 80 kg/ })).toBeVisible();
-  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Hlavní navigace' }).getByRole('link', { name: 'Domů', exact: true }).click();
   await page.reload();
   await expect(page.getByRole('link', { name: /Powerlifting total 330 kg/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Sexuální disciplína' })).toHaveCount(0);

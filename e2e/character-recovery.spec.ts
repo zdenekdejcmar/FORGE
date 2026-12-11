@@ -26,9 +26,9 @@ async function createAccount(page: Page, name?: string) {
 }
 
 async function signIn(page: Page, email: string) {
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Heslo').fill(password);
+  await page.getByRole('button', { name: 'Přihlásit se', exact: true }).click();
 }
 
 test('character errors recover on the same account and a new session starts with its own data', async ({ page }) => {
