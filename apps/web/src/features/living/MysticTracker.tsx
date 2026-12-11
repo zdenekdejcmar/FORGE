@@ -4,8 +4,10 @@ import { api, type MysticSnapshot } from '../../lib/api';
 import { useForgeAudio } from '../audio/ForgeAudio';
 import { usePrivacyMode } from '../journal/ForgeTools';
 import { ActionLink } from '../shell/ui';
+import { useLocation } from 'react-router-dom';
 
-const dateTime = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeStyle: 'medium' });
+const displayZone = 'Europe/Prague';
+const dateTime = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeStyle: 'medium', timeZone: displayZone });
 const browserZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 function elapsed(ms: number) {
@@ -21,13 +23,18 @@ export default function MysticTracker({ token, detailLink }: { token: string; de
   const [visible, setVisible] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const privacy = usePrivacyMode();
+  const { hash, key } = useLocation();
   useEffect(() => { if (privacy) setVisible(false); }, [privacy]);
+  useEffect(() => {
+    if (hash === '#tracker') trigger.current?.scrollIntoView({ block: 'center' });
+  }, [hash, key]);
   return <section className="panel obs-mystic" id="tracker" aria-labelledby="mystic-heading">
-    <h2 id="mystic-heading">Mystic</h2>
+    <h2 id="mystic-heading">Mystic — 1-1</h2>
+    {(!visible || privacy) && <p className="obs-mystic-mask"><span aria-hidden="true">•• •• ••</span><span>{privacy ? 'Režim soukromí je zapnutý' : 'Čas závazku je skrytý'}</span></p>}
     <button ref={trigger} className="forge-button forge-button-secondary" aria-expanded={visible && !privacy} disabled={privacy} onClick={() => setVisible((open) => !open)}>
-      {visible && !privacy ? 'Skrýt soukromý tracker' : 'Otevřít soukromý tracker'}
+      {visible && !privacy ? 'Skrýt' : 'Odkrýt'}
     </button>
-    {detailLink && <ActionLink to="/realms/mystic#tracker">Soukromý detail</ActionLink>}
+    {detailLink && <ActionLink to="/realms/mystic#tracker">Soukromá historie</ActionLink>}
     {visible && !privacy && <PrivateTracker token={token} close={() => { setVisible(false); trigger.current?.focus(); }} />}
   </section>;
 }
@@ -96,7 +103,7 @@ function PrivateTracker({ token, close }: { token: string; close: () => void }) 
     {error && <p role="alert">{error} <button type="button" onClick={() => setRetry((value) => value + 1)}>Načíst znovu</button></p>}
     {!snapshot && !error && <p role="status">Načítám tracker…</p>}
     {snapshot && <>
-      {active ? <p><strong>{elapsed(elapsedMs)}</strong><br />Začátek {time(active.startedAt)} · {browserZone}</p>
+      {active ? <p><strong>{elapsed(elapsedMs)}</strong><br />Začátek {time(active.startedAt)} · {displayZone}</p>
         : <p>Začátek období můžete zadat, až budete znát jeho čas.</p>}
       {active && <div className="living-actions">
         <button disabled={busy} onClick={() => { setEditing((value) => !value); setConfirming(false); }}>Upravit začátek</button>

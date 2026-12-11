@@ -34,7 +34,7 @@ export default function DashboardPage() {
   const { token, user, logout } = useAuth();
   const userId = user?.id ?? '';
   const qc = useQueryClient();
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
   const { feedback } = useForgeAudio();
   const enabled = !!token && !!userId;
   const inventory = useInventory(token, userId);
@@ -82,8 +82,14 @@ export default function DashboardPage() {
 
   const character = characterQuery.data;
   useEffect(() => {
-    if (character && ['#daily-checkin-heading', '#featured-quest', '#journey-title'].includes(hash)) document.getElementById(hash.slice(1))?.focus();
-  }, [character, hash]);
+    if (!character || !['#daily-checkin-heading', '#featured-quest', '#journey-title'].includes(hash)) return;
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById(hash.slice(1));
+      target?.scrollIntoView({ block: 'start' });
+      target?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [character, hash, key]);
   const progress = progressQuery.data;
   const quests = questsQuery.data ?? [];
   const active = quests.filter((quest) => quest.status === 'ACTIVE');
@@ -158,7 +164,10 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <div className="obs-record-strip">{token && <WarriorSummary token={token} userId={userId} />}</div>
+      <div className="obs-record-strip">
+        {token && <WarriorSummary token={token} userId={userId} />}
+        {token && <MysticTracker key={userId} token={token} detailLink />}
+      </div>
       <div className="day-column">
         <Guide auto />
         {token && <DailyJourney token={token} userId={userId} today={today} timeZone={settings.timeZone} record={todayCheckin.data}
@@ -241,7 +250,6 @@ export default function DashboardPage() {
       </div>
 
       <div className="side-column">
-        {token && <MysticTracker key={userId} token={token} detailLink />}
         <section className="panel obs-recent"><h2>Poslední trofeje</h2>
           {records.data?.length ? <ul>{records.data.slice(0,3).map((record) => <li key={record.performanceId}>
             <Icon name="trophy" size={18}/><Link to={`/warrior/${record.lift}?focus=${record.performanceId}`}>{liftNames[record.lift]} · {kilograms(record.grams)}</Link></li>)}</ul>

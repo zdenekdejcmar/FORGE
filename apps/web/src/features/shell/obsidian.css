@@ -137,7 +137,12 @@
 .obs-workspace .obsidian-dashboard .obs-hero-metrics a { font:700 clamp(1.45rem,2vw,2rem)/1.1 var(--obs-heading); text-decoration:none; color:var(--obs-gold-light); }
 .obs-hero-metrics a:hover { text-decoration:underline; }
 .obs-workspace .obsidian-dashboard h2 { font-size:clamp(1.28rem,2vw,1.52rem); }
-.obs-record-strip { grid-column:1/-1; }
+.obs-record-strip { grid-column:1/-1; display:grid; grid-template-columns:minmax(0,1fr) minmax(250px,.36fr); gap:1rem; align-items:start; }
+.obs-mystic-mask { flex-basis:100%; display:grid; gap:.3rem; margin:.1rem 0 .45rem; color:var(--obs-muted); }
+.obs-mystic-mask [aria-hidden] { font:700 1.65rem var(--obs-heading); letter-spacing:.25em; color:#d5b5f0; }
+.obs-mystic .mystic-tracker { flex:1 1 100%; min-width:0; }
+.obs-record-strip .obs-mystic { background:linear-gradient(130deg,#37243e,#211823 76%); border-color:#795785; }
+@media (max-width: 760px) { .obs-record-strip { grid-template-columns:minmax(0,1fr); } }
 .obs-warrior-summary .obs-section-heading a { display:inline-flex; align-items:center; gap:.4rem; font-size:.88rem; }
 .obs-warrior-summary .lift-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:.65rem; }
 .obs-warrior-summary .lift-stat {

@@ -26,6 +26,11 @@ test('daily journey, real mission, private reflection and global navigation', as
   await page.getByLabel('Název', {exact:true}).fill('Připravit přehled dne');
   await page.getByRole('button', {name:'Vytvořit hlavní misi'}).click();
   await expect(page.getByRole('heading', {name:'Připravit přehled dne'})).toBeVisible();
+  await expect(page).toHaveURL(/#featured-quest$/);
+  await journey.getByRole('link', {name:'Přejít k misi'}).click();
+  const missionHeading = page.getByRole('heading', {name:'Připravit přehled dne'});
+  await expect(missionHeading).toBeFocused({timeout:2000});
+  await expect(missionHeading).toBeInViewport();
   await expect(page.getByRole('combobox', {name:'Spánek',exact:true})).toHaveValue('REST');
   await page.getByRole('region', {name:'Připravit přehled dne'}).getByRole('button', {name:'Dokončit quest',exact:true}).click();
   await expect(page.getByText('Mise je dokončená.')).toBeVisible();

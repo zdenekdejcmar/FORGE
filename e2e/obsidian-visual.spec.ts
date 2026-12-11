@@ -60,7 +60,7 @@ test('Obsidian UI screenshot matrix with synthetic data', async ({ page }) => {
     }
     if (stage === 'after' && (width === 1920 || width === 375)) {
       await page.goto('/');
-      await page.getByRole('button', { name: 'Otevřít soukromý tracker' }).click();
+      await page.getByRole('button', { name: 'Odkrýt' }).click();
       await expect(page.getByText('Sexuální disciplína', { exact: true })).toBeVisible();
       await page.screenshot({path: `.tmp/obsidian-visual/${stage}/${width}x${height}/tracker.png`,fullPage:true});
       await page.getByRole('button', { name: 'Režim soukromí' }).click();

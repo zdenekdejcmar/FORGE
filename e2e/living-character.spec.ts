@@ -30,7 +30,7 @@ test('Warrior records and Mystic privacy survive navigation and reload', async (
   expect(privateRequests).toHaveLength(0);
   await expect(page.getByRole('heading', { name: 'Sexuální disciplína' })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('dashboard-records.png'), fullPage: true });
-  await page.getByRole('button', { name: 'Otevřít soukromý tracker' }).click();
+  await page.getByRole('button', { name: 'Odkrýt' }).click();
   await page.getByLabel(/Datum a čas začátku/).fill('2025-01-01T10:00');
   await page.getByRole('button', { name: 'Uložit začátek' }).click();
   await expect(page.getByRole('button', { name: 'Resetovat období' })).toBeVisible();
@@ -39,7 +39,7 @@ test('Warrior records and Mystic privacy survive navigation and reload', async (
   await page.getByRole('button', { name: 'Resetovat období' }).click();
   await page.getByRole('button', { name: 'Potvrdit reset' }).click();
   await expect(page.getByRole('button', { name: 'Potvrdit reset' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Skrýt soukromý tracker' }).click();
+  await page.getByRole('button', { name: 'Skrýt' }).click();
 
   await page.getByRole('link', { name: /Bench press 75 kg/ }).click();
   await page.getByLabel('Váha v kg').fill('80');
@@ -56,7 +56,7 @@ test('Warrior records and Mystic privacy survive navigation and reload', async (
   await page.reload();
   await expect(page.getByRole('link', { name: /Powerlifting total 330 kg/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Sexuální disciplína' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Otevřít soukromý tracker' }).click();
+  await page.getByRole('button', { name: 'Odkrýt' }).click();
   await page.getByText('Historie období', { exact: true }).click();
   await expect(page.locator('.mystic-tracker .living-list li')).toHaveCount(1);
   await page.getByRole('link', { name: /Rockstar ASIRU/ }).click();
