@@ -14,10 +14,11 @@ type Settings = { muted: boolean; focus: boolean; loop: boolean; shuffle: boolea
   mystic: boolean; track: string; rockstarTrack: string; mode: typeof modes[number]; intensity: typeof intensity[number] };
 const defaults: Settings = { muted:true, focus:false, loop:true, shuffle:false, music:35, effects:50, mystic:false,
   track:'obsidian', rockstarTrack:'', mode:'adaptive', intensity:'standard' };
-type Feedback = { effect: Effect; title: string; xp?: number; level?: number; extraEffect?: Effect; rewards?: string[]; preview?: boolean; delay?:number };
+type Feedback = { effect: Effect; title: string; xp?: number; level?: number; extraEffect?: Effect; rewardEffect?: 'rareItem'|'companion';
+  rewards?: string[]; preview?: boolean; delay?:number };
 type AudioPreferences = Pick<Settings,'mode'|'intensity'|'music'|'effects'>;
 type AudioActions = { effect: (name: Effect) => void; feedback: (event: Feedback) => void; silencePrivate: () => void;
-  audio:AudioPreferences; configure:(patch:Partial<AudioPreferences>)=>void; preview:()=>void; previewSoundtrack:()=>void };
+  audio:AudioPreferences; configure:(patch:Partial<AudioPreferences>)=>void; preview:()=>void; previewSoundtrack:()=>void; entryPrompt?:ReactNode };
 const AudioContextValue = createContext<AudioActions>({ effect: () => undefined, feedback: () => undefined,
   silencePrivate: () => undefined,audio:defaults,configure:()=>undefined,preview:()=>undefined,previewSoundtrack:()=>undefined });
 
@@ -51,13 +52,21 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
   const { pathname } = useLocation();
   const experience = useExperience();
   const storageKey = `forge-audio:${owner}`;
+  const entryKey = storageKey + ':entry';
+  const [entry, setEntry] = useState(() => {
+    try { return sessionStorage.getItem(entryKey); } catch { return null; }
+  });
   const [settings, setSettings] = useState(() => readSettings(storageKey));
   const [local, setLocal] = useState<LocalTrack[]>([]);
   const [playing, setPlaying] = useState(false);
+  const [trackId, setTrackId] = useState<string>();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<Feedback>();
   const [libraryBusy, setLibraryBusy] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
+  const dock = useRef<HTMLElement>(null);
+  const library = useRef<HTMLDialogElement>(null);
+  const resumeOnGesture = useRef(entry === 'playing');
   const source = useRef<{ id: string; url: string }>();
   const context = useRef<AudioContext>();
   const output = useRef<GainNode>();
@@ -80,6 +89,12 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
   const adaptiveId = room === 'rockstar' && local.some(({id}) => id === settings.rockstarTrack)
     ? settings.rockstarTrack : roomTrack + (echo ? '-echo' : '');
   const selected = playlist.find((track) => track.id === (settings.mode === 'adaptive' ? adaptiveId : settings.track)) ?? audioProfiles[1];
+  const currentTrack = (playing && playlist.find(({id}) => id === trackId)) || selected;
+
+  function rememberEntry(value: 'playing' | 'silent' | 'seen') {
+    setEntry(value);
+    try { sessionStorage.setItem(entryKey, value); } catch { /* Audio remains available without storage. */ }
+  }
   const silencePrivate = useCallback(() => {
     for (const voice of privateVoices.current) voice.stop();
     privateVoices.current.clear();
@@ -121,12 +136,26 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
   }, [owner]);
 
   useEffect(() => {
+    const element = dock.current;
+    const parent = element?.parentElement;
+    if (!element || !parent) return;
+    const measure = () => parent.style.setProperty('--audio-dock-height', `${Math.ceil(element.getBoundingClientRect().height)}px`);
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    measure();
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     latest.current = settings;
     try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* In-memory settings remain active. */ }
     if (audio.current) {
       audio.current.muted = settings.muted || settings.focus;
       audio.current.loop = settings.loop;
-      if (settings.focus || settings.mode === 'off') audio.current.pause();
+      if (settings.focus || settings.mode === 'off') {
+        resumeOnGesture.current = false;
+        audio.current.pause();
+      }
     }
     if (fade.current) fade.current.outgoing.muted = settings.muted || settings.focus || settings.mode === 'off';
     if (settings.focus || settings.mode === 'off') stopFade();
@@ -217,6 +246,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
     if (event.extraEffect) sounds.push(event.extraEffect);
     if (event.xp && event.effect !== 'quest') sounds.push('xp');
     if (event.level) sounds.push('level');
+    if (event.rewardEffect) sounds.push(event.rewardEffect);
     const delay = playEffects(sounds,event.effect !== 'accepted');
     setNotice({...event,delay});
   }
@@ -238,10 +268,11 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
         const url = URL.createObjectURL(blob);
         const previous = source.current;
         stopFade();
-        if (previous && start && !element.paused && !settings.muted && !settings.focus) {
+        if (previous && start && !element.paused && !latest.current.muted && !latest.current.focus) {
           const outgoing = new Audio(previous.url);
           outgoing.currentTime = element.currentTime;
-          outgoing.loop = settings.loop;
+          outgoing.loop = latest.current.loop;
+          outgoing.volume = latest.current.music / 100 * musicGain.current;
           const transition = {outgoing,frame:0,timer:0,url:previous.url,progress:0};
           fade.current = transition;
           void outgoing.play().catch(() => undefined);
@@ -260,10 +291,16 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
         } else if (previous) URL.revokeObjectURL(previous.url);
         element.src = url;
         source.current = { id, url };
+        setTrackId(id);
         updateMusicVolume();
       }
-      if (start && !settings.focus) void element.play().catch((failure: unknown) => {
-        if (!(failure instanceof Error && failure.name === 'AbortError')) setError('Hudbu se nepodařilo přehrát.');
+      if (start && !latest.current.focus) void element.play().catch((failure: unknown) => {
+        if (!(failure instanceof Error && failure.name === 'AbortError')) {
+          stopFade();
+          setPlaying(false);
+          setError(failure instanceof Error && failure.name === 'NotAllowedError'
+            ? 'Prohlížeč čeká na tvoji volbu. Stiskni Přehrát.' : 'Hudbu se nepodařilo přehrát.');
+        }
       });
     } catch {
       setError('Hudbu se nepodařilo načíst.');
@@ -272,9 +309,36 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
 
   useEffect(() => {
     if (settings.mode !== 'adaptive' || !playing || source.current?.id === selected.id) return;
-    const timer = window.setTimeout(() => select(selected.id, true, false), 180);
+    const timer = window.setTimeout(() => {
+      if (!audio.current?.paused && latest.current.mode === 'adaptive' && !latest.current.focus) select(selected.id, true, false);
+    }, 180);
     return () => window.clearTimeout(timer);
   }, [selected.id, settings.mode, playing]);
+
+  function pauseMusic() {
+    resumeOnGesture.current = false;
+    rememberEntry('seen');
+    stopFade();
+    audio.current?.pause();
+  }
+
+  function enterWithSound() {
+    unlock();
+    rememberEntry('seen');
+    if (audio.current) audio.current.muted = false;
+    latest.current = {...latest.current,muted:false};
+    updateMusicVolume();
+    setSettings((state) => ({...state,muted:false}));
+    select(selected.id,true,false);
+  }
+
+  function unlockFromGesture(target: EventTarget | null) {
+    if (settings.muted || settings.focus) return;
+    unlock();
+    if (!resumeOnGesture.current || settings.mode === 'off' || (target instanceof Element && target.closest('.forge-audio'))) return;
+    resumeOnGesture.current = false;
+    select(selected.id,true,false);
+  }
 
   function skip(direction: number, start = playing) {
     const index = playlist.findIndex(({ id }) => id === selected.id);
@@ -303,6 +367,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
     try {
       await removeLocalTrack(track.id);
       if (selected.id === track.id) select(defaults.track, playing);
+      setSettings((state) => state.rockstarTrack === track.id ? {...state,rockstarTrack:''} : state);
       setLocal((previous) => previous.filter(({ id }) => id !== track.id));
     } catch { setError('Skladbu se nepodařilo odstranit.'); }
     finally { setLibraryBusy(false); }
@@ -311,12 +376,21 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
   return <AudioContextValue.Provider value={{ effect, feedback, silencePrivate, audio:settings,
     configure:(patch)=>setSettings((state)=>({...state,...patch,track:patch.mode==='fixed'?selected.id:state.track})),
     preview:()=>feedback({effect:'quest',title:'Náhled oslavy',preview:true}),
-    previewSoundtrack:()=>{ if (playing) {stopFade();audio.current?.pause();} else select(selected.id,true,false); },
+    previewSoundtrack:()=>{ if (playing) pauseMusic(); else select(selected.id,true,false); },
+    entryPrompt:!entry && !settings.focus && settings.mode !== 'off' && <section className="audio-entry" aria-label="Enter the Realm">
+      <strong>Enter the Realm</strong>
+      <button type="button" className="forge-button forge-button-primary" onClick={enterWithSound}>Vstoupit se zvukem</button>
+      <button type="button" className="forge-button" onClick={() => {
+        pauseMusic();
+        rememberEntry('silent');
+        setSettings((state) => ({...state,muted:true}));
+      }}>Vstoupit potichu</button>
+    </section>,
   }}>
     <div className="forge-experience" data-decor-motion={experience.motion&&experience.active}
-      onPointerDownCapture={() => { if (!settings.muted && !settings.focus) unlock(); }}
+      onPointerDownCapture={(event) => unlockFromGesture(event.target)}
       onKeyDownCapture={(event) => {
-        if (!settings.muted && !settings.focus) unlock();
+        if (event.key === 'Enter' || event.key === ' ') unlockFromGesture(event.target);
         if (event.key === 'Escape') setNotice(undefined);
       }}>
       {children}
@@ -330,42 +404,44 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
         </div>
         <button type="button" onClick={() => setNotice(undefined)}>Přeskočit</button>
       </aside>}
-      <footer className="forge-audio" lang="cs" aria-label="Ovládání zvuku">
-        <audio ref={audio} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+      <footer ref={dock} className="forge-audio" lang="cs" aria-label="Ovládání zvuku">
+        <audio ref={audio} preload="none" onPlaying={() => {setPlaying(true);rememberEntry('playing');}} onPause={() => setPlaying(false)}
           onEnded={() => {
             if (!settings.loop && settings.mode === 'fixed') skip(1,true);
-            else setPlaying(false);
+            else { setPlaying(false); rememberEntry('seen'); }
           }}
           onError={() => { setPlaying(false); setError('Skladbu se nepodařilo přehrát.'); }} />
         <div className="audio-transport">
           <button type="button" onClick={() => skip(-1)} aria-label="Předchozí skladba">‹</button>
           <button type="button" disabled={settings.focus || settings.mode === 'off'} onClick={() => {
-            if (playing) { stopFade(); audio.current?.pause(); }
+            if (playing) pauseMusic();
             else select(selected.id, true, false);
           }}>{playing ? 'Pozastavit' : 'Přehrát'}</button>
           <button type="button" onClick={() => skip(1)} aria-label="Další skladba">›</button>
           <button type="button" aria-pressed={settings.muted} onClick={() => {
             if (settings.muted && !settings.focus) unlock();
+            if (!playing) resumeOnGesture.current = false;
+            rememberEntry(playing ? 'playing' : 'seen');
             setSettings((state) => ({ ...state, muted: !state.muted }));
           }}>{settings.muted ? 'Zapnout zvuk' : 'Ztlumit'}</button>
+          <label className="audio-volume">Hudba<input type="range" min="0" max="100" value={settings.music}
+            onChange={(event) => setSettings({ ...settings, music: Number(event.target.value) })} /></label>
+          <button type="button" className="audio-mode" disabled={settings.mode === 'off'} aria-pressed={settings.mode === 'fixed'}
+            aria-label={settings.mode === 'fixed' ? 'Přepnout na adaptivní hudbu' : 'Uzamknout aktuální skladbu'}
+            onClick={() => setSettings((state) => ({...state, mode:state.mode === 'fixed'?'adaptive':'fixed', track:currentTrack.id}))}>
+            {settings.mode === 'fixed' ? 'Uzamčeno' : settings.mode === 'off' ? 'Hudba vypnutá' : 'Adaptivní'}
+          </button>
+          <button type="button" onClick={() => library.current?.showModal()}>Hudební knihovna</button>
           <details className="audio-settings">
-            <summary>{selected.name}</summary>
+            <summary aria-label={`Nastavení zvuku · ${currentTrack.name}`}>{currentTrack.name}</summary>
             <div className="audio-options">
               <label>Režim hudby<select value={settings.mode} onChange={(event) => {
                 const mode = event.target.value as Settings['mode'];
                 setSettings((state) => ({...state,mode,track:mode === 'fixed' ? selected.id : state.track}));
               }}><option value="adaptive">Adaptivní podle lokace</option><option value="fixed">Uzamknout soundtrack</option><option value="off">Hudba vypnutá</option></select></label>
-              <label>Playlist<select value={selected.id} onChange={(event) => select(event.target.value, playing)}>
-                {playlist.map((track) => <option key={track.id} value={track.id}>{track.name}</option>)}
-              </select></label>
-              {local.length > 0 && <label>Vlastní hudba v Rockstar<select value={settings.rockstarTrack} onChange={(event) =>
-                setSettings({...settings,rockstarTrack:event.target.value})}><option value="">Původní Rockstar motiv</option>
-                {local.map(({id,name}) => <option value={id} key={id}>{name}</option>)}</select></label>}
               <label>Intenzita oslav<select value={settings.intensity} onChange={(event) => setSettings({...settings,intensity:event.target.value as Settings['intensity']})}>
                 <option value="subtle">Jemná</option><option value="standard">Standardní</option><option value="grandiose">Velkolepá</option>
               </select></label>
-              <label>Hudba<input type="range" min="0" max="100" value={settings.music}
-                onChange={(event) => setSettings({ ...settings, music: Number(event.target.value) })} /></label>
               <label>Efekty<input type="range" min="0" max="100" value={settings.effects}
                 onChange={(event) => setSettings({ ...settings, effects: Number(event.target.value) })} /></label>
               <label><input type="checkbox" checked={settings.focus}
@@ -376,17 +452,29 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
                 onChange={(event) => setSettings({ ...settings, shuffle: event.target.checked })} /> Náhodné pořadí</label>
               <label><input type="checkbox" checked={settings.mystic}
                 onChange={(event) => setSettings({ ...settings, mystic: event.target.checked })} /> Zvuk soukromých milníků</label>
-              <label>Importovat vlastní nebo licencované audio<input type="file" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a" multiple
-                disabled={libraryBusy} onChange={(event) => {
-                  if (event.target.files?.length) void importFiles(event.target.files);
-                  event.target.value = '';
-                }} /></label>
-              {local.map((track) => <button key={track.id} type="button" disabled={libraryBusy}
-                onClick={() => void removeTrack(track)}>Odebrat {track.name}</button>)}
             </div>
           </details>
         </div>
         {error && <p role="status" className="audio-error">{error}</p>}
+        <dialog ref={library} className="audio-library" aria-labelledby="forge-soundtrack-library">
+          <header><h2 id="forge-soundtrack-library">Hudební knihovna</h2><form method="dialog"><button>Zavřít</button></form></header>
+          <label>Playlist<select value={selected.id} onChange={(event) => select(event.target.value, playing)}>
+            <optgroup label="Originální FORGE motivy">{audioProfiles.map((track) => <option key={track.id} value={track.id}>{track.name}</option>)}</optgroup>
+            <optgroup label="Nokturna">{alternateProfiles.map((track) => <option key={track.id} value={track.id}>{track.name}</option>)}</optgroup>
+            {local.length > 0 && <optgroup label="Moje hudba">{local.map((track) => <option key={track.id} value={track.id}>{track.name}</option>)}</optgroup>}
+          </select></label>
+          {local.length > 0 && <label>Vlastní hudba v Rockstar<select value={settings.rockstarTrack} onChange={(event) =>
+            setSettings({...settings,rockstarTrack:event.target.value})}><option value="">Původní Rockstar motiv</option>
+            {local.map(({id,name}) => <option value={id} key={id}>{name}</option>)}</select></label>}
+          <label>Importovat vlastní nebo licencované audio<input type="file" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a" multiple
+            disabled={libraryBusy} onChange={(event) => {
+              if (event.target.files?.length) void importFiles(event.target.files);
+              event.target.value = '';
+            }} /></label>
+          {local.map((track) => <button key={track.id} type="button" disabled={libraryBusy}
+            onClick={() => void removeTrack(track)}>Odebrat {track.name}</button>)}
+          {error && <p role="status">{error}</p>}
+        </dialog>
       </footer>
     </div>
   </AudioContextValue.Provider>;

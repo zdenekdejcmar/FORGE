@@ -14,7 +14,7 @@ export type SymbolId = typeof symbols[number]['id'];
 export const symbolIds = symbols.map(({id}) => id);
 export const wallpapers = ['realm','moonrise','steel'] as const;
 export type Wallpaper = typeof wallpapers[number];
-export const wallpaperLabels: Record<Wallpaper,string> = {realm:'Ilustrace lokace',moonrise:'Síň za svitu měsíce',steel:'Rytý obsidián'};
+export const wallpaperLabels: Record<Wallpaper,string> = {realm:'Ilustrace lokace',moonrise:'Síň za svitu měsíce',steel:'Síň obsidiánového draka'};
 
 export function dayAtmosphere(hour: number) {
   if (hour < 5 || hour >= 22) return 'night';

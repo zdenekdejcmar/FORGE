@@ -53,7 +53,8 @@ async function diagnose() {
         to_regclass('public.character_equipment') is not null as equipment,
         to_regclass('public.character_eras') is not null as identity,
         to_regclass('public.realm_connections') is not null as connected_realms,
-        to_regclass('public.daily_hunt_sections') is not null and to_regclass('public.personal_world_arenas') is not null as living_world
+        to_regclass('public.daily_hunt_sections') is not null and to_regclass('public.personal_world_arenas') is not null as living_world,
+        exists(select 1 from pg_constraint where conrelid=to_regclass('public.character_equipment') and conname='character_equipment_kingdom_slot_check') as living_kingdom
     `);
     if (!schema.core || !schema.campaign) {
       console.error(schema.core
@@ -62,13 +63,14 @@ async function diagnose() {
       process.exitCode = 1;
       return;
     }
-    if (!schema.living_character || !schema.realms || !schema.equipment || !schema.identity || !schema.connected_realms || !schema.living_world) {
+    if (!schema.living_character || !schema.realms || !schema.equipment || !schema.identity || !schema.connected_realms || !schema.living_world || !schema.living_kingdom) {
       if (!schema.living_character) console.error('Chybí schéma postavy. Po záloze spusťte pnpm db:migrate --living-character-only.');
       if (!schema.realms) console.error('Chybí schéma arén. Po záloze spusťte pnpm db:migrate --realms-only.');
       if (!schema.equipment) console.error('Chybí schéma výbavy. Po záloze spusťte pnpm db:migrate --equipment-only.');
       if (!schema.identity) console.error('Chybí historie ér. Po záloze spusťte pnpm db:migrate --ascension-identity-only.');
       if (!schema.connected_realms) console.error('Chybí schéma integrací. Po záloze spusťte pnpm db:migrate --connected-realms-only.');
       if (!schema.living_world) console.error('Chybí schéma Daily Hunt. Po záloze spusťte pnpm db:migrate --living-world-only.');
+      if (schema.equipment && !schema.living_kingdom) console.error('Chybí slot pro společníka. Po záloze spusťte pnpm db:migrate --living-kingdom-only.');
       process.exitCode = 1;
       return;
     }

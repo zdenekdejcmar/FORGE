@@ -11,14 +11,16 @@ export function useQuestCompletion(token: string | null, userId?: string) {
     onSuccess: (result) => {
       const earned = result.reward.xp + result.opponentXp;
       const formerLevel = getXpProgressForLevel(result.characterProgress.totalXp-earned).level;
-      const rewards = equipment.filter(({level})=>level!==undefined&&level>formerLevel&&level<=result.characterProgress.level)
-        .map(({name})=>name);
+      const rewards = equipment.filter(({level})=>level!==undefined&&level>formerLevel&&level<=result.characterProgress.level);
+      const rewardEffect = rewards.some(({slot})=>slot==='companion') ? 'companion' :
+        rewards.some(({rarity})=>rarity!=='common') ? 'rareItem' : undefined;
       client.setQueryData(['progress-character'], result.characterProgress);
       feedback({
         effect: 'quest',
         title: result.opponentsDefeated ? 'Quest dokončen · Protivník poražen' : 'Quest dokončen',
         xp: earned,
-        rewards,
+        rewards: rewards.map(({name})=>name),
+        rewardEffect,
         level: result.levelUp.character ? result.characterProgress.level : undefined,
         extraEffect: result.opponentsDefeated ? 'opponent' : undefined,
       });

@@ -1,0 +1,21 @@
+.kingdom-creature-image {
+  background:#251b29 url('/art/living-world/kingdom-bestiary.jpg') 0 0/400% 400% no-repeat;
+  border:1px solid #ae7864;
+  border-radius:.45rem;
+  aspect-ratio:1;
+}
+.kingdom-companion { display:grid; gap:.5rem; width:min(100%,9rem); margin:0; }
+.kingdom-companion-compact { grid-template-columns:3rem minmax(0,1fr); align-items:center; width:auto; color:var(--obs-gold-light); }
+.kingdom-companion-compact .kingdom-creature-image { box-shadow:0 0 16px #956dd457; }
+@media (prefers-reduced-motion:no-preference) {
+  .forge-experience[data-decor-motion='true'] .kingdom-companion-compact .kingdom-creature-image:hover {
+    animation:kingdom-companion-lift 1.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes kingdom-companion-lift { to { transform:translateY(-3px); } }
+.kingdom-bestiary-controls { display:flex; flex-wrap:wrap; gap:.8rem; align-items:end; margin-block:1rem; }
+.kingdom-bestiary-controls label { display:grid; gap:.3rem; }
+.kingdom-bestiary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:1rem; }
+.kingdom-bestiary-grid article { display:grid; align-content:start; gap:.5rem; }
+.kingdom-encounter { display:grid; gap:.65rem; margin-block:.85rem; }
+.kingdom-encounter p { margin:0; }

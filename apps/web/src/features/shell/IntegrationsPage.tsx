@@ -1,11 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import type { ConnectionView } from '@forge/domain';
 import { api } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
 import { usePrivacyMode } from '../journal/ForgeTools';
-import { connectionInfo, connectionQuery, connectionStatus } from '../living/ConnectedRealms';
+import { connectionInfo, connectionPresentation, connectionQuery, connectionStatus, MetricList } from '../living/ConnectedRealms';
 import { ActionButton, ActionLink, Icon } from './ui';
 import WowIntegration from './WowIntegration';
 
@@ -14,6 +14,9 @@ function ProviderCard({ connection, token }: { connection: ConnectionView; token
   const info = connectionInfo[provider];
   const client = useQueryClient();
   const { hash } = useLocation();
+  const [lastTest, setLastTest] = useState<{ status: ConnectionView['status']; at: string }>();
+  const latest = snapshots[0]?.data;
+  const presentation = connectionPresentation(connection);
   const action = useMutation({
     mutationFn: async (operation: 'authorize' | 'test' | 'sync' | 'disconnect') => {
       if (operation === 'authorize') {
@@ -22,26 +25,35 @@ function ProviderCard({ connection, token }: { connection: ConnectionView; token
       }
       return api.connectionOperation(token, provider, operation);
     },
-    onSuccess: (updated) => {
+    onSuccess: (updated, operation) => {
+      if (operation === 'test' && updated) setLastTest({status: updated.status, at: new Date().toISOString()});
+      if (operation === 'disconnect') setLastTest(undefined);
       if (updated) client.setQueryData<ConnectionView[]>(connectionQuery(token).queryKey,
         (previous) => previous?.map((row) => row.provider === provider ? updated : row));
     },
   });
+  const [guideOpen, setGuideOpen] = useState(false);
   useEffect(() => {
     if (hash === '#' + provider) document.getElementById(provider)?.focus();
-  }, [hash, provider]);
+    setGuideOpen(hash === '#' + provider && status === 'NOT_CONFIGURED');
+  }, [hash, provider, status]);
   const configured = status !== 'NOT_CONFIGURED';
   return <article className="panel obs-integration-card" id={provider} tabIndex={-1} aria-labelledby={provider + '-title'}>
     <h2 id={provider + '-title'}>{info.name}</h2>
-    <span className="obs-status" data-state={status}>{status}</span>
-    <p>{connectionStatus[status]}</p>
+    <span className="obs-status" data-state={action.isPending && action.variables === 'sync' ? 'SYNCING' : presentation.code}>
+      {action.isPending && action.variables === 'sync' ? 'Synchronizuji…' : presentation.label}
+    </span>
+    {presentation.code !== 'CONNECTED' && presentation.code !== 'READY_TO_AUTHORIZE' && <p>{connectionStatus[status]}</p>}
     {accountName && <p>Účet · {accountName}</p>}
     {provider === 'youtube' && <p>Slot · Rockstar Arc EN</p>}
     {provider.startsWith('youtube') && accountId && <p>Kanál · <code>{accountId}</code></p>}
     {lastSync && <p>Poslední synchronizace · <time dateTime={lastSync}>{new Date(lastSync).toLocaleString('cs-CZ')}</time></p>}
-    {snapshots.length > 0 && <p>Uložené dny · {snapshots.length}. <ActionLink to="/realms/rockstar">Přehled metrik</ActionLink></p>}
+    <p>Zdroj dat · {info.source}</p><p>Oprávnění · <code>{info.scope}</code></p>
+    {lastTest && <p role="status">Poslední test · {connectionStatus[lastTest.status]} <time dateTime={lastTest.at}>{new Date(lastTest.at).toLocaleString('cs-CZ')}</time></p>}
+    {latest && <><MetricList values={latest.metrics}/><p>Uložené dny · {snapshots.length}. <ActionLink to="/realms/rockstar">Přehled metrik</ActionLink></p></>}
     <div className="obs-progress-links">
-      {configured && provider !== 'discord' && <ActionButton primary disabled={action.isPending} onClick={() => action.mutate('authorize')}>Autorizovat</ActionButton>}
+      {configured && provider !== 'discord' && !['CONNECTED','CONNECTED_WITH_WARNINGS','TEMPORARILY_UNAVAILABLE'].includes(presentation.code) &&
+        <ActionButton primary disabled={action.isPending} onClick={() => action.mutate('authorize')}>Autorizovat</ActionButton>}
       {configured && <><ActionButton disabled={action.isPending} onClick={() => action.mutate('test')}>Otestovat spojení</ActionButton>
         <ActionButton disabled={action.isPending} onClick={() => action.mutate('sync')}>Synchronizovat</ActionButton></>}
       {(accountName || !['NOT_CONFIGURED','DISCONNECTED'].includes(status)) && <ActionButton disabled={action.isPending} onClick={() => {
@@ -50,11 +62,10 @@ function ProviderCard({ connection, token }: { connection: ConnectionView; token
     </div>
     {action.isPending && <p role="status">Zpracovávám požadavek…</p>}
     {action.isError && <p role="alert">{action.error.message}</p>}
-    {action.isSuccess && action.data && <p role="status">{connectionStatus[action.data.status]}</p>}
-    <details open={hash === '#' + provider || undefined}><summary>Průvodce nastavením</summary>
-      <p>Zdroj dat · {info.source}</p><p>Oprávnění · <code>{info.scope}</code></p>
-      <p>Server vyžaduje <code>FORGE_CONNECTED_OWNER_EMAIL</code>. Pro OAuth nastav také <code>FORGE_CONNECTED_WEB_ORIGIN</code> a <code>FORGE_INTEGRATION_KEY</code>.</p>
-      <ol>{info.setup.map((step) => <li key={step}>{step}</li>)}</ol>
+    {action.isSuccess && action.data && action.variables !== 'test' && <p role="status">{connectionStatus[action.data.status]}</p>}
+    <details open={guideOpen} onToggle={(event) => setGuideOpen(event.currentTarget.open)}><summary>Průvodce nastavením</summary>
+      <p>Konfigurace serveru používá <code>FORGE_CONNECTED_OWNER_EMAIL</code>{provider !== 'discord' && <>. OAuth používá také <code>FORGE_CONNECTED_WEB_ORIGIN</code> a <code>FORGE_INTEGRATION_KEY</code></>}.</p>
+      <ol className="living-list" role="list">{info.setup.map((step, index) => <li key={step}><strong>Krok {index + 1}.</strong> <span>{step}</span></li>)}</ol>
     </details>
     <a href={info.portal} rel="noreferrer">Oficiální portál pro vývojáře</a>
   </article>;

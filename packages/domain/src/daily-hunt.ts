@@ -1,14 +1,31 @@
 export const huntDifficulties = ['NORMAL', 'HARD', 'EPIC'] as const;
 export const huntSlots = ['main', 'side1', 'side2'] as const;
 export const huntMoods = ['Klid', 'Energie', 'Smíšený', 'Únava', 'Napětí'] as const;
-export const creatures = [
-  { id: 'golem', name: 'Kovaný golem', category: 'Složitý problém', description: 'Rozděl úkol na menší části.', rarity: 'Rare', terms: ['api','typescript','bug','debug','technick','golem','sql','program','komplex','complex','opravit chybu','broken build'] },
-  { id: 'shadow', name: 'Tkadlec stínů', category: 'Roztříštěná pozornost', description: 'Vyber jeden jasný cíl a odlož rozptýlení.', rarity: 'Rare', terms: ['pozornost','rozptyl','focus','distraction','attention','notifik','multitask','context switching','soustred'] },
-  { id: 'ooze', name: 'Měňavec z bahna', category: 'Odkládání a nepořádek', description: 'Začni jedním krátkým, konkrétním krokem.', rarity: 'Common', terms: ['odklad','procrastin','neporad','clutter','tidy','uklid','odloz','putting off','nechce se mi'] },
-  { id: 'construct', name: 'Runový konstrukt', category: 'Tvůrčí blok', description: 'Zkus nejdřív jednoduchou pracovní verzi.', rarity: 'Epic', terms: ['kreativ','creative','tvorb','zpev','text','design','video','music','hudb','scenar','draft'] },
-  { id: 'frost', name: 'Mrazivý strážce', category: 'Přetížení', description: 'Zvol zvládnutelný rozsah a vyhraď prostor na obnovu.', rarity: 'Epic', terms: ['pretiz','overwhelm','stress','stres','unav','vycerp','regener','recover','sleep','span'] },
-  { id: 'dragon', name: 'Drak z Výhně', category: 'Dlouhodobá výzva', description: 'Urči další milník, podle kterého poznáš posun.', rarity: 'Legendary', terms: ['dlouhodob','long term','release','projekt','project','milnik','milestone','raid'] },
+const originals = [
+  { id: 'golem', name: 'Kovaný golem', category: 'Složitý problém', group:'Technika', description: 'Rozděl úkol na menší části.', rarity: 'Rare', terms: ['api','typescript','bug','debug','technick','golem','sql','program','komplex','complex','opravit chybu','broken build'] },
+  { id: 'shadow', name: 'Tkadlec stínů', category: 'Roztříštěná pozornost', group:'Disciplína', description: 'Vyber jeden jasný cíl a odlož rozptýlení.', rarity: 'Rare', terms: ['pozornost','rozptyl','focus','distraction','attention','notifik','multitask','context switching','soustred'] },
+  { id: 'ooze', name: 'Měňavec z bahna', category: 'Odkládání a nepořádek', group:'Domácnost', description: 'Začni jedním krátkým, konkrétním krokem.', rarity: 'Common', terms: ['odklad','procrastin','neporad','clutter','tidy','uklid','odloz','putting off','nechce se mi'] },
+  { id: 'construct', name: 'Runový konstrukt', category: 'Tvůrčí blok', group:'Tvorba', description: 'Zkus nejdřív jednoduchou pracovní verzi.', rarity: 'Epic', terms: ['kreativ','creative','tvorb','zpev','text','design','video','music','hudb','scenar','draft'] },
+  { id: 'frost', name: 'Mrazivý strážce', category: 'Přetížení', group:'Regenerace', description: 'Zvol zvládnutelný rozsah a vyhraď prostor na obnovu.', rarity: 'Epic', terms: ['pretiz','overwhelm','stress','stres','unav','vycerp','regener','recover','sleep','span'] },
+  { id: 'dragon', name: 'Drak z Výhně', category: 'Dlouhodobá výzva', group:'Projekty', description: 'Urči další milník, podle kterého poznáš posun.', rarity: 'Legendary', terms: ['dlouhodob','long term','release','projekt','project','milnik','milestone','raid'] },
 ] as const;
+
+export const kingdomCreatures = [
+  { id:'dust-revenant', name:'Prašivý přízrak', category:'Pravidelný úklid', group:'Domácnost', rarity:'Uncommon', description:'Přízrak hromadí prach v nenápadných koutech.', terms:['prach','vysat','vysav','vytir','dust','vacuum','sweep'] },
+  { id:'emerald-warden', name:'Smaragdový strážce', category:'Péče o zdroje', group:'Finance', rarity:'Rare', description:'Smaragdový strážce trvá na tom, aby každá mince měla svůj účel.', terms:['rozpocet','rezerv','finance','uspory','budget','savings'] },
+  { id:'iron-colossus', name:'Železný kolos', category:'Silový trénink', group:'Síla', rarity:'Epic', description:'Kolos uvolní cestu po poctivě odvedené sérii.', terms:['bench','squat','deadlift','drep','mrtvy tah','silovy','strength','barbell'] },
+  { id:'firewall-guardian', name:'Strážce ohnivé brány', category:'Údržba techniky', group:'Technika', rarity:'Rare', description:'Strážce prověří, zda má každá brána pevný zámek.', terms:['firewall','zaloha','backup','migrace','migration','audit','refactor'] },
+  { id:'shadow-lynx-adversary', name:'Rys z rozptýlení', category:'Záludné rozptýlení', group:'Disciplína', rarity:'Uncommon', description:'Rys útočí z místa, kam právě utekla pozornost.', terms:['scroll','telefon','prokrastin','social media','mobil','distract'] },
+  { id:'broken-clock', name:'Rozbité hodiny', category:'Pravidelná rutina', group:'Rutiny', rarity:'Common', description:'Když se vrátíš k základům, hodiny se znovu rozběhnou.', terms:['hygien','rutin','vlasy','uces','holeni','sprcha','routine','haircut'] },
+  { id:'hollow-king', name:'Prázdný král', category:'Profesní rozhodnutí', group:'Kariéra', rarity:'Legendary', description:'Prázdný trůn čeká na jedno jasně formulované rozhodnutí.', terms:['karier','pohovor','career','interview','freelance','zakazk','nabidka'] },
+  { id:'abyssal-watcher', name:'Strážce hlubiny', category:'Obnova sil', group:'Regenerace', rarity:'Rare', description:'Uklidní se, když na chvíli ustane tlak na výkon.', terms:['saun','wellness','odpoc','rest','massage','masaz','prochaz'] },
+  { id:'threshold-sentinel', name:'Strážce prahu', category:'Reflexe a pozornost', group:'Mystic', rarity:'Epic', description:'Na prahu si nejprve všimni, co si s sebou neseš.', terms:['reflex','medit','mystic','denik','journal','dream','sny'] },
+  { id:'crimson-warlock', name:'Karmínový černokněžník', category:'Tvorba před publikem', group:'Rockstar', rarity:'Epic', description:'Černokněžník ustoupí, až je tvorba připravena zaznít nahlas.', terms:['youtube','rockstar','publikov','strih','upload','koncert','recording'] },
+  { id:'forgotten-task', name:'Zapomenutý úkol', category:'Rozpracované závazky', group:'Projekty', rarity:'Rare', description:'Čeká ve stínu starých seznamů, dokud nedostane jasný další krok.', terms:['rozprac','backlog','unfinished','zapomen','nedokon','follow up'] },
+  { id:'chaos-elemental', name:'Elementál chaosu', category:'Domácí povinnosti', group:'Domácnost', rarity:'Uncommon', description:'Elementál ztrácí sílu pokaždé, když něco vrátíš na místo.', terms:['nadobi','mycka','pradlo','laundry','dishes','kuchyn'] },
+] as const;
+
+export const creatures = [...originals, ...kingdomCreatures] as const;
 export type CreatureId = typeof creatures[number]['id'];
 export const creatureIds = creatures.map(({ id }) => id);
 export const creatureSource = 'forge-original' as const;

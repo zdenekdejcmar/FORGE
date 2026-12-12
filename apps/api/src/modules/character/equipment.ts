@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { characterEquipment, warriorRecords, xpTransactions } from '../../../../../packages/db/src/schema.js';
+import { characterEquipment, questCompletions, warriorRecords, xpTransactions } from '../../../../../packages/db/src/schema.js';
 import { equipment, equipmentSlots, getLevelFromXp, unlockedEquipment, type Inventory } from '../../../../../packages/domain/src/index.js';
 import { ForbiddenError, ValidationError } from '../../shared/errors/http.js';
 
@@ -10,14 +10,15 @@ const equipmentRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('preHandler', app.authenticate);
 
   async function inventory(userId: string): Promise<Inventory> {
-    const [xp, records, current] = await Promise.all([
+    const [xp, records, current, questWins] = await Promise.all([
       app.db.select({ total: sql<number>`coalesce(sum(${xpTransactions.amount}), 0)::float8` })
         .from(xpTransactions).where(eq(xpTransactions.userId, userId)),
       app.db.select({ total: sql<number>`count(*)::float8` }).from(warriorRecords).where(eq(warriorRecords.userId, userId)),
       app.db.select({ slot: characterEquipment.slot, id: characterEquipment.itemId }).from(characterEquipment)
         .where(eq(characterEquipment.userId, userId)),
+      app.db.select({ total: sql<number>`count(*)::float8` }).from(questCompletions).where(eq(questCompletions.userId, userId)),
     ]);
-    const unlocked = unlockedEquipment(getLevelFromXp(xp[0].total), records[0].total);
+    const unlocked = unlockedEquipment(getLevelFromXp(xp[0].total), records[0].total, questWins[0].total);
     const equipped = Object.fromEntries(current.filter(({ id }) => unlocked.includes(id)).map(({ slot, id }) => [slot, id]));
     return { unlocked, equipped };
   }

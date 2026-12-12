@@ -6,6 +6,8 @@ import { api } from '../../lib/api';
 import { useQuestCompletion } from './useQuestCompletion';
 import { useForgeAudio } from '../audio/ForgeAudio';
 import { ActionButton, ActionLink, Icon } from '../shell/ui';
+import { usePrivacyMode } from '../journal/ForgeTools';
+import CreatureCard from '../hunt/CreatureCard';
 
 const categories: Record<string, string> = { MAIN:'Hlavní', DAILY:'Denní', WEEKLY:'Týdenní', SIDE:'Vedlejší', BOSS:'Boss', MAINTENANCE:'Údržba', RECOVERY:'Regenerace', EXPLORATION:'Průzkum' };
 const difficulties: Record<string, string> = { TRIVIAL:'Triviální', EASY:'Snadná', NORMAL:'Normální', HARD:'Těžká', EPIC:'Epická', BOSS:'Boss' };
@@ -20,6 +22,11 @@ export default function QuestsPage() {
   const showForm = params.get('new') === '1';
   const missionMode = params.get('mission') === '1';
   const focus = params.get('focus');
+  const privacy = usePrivacyMode();
+  const hunt = useQuery({queryKey:['private-hunt-history',token],queryFn:() => api.huntHistory(token!),
+    enabled:!!focus && !!token && !privacy,gcTime:0,retry:false});
+  const encounter = privacy ? undefined : hunt.data?.flatMap(({day,morning}) =>
+    Object.values(morning?.value ?? {}).flatMap((target) => target && target.questId === focus ? [{day,target}] : []))[0];
   const [title, setTitle] = useState('');
   const [arenaId, setArenaId] = useState('');
   const [type, setType] = useState('MAIN');
@@ -107,6 +114,13 @@ export default function QuestsPage() {
         <h2>{quest.title}</h2>
         {quest.description && <p>{quest.description}</p>}
         <p>{categories[quest.type]} · {difficulties[quest.difficulty]} · <strong>{quest.xpReward} XP</strong></p>
+        {focus === quest.id && encounter && <section className="kingdom-encounter" aria-label="Střet z Daily Hunt">
+          <CreatureCard id={encounter.target.creatureId} compact/>
+          <p>Úkol v Daily Hunt · {encounter.target.title}</p>
+          <p>Podmínka vítězství · {encounter.target.condition}</p>
+          <p>{quest.status === 'COMPLETED' ? 'Quest splněn' : 'Střet je otevřený'}</p>
+          {quest.status === 'COMPLETED' && <ActionLink to={'/hunt?tab=evening&day=' + encounter.day}>Zapsat výsledek do Síně vítězství</ActionLink>}
+        </section>}
         {quest.status === 'ACTIVE' && <ActionButton primary onClick={() => missionMode ? pin.mutate(quest.id) : completeQuest.mutate(quest.id)}
           disabled={completeQuest.isPending || pin.isPending}>{missionMode ? 'Nastavit jako hlavní misi' : 'Dokončit quest'}</ActionButton>}
       </article>)}

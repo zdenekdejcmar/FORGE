@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ConnectedSnapshot, ConnectionStatus, Metric } from '@forge/domain';
+import type { AnalyticsReport, ConnectedSnapshot, ConnectionStatus, Metric } from '@forge/domain';
 
 const accessToken = z.object({
   access_token: z.string().min(1), expires_in: z.number().positive().optional(),
@@ -73,11 +73,18 @@ function metrics(values: [string, unknown, string?][]): Metric[] {
 
 type YouTubeItem = {
   id: string;
-  snippet: { title: string; publishedAt?: string };
+  snippet: { title: string; publishedAt?: string; thumbnails?: { default?: {url?: string} } };
   statistics: Record<string, string | boolean>;
   contentDetails: { relatedPlaylists?: { uploads?: string }; videoId?: string };
 };
 type Page<T> = { items?: T[]; data?: T[] };
+
+function youtubeImage(value?: string) {
+  if (!value || !URL.canParse(value)) return undefined;
+  const image = new URL(value);
+  if (image.protocol !== 'https:' || image.username || image.password || image.port || image.search || image.hash) return undefined;
+  if (['i.ytimg.com', 'yt3.ggpht.com', 'yt3.googleusercontent.com'].includes(image.hostname)) return image.href;
+}
 
 export function youtubeAdapter(client: Client, fetcher: typeof fetch, expectedChannelId?: string): Adapter {
   const scope = 'https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly';
@@ -110,24 +117,42 @@ export function youtubeAdapter(client: Client, fetcher: typeof fetch, expectedCh
       const uploads = channel.contentDetails.relatedPlaylists?.uploads;
       const snapshot: ConnectedSnapshot = {
         accountId: channel.id, accountName: channel.snippet.title,
+        icon: youtubeImage(channel.snippet.thumbnails?.default?.url),
         metrics: metrics([
           ['Odběratelé', channel.statistics.hiddenSubscriberCount ? undefined : channel.statistics.subscriberCount],
           ['Zhlédnutí kanálu', channel.statistics.viewCount], ['Videa', channel.statistics.videoCount],
         ]),
       };
-      const to = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-      const from = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
-      const analytics = (params: Record<string, string>) => json<{ rows?: number[][] }>(fetcher,
+      const requestTime = Date.now();
+      const dayAgo = (days: number) => new Date(requestTime - days * 86400000).toISOString().slice(0, 10);
+      const to = dayAgo(1);
+      const from = dayAgo(30);
+      const analytics = (params: Record<string, string>, startDate = from, endDate = to) => json<{ rows?: number[][] }>(fetcher,
         url('https://youtubeanalytics.googleapis.com/v2/reports', {
-          ids: 'channel==' + channel.id, startDate: from, endDate: to, ...params,
+          ids: 'channel==' + channel.id, startDate, endDate, ...params,
         }), bearer(access));
-      const report = async () => {
-        const result = await analytics({ metrics: 'views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage' });
+      const queryReport = async (start: string, end: string): Promise<AnalyticsReport | undefined> => {
+        const result = await analytics({ metrics: 'views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost' },start,end);
         const row = result.rows?.[0];
-        if (row) snapshot.report = { from, to, metrics: metrics([
+        if (row) return { from:start, to:end, metrics: metrics([
           ['Zhlédnutí', row[0]], ['Doba sledování', row[1], 'min'], ['Průměrná doba sledování', row[2], 's'],
           ['Průměrná zhlédnutá část', row[3], '%'],
+          ['Získaní odběratelé', row[4]], ['Ztracení odběratelé', row[5]],
         ]) };
+      };
+      const report = async () => { snapshot.report = await queryReport(from,to); };
+      const periodReports = async () => {
+        const periods: NonNullable<ConnectedSnapshot['periods']> = {};
+        await Promise.all(([7,30,90] as const).map(async (days) => {
+          const [current,previous] = await Promise.allSettled([
+            days === 30 ? Promise.resolve(snapshot.report) : queryReport(dayAgo(days),to),
+            queryReport(dayAgo(days*2),dayAgo(days+1)),
+          ]);
+          const currentReport = current.status === 'fulfilled' ? current.value : undefined;
+          const previousReport = previous.status === 'fulfilled' ? previous.value : undefined;
+          if (currentReport || previousReport) periods[days] = {current:currentReport,previous:previousReport};
+        }));
+        if (Object.keys(periods).length) snapshot.periods = periods;
       };
       const videos = async () => {
         if (!uploads) return;
@@ -138,12 +163,14 @@ export function youtubeAdapter(client: Client, fetcher: typeof fetch, expectedCh
         snapshot.items = result.items?.map((item) => ({
           id: item.id, title: item.snippet.title, publishedAt: item.snippet.publishedAt,
           url: url('https://www.youtube.com/watch', { v: item.id }),
+          thumbnail: youtubeImage(item.snippet.thumbnails?.default?.url),
           metrics: metrics([['Zhlédnutí', item.statistics.viewCount], ['Lajky', item.statistics.likeCount], ['Komentáře', item.statistics.commentCount]]),
         }));
       };
       const results = await Promise.allSettled([report(), videos()]);
       const rejected = results.find((result) => result.status === 'rejected');
       if (rejected) snapshot.advisory = rejected.reason instanceof ProviderError ? rejected.reason.status : 'ERROR';
+      if (snapshot.report) await periodReports();
       if (!snapshot.advisory && snapshot.report && snapshot.items?.length) {
         const samples = await Promise.allSettled(snapshot.items.slice(0, 3).map(async (item) => {
           const result = await analytics({ dimensions: 'elapsedVideoTimeRatio', metrics: 'audienceWatchRatio',

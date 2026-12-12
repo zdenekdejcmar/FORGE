@@ -7,14 +7,17 @@ export type ConnectionStatus = 'CONNECTED' | 'DISCONNECTED' | 'NOT_CONFIGURED' |
   | 'CHANNEL_MISMATCH' | 'CHANNEL_ALREADY_CONNECTED' | 'ERROR';
 
 export type Metric = { name: string; value: number; unit?: string };
+export type AnalyticsReport = { from: string; to: string; metrics: Metric[] };
+export type YouTubePeriod = 7 | 30 | 90;
 export type ConnectedSnapshot = {
   accountId: string;
   accountName: string;
   icon?: string;
   metrics: Metric[];
-  report?: { from: string; to: string; metrics: Metric[] };
+  report?: AnalyticsReport;
+  periods?: Partial<Record<YouTubePeriod, { current?: AnalyticsReport; previous?: AnalyticsReport }>>;
   items?: {
-    id: string; title: string; publishedAt?: string; url?: string; metrics: Metric[];
+    id: string; title: string; publishedAt?: string; url?: string; thumbnail?: string; metrics: Metric[];
     retention?: { from: string; to: string; segments: { position: number; watchRatio: number }[] };
   }[];
   advisory?: ConnectionStatus;

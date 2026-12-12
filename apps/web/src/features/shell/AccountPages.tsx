@@ -99,7 +99,7 @@ export function CharacterPage() {
   return <main className="page-shell obs-page">
     <header className="obs-page-title"><h1>Postava</h1></header>
     {character.isPending ? <p role="status">Načítám postavu…</p> : character.isError ? <p role="alert">Postavu se nepodařilo načíst.</p>
-      : character.data ? <section className="panel obs-profile-cover" style={character.data.bannerUrl ?
+      : character.data ? <section className="panel obs-profile-cover character-chamber" style={character.data.bannerUrl ?
         { '--profile-art': `url(${JSON.stringify(character.data.bannerUrl)})` } as CSSProperties : undefined}>
         <div><p className="dashboard-kicker">{character.data.archetype || 'Postava'}</p><h2>{character.data.name}</h2>
           {character.data.avatarUrl && <img className="obs-profile-avatar" src={character.data.avatarUrl} alt="" referrerPolicy="no-referrer" />}
@@ -114,7 +114,7 @@ export function CharacterPage() {
           <div className="obs-progress-links"><ActionLink to="/inventory">Výbava</ActionLink><ActionButton onClick={() => setEditing(!editing)}>Upravit profil</ActionButton></div>
         </div>
         <CharacterViewer name={character.data.name} title={character.data.title} era={activeEra?.name ?? campaign.data?.phase?.name}
-          level={progress.data?.level} xp={progress.data?.totalXp} inventory={inventory.data} compact/>
+          level={progress.data?.level} xp={progress.data?.totalXp} inventory={inventory.data} compact showcase/>
       </section> : <ActionLink primary to="/onboarding">Vytvořit postavu</ActionLink>}
     {editing && character.data && <form className="panel obs-page-grid" onSubmit={(event) => {
       event.preventDefault();
@@ -137,7 +137,9 @@ export function CharacterPage() {
     </form>}
     {token && character.data && <EraEditor token={token} />}
     <section className="panel"><SectionHeading title="Nasazená výbava"><Link to="/inventory">Spravovat výbavu</Link></SectionHeading>
-      {loadout.length ? <ul className="living-list">{loadout.map(({id,name}) => <li key={id}>{name}</li>)}</ul> : <p className="obs-empty">Výbavu lze nasadit po odemčení v inventáři.</p>}
+      {loadout.length ? <ul className="living-list">{loadout.map(({id,name,description,requirement}) => <li key={id}>
+        <details><summary>{name}</summary><p>{description}</p><p>{requirement}</p></details>
+      </li>)}</ul> : <p className="obs-empty">Výbavu lze nasadit po odemčení v inventáři.</p>}
       <div className="obs-progress-links"><ActionLink to="/achievements">Odznaky a trofeje</ActionLink><ActionLink to="/journal">Historie progrese</ActionLink></div>
     </section>
     <ArenaProgress />

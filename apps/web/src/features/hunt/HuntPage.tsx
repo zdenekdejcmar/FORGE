@@ -10,6 +10,7 @@ import { usePrivacyMode } from '../journal/ForgeTools';
 import { useForgeAudio } from '../audio/ForgeAudio';
 import { ActionButton, ActionLink, SectionHeading } from '../shell/ui';
 import CreatureCard from './CreatureCard';
+import BestiaryCatalog from './BestiaryCatalog';
 import { Emblem } from '../cinematic/Emblem';
 import './hunt.css';
 
@@ -83,6 +84,8 @@ function MorningSlot({ slot, value, set, arenas, quests, templates }: {
       }}>Navrhnout jinou kreaturu</ActionButton>
     </div>
     {value.title.trim() && <CreatureCard id={value.creatureId} compact />}
+    {value.questId && <ActionLink to={'/quests?focus=' + value.questId}>Otevřít navázaný quest</ActionLink>}
+    <BestiaryCatalog summary="Vybrat z bestiáře" current={value.creatureId} onSelect={(creatureId) => set({...value,creatureId})}/>
   </fieldset>;
 }
 
@@ -184,6 +187,7 @@ function History({ history, arenas }: { history: HuntHistory; arenas: ArenaOptio
           </details>}
         </article>;
       })}</div>
+      <BestiaryCatalog summary="Celý katalog protivníků"/>
     </section>
   </div>;
 }

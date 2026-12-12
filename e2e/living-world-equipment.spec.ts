@@ -38,9 +38,15 @@ test('equips a visible portrait frame and preserves the real title across screen
   await expect(art).not.toHaveCSS('box-shadow','none');
   await page.getByRole('button',{name:'Nasadit Strážce výhně'}).click();
   await expect(figure.locator('.living-character-title')).toHaveText('Strážce výhně');
+  const necklace = figure.getByRole('img',{name:'Nasazený náhrdelník Strážce výhně',exact:true});
+  await expect(necklace).toBeVisible();
+  await page.getByRole('button',{name:'Sundat Strážce výhně'}).click();
+  await expect(necklace).toHaveCount(0);
+  await page.getByRole('button',{name:'Nasadit Strážce výhně'}).click();
   await page.getByRole('navigation',{name:'Hlavní navigace'}).getByRole('link',{name:'Domů',exact:true}).click();
   await expect(figure).toHaveAttribute('data-frame','antique-gold');
   await expect(figure.locator('.living-character-title')).toHaveText('Strážce výhně');
+  await expect(necklace).toBeVisible();
   await page.getByRole('navigation',{name:'Hlavní navigace'}).getByRole('link',{name:'Výbava',exact:true}).click();
   await page.getByRole('button',{name:'Sundat Antické zlato'}).click();
   await expect(art).toHaveCSS('box-shadow','none');

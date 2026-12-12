@@ -1,6 +1,9 @@
 import { equipment, equipmentSlots, slotNames, type Inventory } from '@forge/domain';
 import { Icon } from '../shell/ui';
 import { useId, useState } from 'react';
+import { useVisibleDecoration } from '../cinematic/Emblem';
+import { WardenNecklace } from './PortraitRegalia';
+import CompanionPortrait from '../hunt/CompanionPortrait';
 import './living-world.css';
 
 type Props = {
@@ -11,15 +14,18 @@ type Props = {
   xp?: number;
   inventory?: Inventory;
   compact?: boolean;
+  showcase?: boolean;
 };
 
-export default function CharacterViewer({ name, title, era, level, xp, inventory, compact }: Props) {
+export default function CharacterViewer({ name, title, era, level, xp, inventory, compact, showcase }: Props) {
   const { frame, emblem, title: namedTitle } = inventory?.equipped ?? {};
   const activeTitle = equipment.find((item) => item.slot === 'title' && item.id === namedTitle)?.name || title;
   const [unavailable,setUnavailable] = useState(false);
   const metal = useId();
-  return <figure className={'living-character' + (compact ? ' living-character-compact' : '')} data-frame={frame} data-emblem={emblem} aria-label={'Podoba postavy ' + name}>
-    <div className="living-character-art">
+  const portrait = useVisibleDecoration<HTMLDivElement>();
+  return <figure className={'living-character' + (compact ? ' living-character-compact' : '')} data-showcase={showcase} data-frame={frame} data-emblem={emblem} aria-label={'Podoba postavy ' + name}>
+    <div className="living-character-art" ref={portrait.ref} data-visible={portrait.visible}>
+      <div className="living-character-stage">
       {unavailable ? <div className="cinematic-portrait-fallback"><Icon name="character" size={64}/><span>Portrét je nedostupný</span></div>
         : <img src="/art/living-world/asiru-portrait.jpg" width="1024" height="1536" decoding="async"
           onError={()=>setUnavailable(true)} alt="Gnostik v obsidiánovém plášti se zářícím kruhem v ruce"/>}
@@ -32,8 +38,14 @@ export default function CharacterViewer({ name, title, era, level, xp, inventory
       </svg>}
       {unavailable && emblem === 'forged-shield' && <span className="living-character-insignia" aria-label="Nasazený Kovaný štít · ikona" role="img"><Icon name="shield" size={20}/></span>}
       {!unavailable && namedTitle==='obsidian-warden' && <span aria-hidden="true" className="cinematic-portrait-aura"/>}
+      {!unavailable && namedTitle==='forge-warden' && <WardenNecklace/>}
+      {unavailable && namedTitle==='forge-warden' && <span className="living-character-insignia living-character-necklace-fallback"
+        role="img" aria-label="Nasazený náhrdelník Strážce výhně · ikona"><Icon name="trophy" size={20}/></span>}
+      {showcase && <span aria-hidden="true" className="living-character-light"/>}
+      </div>
       {activeTitle && <strong className="living-character-title">{activeTitle}</strong>}
     </div>
+    {inventory?.equipped.companion && <CompanionPortrait id={inventory.equipped.companion} compact/>}
     {!compact && <figcaption className="living-character-details">
       <div><h2>{name}</h2><p>{[era, level !== undefined ? 'Úroveň ' + level : '', xp !== undefined ? xp.toLocaleString('cs-CZ') + ' XP' : ''].filter(Boolean).join(' · ')}</p></div>
       <ul className="living-character-slots">{equipmentSlots.map((slot) => {

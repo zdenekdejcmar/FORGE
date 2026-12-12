@@ -4,7 +4,9 @@ FORGE používá vlastní notové sekvence a syntézu. Krátké efekty vznikají
 
 **Nastavení → Cinematic Experience** zapíná alternativní lokální aranže a vítězné motivy. Večer a v noci může adaptivní přehrávač využít klidnější Nokturno. Importovaný Rockstar soundtrack má přednost. Zvuk a začátek počítání XP používají čas naplánovaný fanfárou. Náhled oslavy respektuje hlasitost, mute a omezení pohybu a nemění ledger.
 
-Přehrávač zůstává při navigaci připojený. Hudbu spustíš gestem **Přehrát**. Adaptivní režim přechází mezi motivy Domů, šesti arén, Inventáře a Daily Hunt a původní a nový motiv přibližně 850 ms překrývá. Rychlá navigace používá krátkou prodlevu a při dalším přechodu ukončí předchozí doznívající zvuk. Přehrávač podporuje pevně zvolený soundtrack, vypnutou hudbu, vlastní skladbu v Rockstar, náhodné pořadí a opakování. Vlastní import zůstává v místní IndexedDB.
+Na dashboardu se při prvním vstupu v kartě zobrazí **Enter the Realm**. **Vstoupit se zvukem** jedním kliknutím odemkne zvuk a spustí hudbu při nastavené hlasitosti. **Vstoupit potichu** hudbu ponechá pozastavenou. Hudbu lze kdykoliv spustit tlačítkem **Přehrát**. Po obnově stránky přehrávač při rozběhnuté skladbě počká na další gesto a obnoví hudbu v aktuální lokaci, pokud zvuk a hudba zůstaly povolené.
+
+Přehrávač zůstává při navigaci připojený. Adaptivní režim přechází mezi motivy Domů, šesti arén, Inventáře a Daily Hunt a původní a nový motiv přibližně 850 ms překrývá. Rychlá navigace používá krátkou prodlevu a při dalším přechodu ukončí předchozí doznívající zvuk. Tlačítko **Adaptivní** uzamkne aktuální skladbu a **Uzamčeno** vrátí adaptivní režim. **Hudební knihovna** obsahuje původní motivy, Nokturna a vlastní skladby a umožňuje nastavit vlastní motiv Rockstaru. Pojmenovaná rozbalovací nabídka u skladby spravuje režim, opakování, náhodné pořadí, efekty a soustředění. Vlastní import zůstává v místní IndexedDB.
 
 Hudba a efekty mají samostatnou hlasitost. Mute tlumí oba kanály. Režim soustředění zastaví hudbu a potlačí nové efekty. Soukromé milníky mají samostatnou, výchozím nastavením vypnutou volbu. Zapnutí Soukromí přeruší právě znějící soukromé tóny.
 

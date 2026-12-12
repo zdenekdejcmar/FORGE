@@ -39,7 +39,7 @@ export default function DashboardPage() {
   const userId = user?.id ?? '';
   const qc = useQueryClient();
   const { hash, key } = useLocation();
-  const { feedback } = useForgeAudio();
+  const { feedback, entryPrompt } = useForgeAudio();
   const { settings: experience, variant } = useExperience();
   const enabled = !!token && !!userId;
   const inventory = useInventory(token, userId);
@@ -179,6 +179,7 @@ export default function DashboardPage() {
         {token && <WarriorSummary token={token} userId={userId} />}
         {token && <MysticTracker key={userId} token={token} detailLink />}
       </div>
+      {entryPrompt}
       <div className="day-column">
         <Guide auto />
         {token && <DailyJourney token={token} userId={userId} today={today} timeZone={settings.timeZone} record={todayCheckin.data}

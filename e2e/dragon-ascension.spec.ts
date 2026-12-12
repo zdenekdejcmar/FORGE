@@ -40,7 +40,10 @@ test('hero editor updates separate symbols and opens each integration guide', as
     await guide.getByText('Průvodce nastavením', {exact:true}).click();
     await expect(guide.locator('details')).toHaveAttribute('open', '');
     await expect(guide.getByRole('link', {name:/portál/i})).toBeVisible();
-    await expect(guide.getByText('NOT_CONFIGURED', {exact:true})).toBeVisible();
+    await expect(guide.locator('[data-state="NOT_CONFIGURED"]')).toBeVisible();
+    if (name === 'Instagram' || name === 'Discord · Asiru Army') {
+      await expect(guide.getByText(/^Krok [1-3]\./)).toHaveCount(3);
+    }
   }
   await page.goto('/realms/rockstar');
   await page.getByRole('link',{name:'Průvodce · YouTube',exact:true}).click();

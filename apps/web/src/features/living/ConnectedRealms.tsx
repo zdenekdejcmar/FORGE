@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isYouTubeSlot, type ConnectedProvider, type ConnectionStatus, type ConnectionView, type Metric } from '@forge/domain';
+import { useState } from 'react';
+import { isYouTubeSlot, type ConnectedProvider, type ConnectionStatus, type ConnectionView, type Metric, type YouTubePeriod } from '@forge/domain';
 import { api } from '../../lib/api';
 import { ActionButton, ActionLink, SectionHeading } from '../shell/ui';
 import { usePrivacyMode } from '../journal/ForgeTools';
@@ -71,9 +72,20 @@ export const connectionQuery = (token: string | null) => ({
   enabled: !!token,
 });
 
-function MetricList({ values }: { values: Metric[] }) {
+export function connectionPresentation({provider,status,snapshots}: ConnectionView) {
+  if (status === 'DISCONNECTED') return {code:'READY_TO_AUTHORIZE', label:provider === 'discord' ? 'Připraveno k ověření' : 'Připraveno k autorizaci'};
+  if (status === 'TOKEN_EXPIRED') return {code:'AUTHORIZATION_EXPIRED', label:'Autorizace vypršela'};
+  if (status === 'RATE_LIMITED') return {code:'TEMPORARILY_UNAVAILABLE', label:'Dočasně nedostupné'};
+  if (status !== 'CONNECTED' && snapshots[0]?.data.advisory === status) return {code:'CONNECTED_WITH_WARNINGS', label:'Připojeno s upozorněním'};
+  if (status === 'CONNECTED') return {code:status,label:'Připojeno'};
+  if (status === 'NOT_CONFIGURED') return {code:status,label:'Vyžaduje nastavení'};
+  if (status === 'AUTHORIZATION_REQUIRED') return {code:status,label:'Čeká na autorizaci'};
+  return {code:'ERROR',label:'Vyžaduje kontrolu'};
+}
+
+export function MetricList({ values }: { values: Metric[] }) {
   return values.length ? <dl className="obs-source-metrics">{values.map(({name,value,unit}) =>
-    <div key={name}><dt>{name}</dt><dd>{value.toLocaleString('cs-CZ')}{unit && ' ' + unit}</dd></div>)}</dl>
+    <div key={name}><dt>{name === 'Videa' ? 'Veřejná videa' : name}</dt><dd>{value.toLocaleString('cs-CZ')}{unit && ' ' + unit}</dd></div>)}</dl>
     : <p className="obs-empty">Služba neposkytla hodnoty.</p>;
 }
 
@@ -98,6 +110,9 @@ function SnapshotTrends({ snapshots }: { snapshots: ConnectionView['snapshots'] 
 
 export function RockstarConnections({ token }: { token: string }) {
   const privacy = usePrivacyMode();
+  const [channel, setChannel] = useState<'all' | 'youtube' | 'youtube-cz'>('all');
+  const [period, setPeriod] = useState<YouTubePeriod>(30);
+  const [videoOrder, setVideoOrder] = useState<'recent' | 'views'>('recent');
   const connections = useQuery(connectionQuery(privacy ? null : token));
   const client = useQueryClient();
   const sync = useMutation({
@@ -105,18 +120,52 @@ export function RockstarConnections({ token }: { token: string }) {
     onSuccess:(updated) => client.setQueryData<ConnectionView[]>(connectionQuery(token).queryKey,
       (current) => current?.map((row) => row.provider === updated.provider ? updated : row)),
   });
+  const youtube = connections.data?.filter(({provider}) => isYouTubeSlot(provider)) ?? [];
+  const totals = youtube.length === 2 ? ['Odběratelé','Videa','Zhlédnutí kanálu'].flatMap((name) => {
+    const values = youtube.map(({snapshots}) => snapshots[0]?.data.metrics.find((metric) => metric.name === name)?.value);
+    return values[0] !== undefined && values[1] !== undefined ? [{name,value:values[0]+values[1]}] : [];
+  }) : [];
   return <section className="panel" aria-label="Rockstar Command Center">
     <SectionHeading title="Rockstar Command Center"><ActionLink to="/integrations">Spravovat připojení</ActionLink></SectionHeading>
     {privacy && <p>Připojené účty a jejich metriky jsou v režimu soukromí skryté.</p>}
     {!privacy && connections.isPending && <p role="status">Načítám připojené účty…</p>}
     {connections.isError && <p role="alert">Data integrací se nepodařilo načíst. <ActionButton onClick={() => void connections.refetch()}>Načíst znovu</ActionButton></p>}
+    {!privacy && youtube.length > 0 && <div className="obs-progress-links" role="group" aria-label="Zobrazené kanály YouTube">
+      <ActionButton aria-pressed={channel === 'all'} onClick={() => setChannel('all')}>Společný přehled</ActionButton>
+      <ActionButton aria-pressed={channel === 'youtube'} onClick={() => setChannel('youtube')}>ASIRU EN</ActionButton>
+      <ActionButton aria-pressed={channel === 'youtube-cz'} onClick={() => setChannel('youtube-cz')}>ASIRU CZ</ActionButton>
+      <label>Období analytiky <select value={period} onChange={(event) => setPeriod(Number(event.target.value) as YouTubePeriod)}>
+        {([7,30,90] as const).map((days) => <option key={days} value={days}>{days} dní</option>)}
+      </select></label>
+      <label>Řazení načtených videí <select value={videoOrder} onChange={(event) => setVideoOrder(event.target.value === 'views' ? 'views' : 'recent')}>
+        <option value="recent">Nejnovější</option><option value="views">Nejsledovanější z načtených</option>
+      </select></label>
+    </div>}
+    {!privacy && channel === 'all' && totals.length > 0 && <section aria-label="Součty obou kanálů">
+      <h3>Součty obou kanálů</h3><p>Součet z jejich posledních snímků. Odběratelé se mohou překrývat.</p><MetricList values={totals}/>
+    </section>}
     <div className="obs-page-grid">
-      {!privacy && connections.data?.map(({provider,status,accountName,lastSync,snapshots}) => {
+      {!privacy && connections.data?.filter(({provider}) => channel === 'all' || provider === channel).map((connection) => {
+        const {provider,status,accountName,accountId,lastSync,snapshots} = connection;
         const info = connectionInfo[provider];
         const latest = snapshots[0]?.data;
+        const periodReport = latest?.periods?.[period];
+        const current = periodReport?.current ?? (period === 30 ? latest?.report : undefined);
+        const previous = periodReport?.previous;
+        const changes = current && previous ? current.metrics.flatMap((metric) => {
+          const comparing = previous.metrics.find(({name,unit}) => name === metric.name && unit === metric.unit);
+          return comparing ? [{...metric,value:Number((metric.value-comparing.value).toFixed(2)),unit:metric.unit === '%' ? 'p. b.' : metric.unit}] : [];
+        }) : [];
+        const items = latest?.items?.slice().sort((first,second)=>{
+          if (videoOrder === 'recent') return (second.publishedAt ?? '').localeCompare(first.publishedAt ?? '');
+          const views = (item:typeof first) => item.metrics.find(({name})=>name==='Zhlédnutí')?.value ?? -1;
+          return views(second)-views(first);
+        });
         return <article className="obs-stat-tile" key={provider}>
           <h3>{info.name}</h3>
-          <p>{accountName || connectionStatus[status]}</p>
+          {accountName && <p>{accountName}</p>}
+          {accountId && isYouTubeSlot(provider) && <p>Kanál · <code>{accountId}</code></p>}
+          <p>{connectionPresentation(connection).label}</p>
           {status !== 'NOT_CONFIGURED' && status !== 'DISCONNECTED' && <ActionButton disabled={sync.isPending} onClick={() => sync.mutate(provider)}>
             {sync.isPending && sync.variables === provider ? 'Synchronizuji…' : 'Obnovit metriky'}
           </ActionButton>}
@@ -126,10 +175,14 @@ export function RockstarConnections({ token }: { token: string }) {
             {latest.icon && <img className="obs-provider-icon" src={latest.icon} alt="" referrerPolicy="no-referrer" />}
             <p>{info.source} · stav při synchronizaci <time dateTime={lastSync}>{new Date(lastSync).toLocaleString('cs-CZ')}</time></p>
             <MetricList values={latest.metrics} />
-            {latest.report && <><h4>Výkon kanálu</h4><p>Období požadavku {latest.report.from} až {latest.report.to}</p>
-              <MetricList values={latest.report.metrics} /></>}
-            {!!latest.items?.length && <details><summary>Výkon obsahu při poslední synchronizaci</summary>
-              <ul className="living-list">{latest.items.map((item) => <li key={item.id}>
+            {current && <><h4>Výkon kanálu</h4><p>Období požadavku {current.from} až {current.to}</p>
+              <MetricList values={current.metrics} />
+              {previous && changes.length > 0 && <details><summary>Změna oproti období {previous.from} až {previous.to}</summary><MetricList values={changes}/></details>}
+            </>}
+            {isYouTubeSlot(provider) && !current && <p>Analytika za {period} dní je nedostupná. Přehled se aktualizuje po úspěšné synchronizaci.</p>}
+            {!!items?.length && <details><summary>Výkon obsahu při poslední synchronizaci</summary>
+              <ul className="living-list">{items.map((item) => <li key={item.id}>
+                {item.thumbnail && <img src={item.thumbnail} alt="" width={120} height={90} loading="lazy" decoding="async" referrerPolicy="no-referrer"/>}
                 {item.url ? <a href={item.url} rel="noreferrer">{item.title}</a> : <strong>{item.title}</strong>}
                 {item.publishedAt && <time dateTime={item.publishedAt}>{new Date(item.publishedAt).toLocaleDateString('cs-CZ')}</time>}
                 <MetricList values={item.metrics} />

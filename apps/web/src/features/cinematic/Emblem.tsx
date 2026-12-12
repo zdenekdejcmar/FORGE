@@ -11,8 +11,8 @@ const engravings: Record<SymbolId,string> = {
   dragon:'M56 19 65 12l-2 16-10 14-11 5c-8 3-8 10 0 13 8 4 18-3 19-9 4 13-7 20-18 18-14-2-21-13-17-23l10-17-13 8-8-7 14-3 8-11 5 7zM48 33l6-3m-20 9 5 4',
 };
 
-export function useVisibleDecoration() {
-  const ref = useRef<HTMLSpanElement>(null);
+export function useVisibleDecoration<Element extends HTMLElement = HTMLSpanElement>() {
+  const ref = useRef<Element>(null);
   const [visible,setVisible] = useState(false);
   useEffect(()=>{
     if (!ref.current || !('IntersectionObserver' in window)) return;
@@ -35,7 +35,11 @@ export function Emblem({id,quiet=false}:{id:SymbolId;quiet?:boolean}) {
         <stop offset=".68" stopColor={symbol.color}/><stop offset="1" stopColor="#fff7dc"/>
       </linearGradient></defs>
       <circle cx="40" cy="40" r="36" fill="#17121d" stroke={'url(#'+gradient+')'} strokeWidth="2"/>
+      <circle cx="40" cy="40" r="34" fill="none" stroke="#e9b880" strokeWidth=".32" opacity=".55"/>
+      <path d="M40 3l2 3-2 2-2-2Zm37 37-3 2-2-2 2-2ZM40 77l-2-3 2-2 2 2ZM3 40l3-2 2 2-2 2Z"
+        fill={'url(#'+gradient+')'}/>
       <circle className="cinematic-runes" cx="40" cy="40" r="32" fill="none" stroke={symbol.color} strokeDasharray="1 3 3 6" opacity=".8"/>
+      <circle cx="40" cy="40" r="28" fill="none" stroke="#a8786e" strokeWidth=".4" opacity=".53"/>
       <path d={engravings[id]} fill="none" stroke="#08060b" strokeWidth="4" strokeLinejoin="round" transform="translate(0 1)"/>
       <path d={engravings[id]} fill="none" stroke={'url(#'+gradient+')'} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>

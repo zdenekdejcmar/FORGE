@@ -120,7 +120,7 @@ export const realmEntries = pgTable('realm_entries', {
 
 export const characterEquipment = pgTable('character_equipment', {
   userId: uuid('user_id').notNull().references(() => users.id),
-  slot: text('slot', { enum: ['title', 'frame', 'emblem'] }).notNull(),
+  slot: text('slot', { enum: ['title', 'frame', 'emblem', 'companion'] }).notNull(),
   itemId: text('item_id').notNull(),
 }, (table) => ({
   equippedSlot: primaryKey({ columns: [table.userId, table.slot] }),

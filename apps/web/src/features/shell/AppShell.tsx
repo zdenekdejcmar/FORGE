@@ -8,6 +8,23 @@ import { useExperience } from '../cinematic/LivingExperience';
 import { useVisibleDecoration } from '../cinematic/Emblem';
 import './obsidian.css';
 
+const kingdomArt = '/art/living-world/living-kingdom.jpg';
+
+function RealmBackdrop({ art }: { art: string }) {
+  const [frame, setFrame] = useState<{ current: string; previous?: string }>({ current: art });
+  useEffect(() => {
+    const image = new Image();
+    image.onload = () => setFrame((value) => value.current === art ? value : { current: art, previous: value.current });
+    image.src = art;
+    return () => { image.onload = null; };
+  }, [art]);
+  return <div className="obs-realm-backdrop" aria-hidden="true">
+    {[...new Set([frame.previous, frame.current])].filter(Boolean).map((src) => <img key={src} src={src} alt=""
+      className={src === frame.current ? 'obs-realm-art-current' : src === frame.previous ? 'obs-realm-art-previous' : undefined}
+      onAnimationEnd={() => setFrame((value) => value.current === src && value.previous ? { current: src } : value)} />)}
+  </div>;
+}
+
 function locationGroup(path: string) {
   if (path.startsWith('/realms')) return '/arenas';
   if (path.startsWith('/warrior') || path === '/checkins') return '/stats';
@@ -37,6 +54,9 @@ export default function AppShell({ children, privacy, onPrivacy, onSearch, owner
   });
   const scene = realmIds.includes(deepRealm) ? deepRealm : pathname.startsWith('/warrior') ? 'warrior'
     : pathname === '/hunt' ? 'hunt' : pathname === '/inventory' ? 'inventory' : 'home';
+  const sceneArt = experience.wallpaper === 'moonrise' ? '/art/living-world/moonrise.jpg'
+    : experience.wallpaper === 'steel' || scene === 'hunt' ? '/art/living-world/dragon-wallpaper.jpg'
+    : scene === 'home' ? kingdomArt : `/art/${scene === 'inventory' ? 'warrior' : scene}.jpg`;
   const appNav = navigation.map(({ path, title: label, icon }) =>
     <Link key={path} to={path} aria-current={path === group ? 'page' : undefined} title={label}
       aria-label={label} className={path === group ? 'obs-nav-link current' : 'obs-nav-link'} onClick={() => more.current?.close()}>
@@ -52,6 +72,7 @@ export default function AppShell({ children, privacy, onPrivacy, onSearch, owner
   return <div className={`obs-shell${collapsed ? ' obs-shell-compact' : ''}`} lang="cs" data-scene={scene} data-wallpaper={wallpaper}
     data-wallpaper-variant={experience.wallpaper} data-atmosphere={experience.phase} data-decor-motion={experience.motion&&experience.active}
     data-material={experience.settings.material} data-ambient={experience.settings.ambient} data-ornament={experience.variant}>
+    {wallpaper !== 'off' && <RealmBackdrop art={sceneArt} />}
     <aside className="obs-sidebar">
       <Link to="/" className="obs-brand" aria-label="FORGE – Domů"><span className="obs-brand-mark"><Icon name="brand" size={25} /></span><strong>FORGE</strong></Link>
       <nav aria-label="Hlavní navigace">{appNav}</nav>

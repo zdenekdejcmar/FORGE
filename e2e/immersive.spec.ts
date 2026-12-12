@@ -3,6 +3,8 @@ import { test, expect } from '@playwright/test';
 import { qaApiUrl } from '../scripts/qa-environment';
 import { audioProfiles, synthesizeMusic } from '../apps/web/src/features/audio/synthesis';
 
+test.use({ video:'on' });
+
 test('audio follows navigation, respects focus, and persists imported audio and preferences', async ({ page }) => {
   page.on('pageerror',(error) => console.error('Browser error:',error.message));
   const signup = await page.request.post(`${qaApiUrl}/auth/register`, {
@@ -24,8 +26,17 @@ test('audio follows navigation, respects focus, and persists imported audio and 
     const instances: HTMLAudioElement[] = [];
     Object.defineProperty(window,'outgoingAudio',{value:instances});
     const NativeAudio = window.Audio;
+    const observed = { crossfade:false };
+    Object.defineProperty(window,'observedAudio',{value:observed});
     window.Audio = class extends NativeAudio {
-      constructor(src?: string) { super(src); instances.push(this); }
+      constructor(src?: string) {
+        super(src);
+        instances.push(this);
+        this.addEventListener('volumechange',()=>{
+          const incoming=document.querySelector('audio');
+          if (incoming && !incoming.paused && !this.paused && incoming.volume>0 && this.volume>0) observed.crossfade=true;
+        });
+      }
     };
   }, session);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -34,9 +45,9 @@ test('audio follows navigation, respects focus, and persists imported audio and 
   const audio = page.locator('audio');
   await expect(page.getByRole('button', { name: 'Přehrát', exact: true })).toBeVisible();
   expect(await audio.evaluate((element) => element.paused)).toBe(true);
-  await page.getByRole('button', { name: 'Zapnout zvuk' }).click();
-  await page.getByRole('button', { name: 'Přehrát', exact: true }).click();
+  await page.getByRole('button', { name: 'Vstoupit se zvukem' }).click();
   await expect.poll(() => audio.evaluate((element) => element.currentTime)).toBeGreaterThan(0);
+  await expect.poll(() => audio.evaluate((element) => element.muted)).toBe(false);
   const source = await audio.getAttribute('src');
 
   await page.getByRole('link', { name: 'Questy', exact: true }).click();
@@ -51,7 +62,11 @@ test('audio follows navigation, respects focus, and persists imported audio and 
     const decks = (window as unknown as {outgoingAudio:HTMLAudioElement[]}).outgoingAudio;
     return decks.length > 0;
   })).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>(window as unknown as {observedAudio:{crossfade:boolean}}).observedAudio.crossfade)).toBe(true);
+  await page.getByRole('button',{name:'Uzamknout aktuální skladbu'}).click();
   await page.getByRole('navigation',{name:'Hlavní navigace'}).getByRole('link',{name:'Questy',exact:true}).click();
+  await expect(page.locator('.audio-settings > summary')).toHaveText('Mystic Sanctuary');
+  await page.getByRole('button',{name:'Přepnout na adaptivní hudbu'}).click();
   await expect(page.locator('.audio-settings > summary')).toHaveText('Obsidian Dragon');
   await expect.poll(() => audio.evaluate((element) => element.paused)).toBe(false);
   await expect.poll(() => page.evaluate(() => {
@@ -67,12 +82,15 @@ test('audio follows navigation, respects focus, and persists imported audio and 
   await expect(reward).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Další skladba' }).click();
-  await page.locator('.audio-settings > summary').click();
   const settings = page.getByRole('contentinfo', { name: 'Ovládání zvuku' });
-  await expect(settings.getByLabel('Playlist')).toHaveValue('sanctuary');
+  await settings.getByRole('button',{name:'Hudební knihovna'}).click();
+  const library=page.getByRole('dialog',{name:'Hudební knihovna'});
+  await expect(library.getByLabel('Playlist')).toHaveValue('sanctuary');
   const wave = Buffer.from(await synthesizeMusic(audioProfiles[0]).arrayBuffer());
-  await settings.getByLabel(/Importovat vlastní/).setInputFiles({ name: 'Original-QA.wav', mimeType: 'audio/wav', buffer: wave });
-  await expect(settings.getByLabel('Playlist').getByRole('option', { name: 'Original-QA.wav' })).toHaveCount(1);
+  await library.getByLabel(/Importovat vlastní/).setInputFiles({ name: 'Original-QA.wav', mimeType: 'audio/wav', buffer: wave });
+  await expect(library.getByLabel('Playlist').getByRole('option', { name: 'Original-QA.wav' })).toHaveCount(1);
+  await library.getByRole('button',{name:'Zavřít'}).click();
+  await page.locator('.audio-settings > summary').click();
   await settings.getByLabel('Hudba', { exact: true }).fill('24');
   await settings.getByLabel('Režim soustředění').check();
   await expect.poll(() => audio.evaluate((element) => element.paused)).toBe(true);
@@ -81,7 +99,9 @@ test('audio follows navigation, respects focus, and persists imported audio and 
   await page.locator('.audio-settings > summary').click();
   await expect(settings.getByLabel('Režim soustředění')).toBeChecked();
   await expect(settings.getByLabel('Hudba', { exact: true })).toHaveValue('24');
-  await expect(settings.getByLabel('Playlist').getByRole('option', { name: 'Original-QA.wav' })).toHaveCount(1);
+  await settings.getByRole('button',{name:'Hudební knihovna'}).click();
+  await expect(library.getByLabel('Playlist').getByRole('option', { name: 'Original-QA.wav' })).toHaveCount(1);
+  await library.getByRole('button',{name:'Zavřít'}).click();
   await settings.getByLabel('Režim soustředění').uncheck();
   await settings.getByRole('button', { name: 'Ztlumit' }).click();
   await expect.poll(() => audio.evaluate((element) => element.muted)).toBe(true);
@@ -92,4 +112,29 @@ test('audio follows navigation, respects focus, and persists imported audio and 
   await page.getByRole('navigation', { name: 'Hlavní navigace' }).getByRole('link', { name: 'Domů', exact: true }).click();
   await page.reload();
   await expect(page.getByText('Strážce výhně', { exact: true })).toBeVisible();
+});
+
+test('silent entry never starts music and explicit controls can start and pause it',async({page})=>{
+  const signup=await page.request.post(`${qaApiUrl}/auth/register`,{data:{email:`quiet-${randomUUID()}@forge.test`,password:'TestPass123!'}});
+  expect(signup.status()).toBe(201);
+  const session=await signup.json();
+  expect((await page.request.post(`${qaApiUrl}/character`,{headers:{Authorization:`Bearer ${session.token}`},data:{name:'Quiet QA'}})).status()).toBe(201);
+  await page.addInitScript(({token,user})=>{
+    localStorage.setItem('forge-token',token);
+    localStorage.setItem('forge-user',JSON.stringify(user));
+    localStorage.setItem('forge-guide:dismissed:'+user.id,'1');
+  },session);
+  await page.goto('/');
+  const audio=page.locator('audio');
+  await page.getByRole('button',{name:'Vstoupit potichu'}).click();
+  await expect(page.getByRole('region',{name:'Enter the Realm'})).toHaveCount(0);
+  await page.getByRole('navigation',{name:'Hlavní navigace'}).getByRole('link',{name:'Questy',exact:true}).click();
+  expect(await audio.evaluate((element)=>element.paused&&element.muted)).toBe(true);
+  await page.getByRole('button',{name:'Zapnout zvuk'}).click();
+  await page.getByRole('button',{name:'Přehrát',exact:true}).click();
+  await expect.poll(()=>audio.evaluate((element)=>element.currentTime)).toBeGreaterThan(0);
+  await page.getByRole('button',{name:'Pozastavit'}).click();
+  await expect.poll(()=>audio.evaluate((element)=>element.paused)).toBe(true);
+  await page.reload();
+  expect(await audio.evaluate((element)=>element.paused)).toBe(true);
 });

@@ -1,4 +1,5 @@
-.forge-experience { padding-bottom: max(6.5rem, env(safe-area-inset-bottom)); }
+.forge-experience { padding-bottom: calc(var(--audio-dock-height, 6.5rem) + 1rem); }
+.forge-experience .forge-feedback { margin-bottom: max(0px, calc(var(--audio-dock-height, 70px) - 70px)); }
 .forge-audio {
   position: fixed;
   z-index: 8;
@@ -10,6 +11,23 @@
   border-top: 1px solid #81674a;
 }
 .audio-transport { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem; }
+.audio-entry { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem;
+  min-width:0; padding:.65rem; background:#221923ed; border:1px solid #977650; border-radius:.6rem; }
+.audio-entry strong { color:#f0d39e; font:700 1.2rem Georgia,serif; padding-inline:.35rem; }
+.audio-volume { display:flex; align-items:center; gap:.35rem; color:#f1ddc2; font-size:.8rem; }
+.audio-volume input { width:5.25rem; accent-color:#d29e64; }
+.audio-mode[aria-pressed='true'] { color:#efc88b; border-color:#94704f; }
+.audio-library { width:min(35rem,calc(100vw - 2rem)); max-height:80vh; overflow:auto; color:#f3eef5;
+  padding:1.25rem; border:1px solid #b59059; border-radius:.7rem; background:radial-gradient(ellipse at 10% 0%,#3e2a35,#221824 62%); }
+.audio-library[open], .audio-library label { display:grid; gap:.6rem; }
+.audio-library::backdrop { background:#120d16d9; }
+.audio-library header { display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+.audio-library h2 { margin:0; color:#efc88b; }
+.audio-library :is(select,input) { width:100%; min-width:0; }
+@media (max-width:1000px) {
+  .forge-experience:has(.obs-shell):has(.forge-audio) { padding-bottom:calc(var(--obs-mobile-nav) + var(--audio-dock-height, 71px) + 1rem); }
+  .audio-entry { font-size:.85rem; }
+}
 .forge-audio button, .forge-audio summary { min-height: 44px; }
 .forge-audio summary { max-width: min(85vw, 22rem); padding: .65rem; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #efc88b; }
 .audio-options {

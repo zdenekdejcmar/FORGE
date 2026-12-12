@@ -10,6 +10,7 @@ import { useForgeAudio } from '../audio/ForgeAudio';
 import { Icon } from '../shell/ui';
 import CharacterViewer from './CharacterViewer';
 import { useEras } from '../shell/EraEditor';
+import CompanionPortrait from '../hunt/CompanionPortrait';
 const rarityNames = {common:'Běžná', rare:'Vzácná', epic:'Epická', legendary:'Legendární'};
 
 export default function InventoryPage() {
@@ -50,7 +51,9 @@ export default function InventoryPage() {
         const worn = result.equipped[item.slot] === item.id;
         const selected = equipment.find((candidate) => candidate.id === result.equipped[item.slot]);
         return <li className={unlocked ? 'inventory-card earned' : 'inventory-card'} data-rarity={item.rarity} data-item={item.id} key={item.id}>
-          <div className="equipment-illustration" aria-hidden="true"><Icon name={item.slot === 'title' ? 'trophy' : item.slot === 'frame' ? 'character' : 'shield'} size={48}/></div>
+          {item.slot === 'companion' ? <CompanionPortrait id={item.id}/> : <div className="equipment-illustration" aria-hidden="true">
+            <Icon name={item.slot === 'title' ? 'trophy' : item.slot === 'frame' ? 'character' : 'shield'} size={48}/>
+          </div>}
           <span>{rarityNames[item.rarity]}</span>
           <span>{slotNames[item.slot]}</span><strong>{item.glyph && <span aria-hidden="true">{item.glyph} </span>}{item.name}</strong>
           <span>{worn ? 'Nasazeno' : unlocked ? 'Odemčeno' : item.requirement}</span>

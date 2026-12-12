@@ -8,6 +8,9 @@ export const effectNotes = {
   checkin: [349.23, 523.25, 698.46],
   opponent: [146.83, 220, 293.66, 440],
   achievement: [293.66, 369.99, 440, 587.33],
+  itemEquipped: [196, 293.66],
+  rareItem: [246.94, 369.99, 554.37, 739.99],
+  companion: [261.63, 392, 493.88, 587.33],
   mystic: [440, 587.33, 659.25, 880],
 } as const;
 export type Effect = keyof typeof effectNotes;

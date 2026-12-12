@@ -30,7 +30,8 @@ test('Obsidian UI screenshot matrix with synthetic data', async ({ page }) => {
   const quest = await post('/quests', { arenaId, title: 'Napsat první kapitolu', type: 'DAILY', difficulty: 'NORMAL', xpReward: 50 });
   expect(quest.ok()).toBeTruthy();
   expect((await post('/daily/checkin', { questId: (await quest.json()).id, energy: 4, states: { SLEEP: 'REST' } })).ok()).toBeTruthy();
-  if (stage === 'after' && /(?:living-world|cinematic-soul)-visual$/.test(directory)) {
+  const kingdom = stage === 'after' && directory.endsWith('living-kingdom-visual');
+  if (stage === 'after' && /(?:living-world|cinematic-soul|living-kingdom)-visual$/.test(directory)) {
     const day = await (await page.request.get(qaApiUrl + '/private/hunt',{headers})).json();
     const target = {title:'Popsat další krok v projektu', condition:'Jeden zapsaný krok', difficulty:'HARD', arenaId,
       questId:null,creatureId:'golem',source:'forge-original'};
@@ -38,6 +39,12 @@ test('Obsidian UI screenshot matrix with synthetic data', async ({ page }) => {
     const win = {result:'Dokončený návrh první kapitoly',arenaId,questId:null,plannedSlot:null,creatureId:'construct',source:'forge-original'};
     expect((await page.request.put(qaApiUrl + '/private/hunt/evening',{headers,data:{day:day.day,revision:0,
       value:{wins:{main:win},gratitude:'Čas na tvorbu',reflection:'',lesson:'',mood:'Klid'}}})).ok()).toBeTruthy();
+  }
+  if (kingdom) {
+    const starter = await post('/quests',{arenaId,title:'Odměna pro snímek náhrdelníku',type:'SIDE',difficulty:'NORMAL',xpReward:1300});
+    expect(starter.ok()).toBeTruthy();
+    expect((await post('/quests/' + (await starter.json()).id + '/complete')).ok()).toBeTruthy();
+    expect((await page.request.put(qaApiUrl+'/inventory/title',{headers,data:{itemId:'forge-warden'}})).ok()).toBeTruthy();
   }
   await page.addInitScript(({token,user,cinematic}) => {
     localStorage.setItem('forge-token',token);
@@ -72,9 +79,22 @@ test('Obsidian UI screenshot matrix with synthetic data', async ({ page }) => {
       }
       if (stage === 'after') expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `${name} ${width}px`).toBeLessThanOrEqual(width);
       await page.screenshot({path: `${directory}/${stage}/${width}x${height}/${name}.png`,fullPage:true});
+      if (kingdom && name === 'dashboard') {
+        const art = page.locator('.obs-realm-art-current');
+        await expect(art).toHaveAttribute('src','/art/living-world/living-kingdom.jpg');
+        await expect.poll(() => art.evaluate((node) => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+        await expect(page.locator('.obs-realm-backdrop')).toHaveCSS('position','fixed');
+        await page.screenshot({path:`${directory}/${stage}/${width}x${height}/viewport.png`});
+      }
     }
     if (stage === 'after' && (width === 1920 || width === 375)) {
       await page.goto('/');
+      if (kingdom) {
+        await page.getByRole('button',{name:'RED ALERT'}).click();
+        await expect(page.getByRole('heading',{name:'Odlož telefon'})).toBeVisible();
+        await page.screenshot({path:`${directory}/${stage}/${width}x${height}/red-alert.png`});
+        await page.getByRole('dialog',{name:'RED ALERT'}).getByRole('button',{name:'Zavřít'}).click();
+      }
       await page.getByRole('button', { name: 'Odkrýt' }).click();
       await expect(page.getByText('Sexuální disciplína', { exact: true })).toBeVisible();
       await page.screenshot({path: `${directory}/${stage}/${width}x${height}/tracker.png`,fullPage:true});
