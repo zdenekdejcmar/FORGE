@@ -151,6 +151,7 @@ export function AchievementsPage() {
   const [filter, setFilter] = useState('all');
   const inventory = useInventory(token, user?.id);
   const records = useQuery({ queryKey: ['warrior',user?.id,'records'], queryFn: () => api.warriorRecords(token!), enabled: !!token && !!user });
+  const companionProgress = useQuery({ queryKey: ['companion-progress',user?.id], queryFn: () => api.companionProgress(token!), enabled: !!token && !!user });
   return <main className="page-shell obs-page">
     <header className="obs-page-title"><h1>Achievementy</h1></header>
     <section className="panel"><SectionHeading title="Síň trofejí">
@@ -169,10 +170,14 @@ export function AchievementsPage() {
       {filter !== 'records' && inventory.data && <><h3>Odměny postavy</h3>
         <div className="obs-page-grid">{equipment.map((item) => {
           const earned = inventory.data.unlocked.includes(item.id);
+          const progress = companionProgress.data?.find(({id}) => id === item.id);
           return <Link key={item.id} className={`obs-trophy-card${earned ? '' : ' locked'}`} data-rarity={item.rarity} data-item={item.id} to="/inventory">
             <div className="equipment-illustration" aria-hidden="true"><Icon name={item.slot === 'emblem' ? 'shield' : 'trophy'} size={32}/></div>
             <span className="obs-status">{{common:'Běžná',rare:'Vzácná',epic:'Epická',legendary:'Legendární'}[item.rarity]} · {earned ? 'Odemčeno' : 'Uzamčeno'}</span>
             <strong>{item.name}</strong><small>{item.requirement}</small>
+            {progress && <small>{progress.quests} z {item.completedQuests} dokončených questů
+              {progress.needsRecord && ` · ${progress.hasRecord ? 'rekord zaznamenán' : 'čeká na rekord'}`}</small>}
+            {progress?.unlockedAt && <small>Podmínky splněny {displayDate(progress.unlockedAt)}</small>}
           </Link>;
         })}</div></>}
     </section>

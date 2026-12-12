@@ -19,6 +19,8 @@ test('links a bestiary encounter to a real quest and earns a persistent companio
   const planned=await newQuest('Silový trénink');
   const {id:questId}=await planned.json();
   expect((await equip()).status()).toBe(403);
+  expect((await (await get('/inventory/companion-progress')).json()).find(({id})=>id==='obsidian-whelp'))
+    .toMatchObject({quests:0,unlockedAt:null});
   await page.addInitScript(({token,user})=>{
     localStorage.setItem('forge-token',token);
     localStorage.setItem('forge-user',JSON.stringify(user));
@@ -54,6 +56,11 @@ test('links a bestiary encounter to a real quest and earns a persistent companio
     expect((await post('/quests/'+id+'/complete')).ok()).toBeTruthy();
   }
   const xpBefore=(await (await get('/progress/character')).json()).totalXp;
+  expect((await (await get('/inventory/companion-progress')).json()).find(({id})=>id==='obsidian-whelp'))
+    .toMatchObject({quests:5,unlockedAt:expect.any(String)});
+  await page.goto('/achievements');
+  const companionReward=page.getByRole('link').filter({hasText:'Obsidian Whelp'});
+  await expect(companionReward.getByText('5 z 5 dokončených questů')).toBeVisible();
   await page.goto('/inventory');
   await page.getByRole('combobox',{name:'Slot',exact:true}).selectOption('companion');
   await page.getByRole('button',{name:'Nasadit Obsidian Whelp'}).click();

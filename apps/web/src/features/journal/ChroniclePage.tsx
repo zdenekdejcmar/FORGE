@@ -7,9 +7,11 @@ import { useAuth } from '../auth/AuthContext';
 import { displayDate, kilograms } from '../living/WarriorPage';
 import { usePrivacyMode } from './ForgeTools';
 import PrivateJournal from './PrivateJournal';
+import { useEras } from '../shell/EraEditor';
+import { Icon } from '../shell/ui';
 
 const labels: Record<ChronicleKind, string> = {
-  quest: 'Quest', xp: 'XP', record: 'Silový rekord', opponent: 'Protivník', checkin: 'Check-in',
+  quest: 'Quest', xp: 'XP', record: 'Silový rekord', opponent: 'Protivník', checkin: 'Check-in', era:'Éra',
 };
 const details: Record<string, string> = {
   ACTIVE: 'Aktivní', COMPLETED: 'Dokončený', ABANDONED: 'Opuštěný', DRAFT: 'Koncept',
@@ -26,6 +28,7 @@ function eventText(event: ChronicleEvent) {
   if (event.kind === 'quest') return <><Link to={`/quests?focus=${event.id}`}>{event.label}</Link><small>{details[event.detail ?? '']}</small></>;
   if (event.kind === 'xp') return <><strong>{event.amount! >= 0 ? '+' : ''}{event.amount} XP</strong><small>{details[event.detail ?? '']}</small></>;
   if (event.kind === 'checkin') return <Link to="/checkins">Uzavřený den</Link>;
+  if (event.kind === 'era') return <Link to="/character">Začátek éry · {event.label}</Link>;
   return <strong>Protivník poražen</strong>;
 }
 
@@ -94,19 +97,28 @@ export default function ChroniclePage() {
   const period = chroniclePeriods.includes(periodParam) ? periodParam : 'week';
   const arenaParam = params.get('arenaId');
   const arenaId = arenaParam && /^[\da-f-]{36}$/i.test(arenaParam) ? arenaParam : undefined;
+  const eraParam = params.get('eraId');
+  const eraId = eraParam && /^[\da-f-]{36}$/i.test(eraParam) ? eraParam : undefined;
   const [openJournal, setOpenJournal] = useState(() => params.get('open') === 'private' && !privacyMode);
   useEffect(() => { if (privacyMode) setOpenJournal(false); }, [privacyMode]);
 
   const arenas = useQuery({ queryKey: ['arenas'], queryFn: () => api.getArenas(token!), enabled: !!token && !!user });
+  const eras = useEras(token);
   const log = useInfiniteQuery({
-    queryKey: ['chronicle', user?.id, period, arenaId, kind],
-    queryFn: ({ pageParam }) => api.chronicle(token!, { period, arenaId, kind, offset: pageParam }),
+    queryKey: ['chronicle', user?.id, period, arenaId, eraId, kind],
+    queryFn: ({ pageParam }) => api.chronicle(token!, { period, arenaId, eraId, kind, offset: pageParam }),
     initialPageParam: 0,
     getNextPageParam: (page) => page.next ?? undefined,
     enabled: !!token && !!user,
   });
   const summary = log.data?.pages[0]?.summary;
   const events = log.data?.pages.flatMap((page) => page.events);
+  const days = new Map<string, ChronicleEvent[]>();
+  for (const event of events ?? []) {
+    const group = days.get(event.day);
+    if (group) group.push(event);
+    else days.set(event.day, [event]);
+  }
   function filter(key: string, value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value); else next.delete(key);
@@ -129,6 +141,9 @@ export default function ChroniclePage() {
         <label>Aréna questu<select value={arenaId ?? ''} onChange={(event) => filter('arenaId', event.target.value)}>
           <option value="">Všechny</option>{arenas.data?.map((arena) => <option key={arena.id} value={arena.id}>{arena.name}</option>)}
         </select></label>
+        {eras.data?.some(({startsOn})=>startsOn) && <label>Éra<select value={eraId ?? ''} onChange={(event) => filter('eraId', event.target.value)}>
+          <option value="">Všechny</option>{eras.data.filter(({startsOn})=>startsOn).map((era) => <option key={era.id} value={era.id}>{era.name}</option>)}
+        </select></label>}
       </div>
       {summary && <dl className="chronicle-summary">
         <div><dt>XP</dt><dd>{summary.xp}</dd></div><div><dt>Dokončené questy</dt><dd>{summary.quests}</dd></div>
@@ -138,11 +153,12 @@ export default function ChroniclePage() {
       {log.isPending && <p role="status">Načítám kroniku…</p>}
       {log.isError && <p role="alert">Kroniku se nepodařilo načíst. <button onClick={() => void log.refetch()}>Načíst znovu</button></p>}
       {events?.length === 0 && <p>Pro tento výběr nejsou žádné záznamy.</p>}
-      <ul className="chronicle-events">{events?.map((event) => <li key={`${event.kind}:${event.id}`}>
-        <time dateTime={event.occurredAt}>{displayDate(event.day)}</time>
-        <span>{labels[event.kind]}</span>
-        <div>{eventText(event)}</div>
-      </li>)}</ul>
+      <div className="chronicle-days">{[...days].map(([day,group]) => <section className="chronicle-day" key={day} aria-label={displayDate(day)}>
+        <h3><span aria-hidden="true"><Icon name="brand" size={19}/></span><time dateTime={day}>{displayDate(day)}</time></h3>
+        <ul className="chronicle-events">{group.map((event) => <li key={`${event.kind}:${event.id}`} data-kind={event.kind}>
+          <span>{labels[event.kind]}</span><div>{eventText(event)}</div>
+        </li>)}</ul>
+      </section>)}</div>
       {log.hasNextPage && <button disabled={log.isFetchingNextPage} onClick={() => void log.fetchNextPage()}>
         {log.isFetchingNextPage ? 'Načítám…' : 'Načíst starší události'}
       </button>}

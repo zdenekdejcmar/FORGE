@@ -1,5 +1,7 @@
 # FORGE
 
+**Living Kingdom** rozšiřuje Daily Hunt, postavu, audio a kroniku. Na existující instalaci Cinematic Soul po ověření databáze a záloze spusť `pnpm db:migrate --living-kingdom-only`. [Release report](docs/LIVING_KINGDOM_RELEASE.md)
+
 **Cinematic Soul** je dostupný v **Nastavení → Cinematic Experience**. Filmařský preset je volitelný. Integrace podporují samostatné sloty YouTube EN a CZ. [Rozsah checkpointu](docs/RELEASE_REPORT.md), [návod k autorizaci](docs/CONNECTED_REALMS.md)
 
 > Turn real-world goals into quests, skills and measurable character progression.

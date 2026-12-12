@@ -11,6 +11,12 @@ test('chronicle, Ctrl+K, Privacy Mode and manual export', async ({ page }, testI
   const session = await signup.json();
   const headers = { Authorization: `Bearer ${session.token}` };
   expect((await page.request.post(`${qaApiUrl}/character`, { headers, data: { name: 'Chronicle QA' } })).status()).toBe(201);
+  const startsOn = new Intl.DateTimeFormat('sv-SE', { timeZone:'Europe/Prague', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
+  const era = await page.request.put(`${qaApiUrl}/character/eras`, { headers, data: {
+    activeId:null, mode:'start', name:'Éra kroniky QA', startsOn, motto:null, reflection:'Soukromá reflexe éry QA',
+  } });
+  expect(era.ok()).toBeTruthy();
+  const {id:eraId} = await era.json();
   const arena = await page.request.post(`${qaApiUrl}/arenas`, { headers, data: { name: 'Bookkeeping', slug: 'bookkeeping' } });
   const quest = await page.request.post(`${qaApiUrl}/quests`, {
     headers, data: { arenaId: (await arena.json()).id, title: 'Verify the ledger', type: 'DAILY', difficulty: 'NORMAL', xpReward: 100 },
@@ -34,6 +40,11 @@ test('chronicle, Ctrl+K, Privacy Mode and manual export', async ({ page }, testI
 
   await page.goto('/journal');
   await expect(page.getByRole('link', { name: 'Verify the ledger' })).toBeVisible();
+  await page.getByRole('combobox',{name:'Éra',exact:true}).selectOption(eraId);
+  await expect(page.getByRole('link',{name:'Začátek éry · Éra kroniky QA'})).toBeVisible();
+  await expect(page.getByText('Soukromá reflexe éry QA')).toHaveCount(0);
+  const unknownEra = await page.request.get(`${qaApiUrl}/chronicle?eraId=${randomUUID()}`, {headers});
+  expect((await unknownEra.json()).events).toEqual([]);
   await page.getByLabel('Kategorie').selectOption('xp');
   await expect(page.getByText('+100 XP', { exact: true })).toBeVisible();
   await expect(page.getByText('Private journal fixture')).toHaveCount(0);

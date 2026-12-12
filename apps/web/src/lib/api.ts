@@ -146,12 +146,15 @@ export const api = {
     request<Character>('/character', { method: 'PATCH', body: JSON.stringify(payload) }, token),
   journalDates: (token: string) => request<{ id: string; entryDate: string }[]>('/journal', {}, token),
   inventory: (token: string) => request<Inventory>('/inventory', {}, token),
+  companionProgress: (token: string) => request<{id:string; quests:number; needsRecord:boolean; hasRecord:boolean; unlockedAt:string|null}[]>(
+    '/inventory/companion-progress', {}, token),
   equip: (token: string, slot: EquipmentSlot, itemId: string | null) =>
     request<void>(`/inventory/${slot}`, { method: 'PUT', body: JSON.stringify({ itemId }) }, token),
-  chronicle: (token: string, filter: { period: ChroniclePeriod; kind?: ChronicleKind; arenaId?: string; offset: number }) => {
+  chronicle: (token: string, filter: { period: ChroniclePeriod; kind?: ChronicleKind; arenaId?: string; eraId?: string; offset: number }) => {
     const params = new URLSearchParams({ period: filter.period, offset: String(filter.offset) });
     if (filter.kind) params.set('kind', filter.kind);
     if (filter.arenaId) params.set('arenaId', filter.arenaId);
+    if (filter.eraId) params.set('eraId', filter.eraId);
     return request<ChroniclePage>(`/chronicle?${params}`, {}, token);
   },
   search: (token: string, query: string, signal: AbortSignal, screenShare = false) =>

@@ -10,6 +10,7 @@ const filters = z.object({
   period: z.enum(chroniclePeriods).default('week'),
   kind: z.enum(chronicleKinds).optional(),
   arenaId: z.string().uuid().optional(),
+  eraId: z.string().uuid().optional(),
   offset: z.coerce.number().int().min(0).optional().default(0),
 }).strict();
 
@@ -40,6 +41,9 @@ const chronicleRoutes: FastifyPluginAsync = async (app) => {
         UNION ALL
         SELECT id, 'checkin', resolved_at, NULL, NULL, NULL, NULL FROM daily_checkins
           WHERE user_id = ${userId} AND resolved_at IS NOT NULL
+        UNION ALL
+        SELECT id, 'era', starts_on::timestamp AT TIME ZONE ${zone}, NULL, name, NULL, NULL FROM character_eras
+          WHERE user_id = ${userId} AND starts_on IS NOT NULL
       ), filtered AS (
         SELECT id, kind, occurred_at AS "occurredAt", (occurred_at AT TIME ZONE ${zone})::date::text AS day,
           arena_id AS "arenaId", label, detail, amount
@@ -47,6 +51,11 @@ const chronicleRoutes: FastifyPluginAsync = async (app) => {
         WHERE true
           ${start ? sql`AND (occurred_at AT TIME ZONE ${zone})::date >= ${start}::date` : sql``}
           ${filter.arenaId ? sql`AND arena_id = ${filter.arenaId}` : sql``}
+          ${filter.eraId ? sql`AND EXISTS (
+            SELECT 1 FROM character_eras e WHERE e.id = ${filter.eraId} AND e.user_id = ${userId} AND e.starts_on IS NOT NULL
+              AND (occurred_at AT TIME ZONE ${zone})::date >= e.starts_on
+              AND (e.ends_on IS NULL OR (occurred_at AT TIME ZONE ${zone})::date < e.ends_on)
+          )` : sql``}
       )
       SELECT COALESCE((
         SELECT jsonb_agg(to_jsonb(page) ORDER BY "occurredAt" DESC, kind, id)

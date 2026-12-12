@@ -29,9 +29,15 @@
 .chronicle-filters label { display: grid; gap: .2rem; max-width: 100%; }
 .chronicle-summary div { flex: 1 1 7rem; padding: .65rem; border: 1px solid #67564f; border-radius: .35rem; }
 .chronicle-summary dd { margin: .2rem 0 0; font-size: 1.2rem; font-weight: 650; color: #efc88b; }
-.chronicle-events li { display: grid; grid-template-columns: minmax(5.5rem, auto) minmax(6rem, auto) minmax(0, 1fr); gap: .45rem .8rem; padding: .7rem 0; border-top: 1px solid #67564f; overflow-wrap: anywhere; }
+.chronicle-days { display:grid; gap:1rem; }
+.chronicle-day { border:1px solid #86634d; border-radius:.6rem; padding:.75rem clamp(.8rem,2vw,1.35rem); background:
+  linear-gradient(90deg,#241a24 25%,#241a24ed 62%,#21171bb8),url('/art/living-world/living-kingdom.jpg') right center / cover; }
+.chronicle-day h3 { display:flex; align-items:center; gap:.65rem; margin:.2rem 0; font:700 1.65rem/1.2 var(--obs-heading); color:#ffe3b0; }
+.chronicle-day h3 span { display:grid; place-items:center; width:2.1rem; height:2.1rem; border:1px solid #a87a50; border-radius:50%; background:#4d3025; }
+.chronicle-events li { display:grid; grid-template-columns:minmax(5.5rem,8rem) minmax(0,1fr); gap:.45rem .8rem; padding:.7rem 0; border-top:1px solid #67564f; overflow-wrap:anywhere; }
+.chronicle-events li > span { color:#e4cbaa; }
+.chronicle-events li[data-kind='record'] > span { color:#d5c6e7; }
 .chronicle-events small { display: block; color: #c9c0d0; }
 @media (max-width: 480px) {
-  .chronicle-events li { grid-template-columns: 1fr 1fr; }
-  .chronicle-events li > div { grid-column: 1 / -1; }
+  .chronicle-events li { grid-template-columns:1fr; gap:.15rem; }
 }

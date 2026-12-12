@@ -1,4 +1,4 @@
-export const chronicleKinds = ['quest', 'xp', 'record', 'opponent', 'checkin'] as const;
+export const chronicleKinds = ['quest', 'xp', 'record', 'opponent', 'checkin', 'era'] as const;
 export const chroniclePeriods = ['today', 'week', 'all'] as const;
 export type ChronicleKind = typeof chronicleKinds[number];
 export type ChroniclePeriod = typeof chroniclePeriods[number];
