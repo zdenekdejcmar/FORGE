@@ -1,5 +1,11 @@
 # Golden Blade · Obsidian UI
 
+## Cinematic Soul
+
+Sdílené povrchy používají Ancient Gold, Blood Ruby, Mystic Amethyst, Royal Emerald, Arcane Sapphire, Obsidian Steel, Crimson Garnet a Molten Bronze. `cinematic.css` kombinuje gradient, broušený kov, osvětlenou hranu a lokální akcent. Rubín označuje RED ALERT. Osm materiálů sdílí světelnou geometrii a hranice panelů.
+
+Nastavení nabízí ilustraci lokace, Síň za svitu měsíce a rytý obsidián. Day & Night přidává tón podle místního času. Filmařský preset je volitelný. Kompozice zůstávají čitelné i s vypnutou dekorací. SVG ornamenty a ambientní vrstva pozastavují pohyb mimo zorné pole, mimo aktivní záložku a při RED ALERT. Ovládání v aplikaci může pohyb omezit a respektuje také `prefers-reduced-motion`.
+
 ## The Living World
 
 Lokace používají vlastní tapetu a místní barevný povrch. Čitelnost mezi panely chrání krycí gradient. Nastavení výrazu je v Rychlých akcích pod názvem **Pozadí lokací**. Nadpisy a hodnoty používají Golden Blade. Výchozí portrét je společný pro Domů, Postavu a Inventář. Rám a emblém jsou volitelné vrstvy kosmetiky.

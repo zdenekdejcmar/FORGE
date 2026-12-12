@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ConnectedProvider, ConnectionStatus, ConnectionView, Metric } from '@forge/domain';
+import { isYouTubeSlot, type ConnectedProvider, type ConnectionStatus, type ConnectionView, type Metric } from '@forge/domain';
 import { api } from '../../lib/api';
 import { ActionButton, ActionLink, SectionHeading } from '../shell/ui';
 import { usePrivacyMode } from '../journal/ForgeTools';
@@ -14,6 +14,17 @@ export const connectionInfo = {
       'V Google Cloud povol YouTube Data API v3 a YouTube Analytics API. Nastav obrazovku souhlasu a přidej svůj Google účet mezi testovací uživatele, pokud aplikace běží v režimu Testing.',
       'Vytvoř OAuth klienta typu Web application. Jako Authorized redirect URI zaregistruj adresu API končící /connected-realms/youtube/callback, shodnou s FORGE_YOUTUBE_REDIRECT_URI.',
       'Na serveru nastav FORGE_YOUTUBE_CLIENT_ID a FORGE_YOUTUBE_CLIENT_SECRET. Po restartu API klikni na Autorizovat a vyber kanál ASIRU — Rockstar Arc. Potom spusť synchronizaci.',
+    ],
+  },
+  'youtube-cz': {
+    name:'YouTube CZ',
+    portal:'https://console.cloud.google.com/apis/credentials',
+    scope:'youtube.readonly, yt-analytics.readonly',
+    source:'YouTube Data API v3 a YouTube Analytics API v2',
+    setup:[
+      'V témže OAuth klientovi zaregistruj druhou návratovou adresu /connected-realms/youtube-cz/callback.',
+      'Nastav FORGE_YOUTUBE_CZ_REDIRECT_URI a volitelně FORGE_YOUTUBE_CZ_CHANNEL_ID. Po restartu klikni na Autorizovat a vyber český kanál asiruofficial.',
+      'Spusť test a synchronizaci. Ověř v kartě název a ID kanálu.',
     ],
   },
   instagram: {
@@ -48,6 +59,8 @@ export const connectionStatus: Record<ConnectionStatus, string> = {
   TOKEN_EXPIRED: 'Platnost přístupu vypršela · obnov autorizaci nebo konfiguraci bota.',
   INSUFFICIENT_PERMISSIONS: 'Chybí oprávnění k části dat · zkontroluj účet, instalaci a scopes.',
   RATE_LIMITED: 'Služba omezila počet požadavků · zkus to později.',
+  CHANNEL_MISMATCH:'Google vrátil jiný nebo nejednoznačný kanál. Vyber správný kanál v autorizaci a zkontroluj nastavené ID.',
+  CHANNEL_ALREADY_CONNECTED:'Tento kanál už používá druhý slot YouTube. Autorizuj jiný kanál.',
   ERROR: 'Služba data neposkytla · zkus test spojení nebo projdi nastavení.',
 };
 
@@ -126,7 +139,7 @@ export function RockstarConnections({ token }: { token: string }) {
                     name: 'V ' + (position * 100) + ' % délky videa', value: Math.round(watchRatio * 1000) / 10, unit: '%',
                   }))} />
                 </details>}
-                {provider === 'youtube' && <ActionLink to={'?new=content&video=' + encodeURIComponent(item.id) + '#zaznam'}>Připojit k obsahovému projektu</ActionLink>}
+                {isYouTubeSlot(provider) && <ActionLink to={'/realms/rockstar?new=content&video=' + encodeURIComponent(item.id) + '#zaznam'}>Připojit k obsahovému projektu</ActionLink>}
               </li>)}</ul>
             </details>}
             {snapshots.length > 1 && <SnapshotTrends snapshots={snapshots}/>}
@@ -135,9 +148,9 @@ export function RockstarConnections({ token }: { token: string }) {
       })}
     </div>
     <div className="obs-progress-links">
-      <ActionLink to="?new=analytics#zaznam">Ruční analytika</ActionLink>
-      <ActionLink to="?new=content#zaznam">Obsahový projekt</ActionLink>
-      <ActionLink to="?new=idea#zaznam">Námět</ActionLink>
+      <ActionLink to="/realms/rockstar?new=analytics#zaznam">Ruční analytika</ActionLink>
+      <ActionLink to="/realms/rockstar?new=content#zaznam">Obsahový projekt</ActionLink>
+      <ActionLink to="/realms/rockstar?new=idea#zaznam">Námět</ActionLink>
       <ActionLink to="/quests">Obsahové questy</ActionLink>
     </div>
   </section>;

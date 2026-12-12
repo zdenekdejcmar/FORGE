@@ -1,8 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { importLocalTracks, listLocalTracks, removeLocalTrack, type LocalTrack } from './library';
-import { audioProfiles, effectNotes, synthesizeMusic, type Effect } from './synthesis';
+import { alternateProfiles, audioProfiles, effectNotes, synthesizeMusic, type Effect } from './synthesis';
+import { useExperience } from '../cinematic/LivingExperience';
+import { Emblem } from '../cinematic/Emblem';
+import AnimatedXp from '../cinematic/AnimatedXp';
 import './audio.css';
 
 const modes = ['adaptive','fixed','off'] as const;
@@ -11,9 +14,12 @@ type Settings = { muted: boolean; focus: boolean; loop: boolean; shuffle: boolea
   mystic: boolean; track: string; rockstarTrack: string; mode: typeof modes[number]; intensity: typeof intensity[number] };
 const defaults: Settings = { muted:true, focus:false, loop:true, shuffle:false, music:35, effects:50, mystic:false,
   track:'obsidian', rockstarTrack:'', mode:'adaptive', intensity:'standard' };
-type Feedback = { effect: Effect; title: string; xp?: number; level?: number; extraEffect?: Effect };
-type AudioActions = { effect: (name: Effect) => void; feedback: (event: Feedback) => void; silencePrivate: () => void };
-const AudioContextValue = createContext<AudioActions>({ effect: () => undefined, feedback: () => undefined, silencePrivate: () => undefined });
+type Feedback = { effect: Effect; title: string; xp?: number; level?: number; extraEffect?: Effect; rewards?: string[]; preview?: boolean; delay?:number };
+type AudioPreferences = Pick<Settings,'mode'|'intensity'|'music'|'effects'>;
+type AudioActions = { effect: (name: Effect) => void; feedback: (event: Feedback) => void; silencePrivate: () => void;
+  audio:AudioPreferences; configure:(patch:Partial<AudioPreferences>)=>void; preview:()=>void; previewSoundtrack:()=>void };
+const AudioContextValue = createContext<AudioActions>({ effect: () => undefined, feedback: () => undefined,
+  silencePrivate: () => undefined,audio:defaults,configure:()=>undefined,preview:()=>undefined,previewSoundtrack:()=>undefined });
 
 function readSettings(key: string) {
   try {
@@ -43,6 +49,7 @@ export function ForgeAudio({ children }: { children: ReactNode }) {
 
 function AccountAudio({ owner, children }: { owner: string; children: ReactNode }) {
   const { pathname } = useLocation();
+  const experience = useExperience();
   const storageKey = `forge-audio:${owner}`;
   const [settings, setSettings] = useState(() => readSettings(storageKey));
   const [local, setLocal] = useState<LocalTrack[]>([]);
@@ -63,12 +70,15 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
   const duckTimer = useRef<number>();
   const blobs = useRef(new Map<string, Blob>());
   const mounted = useRef(false);
-  const playlist = [...audioProfiles, ...local];
+  const playlist = [...audioProfiles, ...alternateProfiles, ...local];
   const room = pathname.split('/')[1] === 'realms' ? pathname.split('/')[2] : pathname.split('/')[1];
   const roomTracks: Record<string,string> = {mystic:'sanctuary',warrior:'warrior',developer:'workshop',rockstar:'asiru',
     sovereign:'citadel',discipline:'monastery',inventory:'tavern',hunt:'hunt'};
+  const roomTrack = roomTracks[room] ?? 'obsidian';
+  const phaseShift = experience.phase === 'night' || experience.phase === 'evening' ? 1 : 0;
+  const echo = experience.settings.variation && (experience.variant+phaseShift)%2!==0;
   const adaptiveId = room === 'rockstar' && local.some(({id}) => id === settings.rockstarTrack)
-    ? settings.rockstarTrack : roomTracks[room] ?? 'obsidian';
+    ? settings.rockstarTrack : roomTrack + (echo ? '-echo' : '');
   const selected = playlist.find((track) => track.id === (settings.mode === 'adaptive' ? adaptiveId : settings.track)) ?? audioProfiles[1];
   const silencePrivate = useCallback(() => {
     for (const voice of privateVoices.current) voice.stop();
@@ -157,7 +167,13 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
         return;
       }
       if (!priority && engine.currentTime < playingUntil.current) return;
-      const tones = names.filter((name) => name !== 'mystic' || latest.current.mystic).flatMap((name) => effectNotes[name]);
+      const tones = names.filter((name) => name !== 'mystic' || latest.current.mystic).flatMap((name) => {
+        if (experience.settings.variation && (name==='quest'||name==='level') && experience.variant!==0) {
+          return experience.variant===1 ? [effectNotes[name][0],...effectNotes[name].slice(1).reverse(),783.99]
+            : [effectNotes[name][0],293.66,493.88,587.33,880];
+        }
+        return effectNotes[name];
+      });
       if (!tones.length) return;
       const start = priority ? Math.max(engine.currentTime,playingUntil.current) : engine.currentTime;
       const style = latest.current.intensity;
@@ -188,6 +204,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
         oscillator.start(begins);
         oscillator.stop(begins + duration);
       });
+      return Math.max(0,start-engine.currentTime);
     } catch { /* Feedback remains visible if sound playback fails. */ }
   }
 
@@ -196,12 +213,12 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
   }
 
   function feedback(event: Feedback) {
-    setNotice(event);
     const sounds: Effect[] = [event.effect];
     if (event.extraEffect) sounds.push(event.extraEffect);
     if (event.xp && event.effect !== 'quest') sounds.push('xp');
     if (event.level) sounds.push('level');
-    playEffects(sounds,event.effect !== 'accepted');
+    const delay = playEffects(sounds,event.effect !== 'accepted');
+    setNotice({...event,delay});
   }
 
   function select(id: string, start: boolean, manual = true) {
@@ -291,16 +308,25 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
     finally { setLibraryBusy(false); }
   }
 
-  return <AudioContextValue.Provider value={{ effect, feedback, silencePrivate }}>
-    <div className="forge-experience" onPointerDownCapture={() => { if (!settings.muted && !settings.focus) unlock(); }}
+  return <AudioContextValue.Provider value={{ effect, feedback, silencePrivate, audio:settings,
+    configure:(patch)=>setSettings((state)=>({...state,...patch,track:patch.mode==='fixed'?selected.id:state.track})),
+    preview:()=>feedback({effect:'quest',title:'Náhled oslavy',preview:true}),
+    previewSoundtrack:()=>{ if (playing) {stopFade();audio.current?.pause();} else select(selected.id,true,false); },
+  }}>
+    <div className="forge-experience" data-decor-motion={experience.motion&&experience.active}
+      onPointerDownCapture={() => { if (!settings.muted && !settings.focus) unlock(); }}
       onKeyDownCapture={(event) => {
         if (!settings.muted && !settings.focus) unlock();
         if (event.key === 'Escape') setNotice(undefined);
       }}>
       {children}
-      {notice && <aside className={`forge-feedback${notice.level ? ' level-up' : ''}`} data-intensity={settings.intensity} data-effect={notice.effect} aria-label="Herní odměna">
+      {notice && <aside className={`forge-feedback${notice.level ? ' level-up' : ''}`} data-intensity={settings.intensity} data-effect={notice.effect} data-victory={experience.variant}
+        style={{'--victory-delay':(notice.delay??0)+'s'} as CSSProperties} aria-label="Herní odměna">
+        {['quest','opponent','record','achievement'].includes(notice.effect) && <Emblem id={(['sun','dragon','forge'] as const)[experience.variant]}/>}
         <div role="status"><strong>{notice.level ? `Nová úroveň ${notice.level}` : notice.title}</strong>
-          {typeof notice.xp === 'number' && notice.xp > 0 && <span>+{notice.xp} XP</span>}
+          {typeof notice.xp === 'number' && notice.xp > 0 && <AnimatedXp xp={notice.xp} delay={notice.delay} motion={experience.motion&&experience.active}/>}
+          {notice.preview && <span>Ukázka bez odměny</span>}
+          {!!notice.rewards?.length && <span>Odemčeno · {notice.rewards.join(', ')}</span>}
         </div>
         <button type="button" onClick={() => setNotice(undefined)}>Přeskočit</button>
       </aside>}

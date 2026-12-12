@@ -30,7 +30,7 @@ test('Obsidian UI screenshot matrix with synthetic data', async ({ page }) => {
   const quest = await post('/quests', { arenaId, title: 'Napsat první kapitolu', type: 'DAILY', difficulty: 'NORMAL', xpReward: 50 });
   expect(quest.ok()).toBeTruthy();
   expect((await post('/daily/checkin', { questId: (await quest.json()).id, energy: 4, states: { SLEEP: 'REST' } })).ok()).toBeTruthy();
-  if (stage === 'after' && process.env.FORGE_VISUAL_DIR?.endsWith('living-world-visual')) {
+  if (stage === 'after' && /(?:living-world|cinematic-soul)-visual$/.test(directory)) {
     const day = await (await page.request.get(qaApiUrl + '/private/hunt',{headers})).json();
     const target = {title:'Popsat další krok v projektu', condition:'Jeden zapsaný krok', difficulty:'HARD', arenaId,
       questId:null,creatureId:'golem',source:'forge-original'};
@@ -39,11 +39,15 @@ test('Obsidian UI screenshot matrix with synthetic data', async ({ page }) => {
     expect((await page.request.put(qaApiUrl + '/private/hunt/evening',{headers,data:{day:day.day,revision:0,
       value:{wins:{main:win},gratitude:'Čas na tvorbu',reflection:'',lesson:'',mood:'Klid'}}})).ok()).toBeTruthy();
   }
-  await page.addInitScript(({token,user}) => {
+  await page.addInitScript(({token,user,cinematic}) => {
     localStorage.setItem('forge-token',token);
     localStorage.setItem('forge-user',JSON.stringify(user));
     localStorage.setItem('forge-guide:dismissed:' + user.id,'1');
-  }, session);
+    if (cinematic) localStorage.setItem('forge-cinematic:' + user.id, JSON.stringify({
+      dynamic:true, symbolMode:'fixed', symbol:'dragon', wallpaperMode:'fixed', wallpaper:'moonrise',
+      ambient:'cinematic', material:'cinematic', atmosphere:true, variation:true,
+    }));
+  }, { ...session, cinematic: directory.endsWith('cinematic-soul-visual') });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const [width,height] of viewports) {
     await page.setViewportSize({width,height});

@@ -3,7 +3,7 @@ import { config } from './config/env.js';
 
 const start = async () => {
   const app = await buildApp();
-  await app.listen({ port: config.port, host: '0.0.0.0' });
+  await app.listen({ port: config.port, host: config.host });
 };
 
 start().catch((error) => {

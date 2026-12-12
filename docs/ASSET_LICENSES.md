@@ -4,6 +4,8 @@
 | --- | --- | --- |
 | `art/living-world/asiru-portrait.jpg` | Originální kompozice FORGE vytvořená vestavěným ImageGen | Výchozí podobizna v hero, Postavě a Inventáři. |
 | `art/living-world/dragon-wallpaper.jpg` | Originální kompozice FORGE vytvořená vestavěným ImageGen | Domů, přihlášení a atmosférické pozadí Daily Hunt. |
+| `art/living-world/moonrise.jpg` | Originální kompozice FORGE vytvořená vestavěným ImageGen | Alternativní tapeta Síň za svitu měsíce, JPEG 193 kB. |
+| Mystic emblémy a vrstvy postavy | Originální SVG a CSS FORGE | Sedm kreslených pečetí, vrstva bronzového štítu a aura vybaveného titulu. |
 | `art/living-world/creature-atlas.jpg` | Originální kompozice FORGE vytvořená vestavěným ImageGen | Šest stabilních portrétů bestiáře v mřížce 3 × 2. |
 | `art/living-world/equipment-atlas.jpg` | Originální kompozice FORGE vytvořená vestavěným ImageGen | Čtyři ilustrace předmětů a trofejí v mřížce 2 × 2. |
 | `art/{mystic,warrior,developer,rockstar,sovereign,discipline}.jpg` | Originální ImageGen ilustrace Obsidian UI, viz Design System | Místní hero a tapety šesti arén. |
@@ -12,7 +14,7 @@
 | WoW a Hearthstone | Volitelná serverová integrace Battle.net | Reference na média z povoleného oficiálního hostitele a krátká mezipaměť metadat v paměti. |
 | Vlastní avatar, banner a audio | Uživatel | Vlastní odkazy nebo místní audio import. Práva k použití zůstávají odpovědností vlastníka souboru. |
 
-Nové generované obrázky jsou komprimované JPEG v [adresáři aplikace](../apps/web/public/art/living-world/). Celkem zabírají přibližně 1,04 MB. Atlas se načítá až při vykreslení karty. Původní `obsidian-dragon.jpg` s nedoloženým původem je archivovaný ve výchozím Git checkpointu mimo aktuální veřejný balíček.
+Nové generované obrázky jsou komprimované JPEG v [adresáři aplikace](../apps/web/public/art/living-world/). Atlas se načítá při vykreslení karty. Původní `obsidian-dragon.jpg` s nedoloženým původem je archivovaný ve výchozím Git checkpointu mimo aktuální veřejný balíček. Volitelná WoW galerie vykresluje schválené URL Battle.net pro předměty, achievementy a kreatury. Oblíbené položky ukládají identifikátory a případný veřejný zobrazovaný název. Kresby FORGE, profil postavy a původní bestiář zůstávají samostatné.
 
 ## Zadání generací
 
@@ -21,6 +23,8 @@ Nové generované obrázky jsou komprimované JPEG v [adresáři aplikace](../ap
 - **Tapeta:** široká gotická architektura se zlatým ornamentem, tlumená levá strana pro text, vlastní obsidiánový drak a vínově fialová atmosféra v pravé třetině.
 - **Výbava:** čtvercový atlas 2 × 2 se stříbrným ohnivým přívěskem, antickým rámem, bronzovým emblémem štítu a zlatým dračím medailonem. Každá položka je vystředěná.
 
-Všechny čtyři generace použily vestavěný nástroj ImageGen a původní FORGE motivy bez přebírání herních postav, značek, písma a chráněných modelů. Před veřejnou distribucí posuď práva k použití podle konkrétního balíčku. [OpenAI Terms of Use](https://openai.com/policies/terms-of-use/), [Blizzard API Terms](https://www.blizzard.com/en-us/legal/a2989b50-5f16-43b1-abec-2ae17cc09dd6/blizzard-developer-api-terms-of-use)
+- **Síň za svitu měsíce:** `Use case: stylized-concept. Original FORGE cinematic dark fantasy alternate wallpaper, glossy obsidian scriptorium at moonrise. 16:9 horizontal landscape, architectural gothic vaults and dark lacquered black stone, antique embossed bronze pillars, amethyst colored sky, silver moonlight shines through distant arch on far right, smoky plum shadows, faint warm lamps, dark simple negative space across left and middle for UI. Rather than any branded game aesthetic, physical oil-painted painterly atmosphere, lush dark tones, architectural composition. No text, numbers, UI or recognizable franchises.`
+
+Generace použily vestavěný nástroj ImageGen a původní motivy FORGE. Podmínky externích zdrojů jsou uvedené u jejich licencí. [OpenAI Terms of Use](https://openai.com/policies/terms-of-use/), [Blizzard API Terms](https://www.blizzard.com/en-us/legal/a2989b50-5f16-43b1-abec-2ae17cc09dd6/blizzard-developer-api-terms-of-use)
 
 Čistý provoz používá vypnuté `FORGE_WOW_ENABLED`, prázdné Blizzard credentials a vypnutou sezónní výzdobu v Nastavení. Řešení pro komerční edici může z distribuce vyřadit i konfigurační panely a volitelné adaptéry.

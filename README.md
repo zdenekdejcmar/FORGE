@@ -1,5 +1,7 @@
 # FORGE
 
+**Cinematic Soul** je dostupný v **Nastavení → Cinematic Experience**. Filmařský preset je volitelný. Integrace podporují samostatné sloty YouTube EN a CZ. [Rozsah checkpointu](docs/RELEASE_REPORT.md), [návod k autorizaci](docs/CONNECTED_REALMS.md)
+
 > Turn real-world goals into quests, skills and measurable character progression.
 
 FORGE is a personal progression RPG built around the loop: real-world action -> quest completion -> XP transaction -> arena progression -> character progression.

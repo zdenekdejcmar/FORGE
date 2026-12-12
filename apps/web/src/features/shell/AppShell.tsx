@@ -4,6 +4,8 @@ import { realmIds, realms, type RealmId } from '@forge/domain';
 import { navigation, quickActions } from './navigation';
 import { ActionButton, Icon } from './ui';
 import RedAlert from '../hunt/RedAlert';
+import { useExperience } from '../cinematic/LivingExperience';
+import { useVisibleDecoration } from '../cinematic/Emblem';
 import './obsidian.css';
 
 function locationGroup(path: string) {
@@ -16,6 +18,8 @@ export default function AppShell({ children, privacy, onPrivacy, onSearch, owner
   children: ReactNode; privacy: boolean; onPrivacy: () => void; onSearch: () => void; owner: string;
 }) {
   const { pathname, hash, search, key } = useLocation();
+  const experience = useExperience();
+  const ambient = useVisibleDecoration();
   const group = locationGroup(pathname);
   const title = navigation.find(({ path }) => path === group)?.title ?? 'Postava';
   const deepRealm = pathname.split('/')[2] as RealmId;
@@ -45,7 +49,9 @@ export default function AppShell({ children, privacy, onPrivacy, onSearch, owner
     quick.current?.close();
   }, [pathname, hash]);
 
-  return <div className={`obs-shell${collapsed ? ' obs-shell-compact' : ''}`} lang="cs" data-scene={scene} data-wallpaper={wallpaper}>
+  return <div className={`obs-shell${collapsed ? ' obs-shell-compact' : ''}`} lang="cs" data-scene={scene} data-wallpaper={wallpaper}
+    data-wallpaper-variant={experience.wallpaper} data-atmosphere={experience.phase} data-decor-motion={experience.motion&&experience.active}
+    data-material={experience.settings.material} data-ambient={experience.settings.ambient} data-ornament={experience.variant}>
     <aside className="obs-sidebar">
       <Link to="/" className="obs-brand" aria-label="FORGE – Domů"><span className="obs-brand-mark"><Icon name="brand" size={25} /></span><strong>FORGE</strong></Link>
       <nav aria-label="Hlavní navigace">{appNav}</nav>
@@ -57,6 +63,7 @@ export default function AppShell({ children, privacy, onPrivacy, onSearch, owner
         }}><Icon name="collapse" /><span>Zmenšit navigaci</span></ActionButton>
     </aside>
     <div className="obs-workspace">
+      <span ref={ambient.ref} aria-hidden="true" className="cinematic-ambient" data-visible={ambient.visible}/>
       <header className="obs-topbar">
         <Link to="/" className="obs-mobile-brand" aria-label="FORGE – Domů"><Icon name="brand" /><strong>FORGE</strong></Link>
         <div className="obs-crumbs" aria-label="Drobečková navigace">

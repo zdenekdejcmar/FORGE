@@ -11,6 +11,8 @@ import CharacterViewer from '../living/CharacterViewer';
 import Guide from './Guide';
 import { ActionButton, ActionLink, Icon, Meter, SectionHeading } from './ui';
 import EraEditor, { useEras } from './EraEditor';
+import ExperienceSettings from '../cinematic/ExperienceSettings';
+import { RockstarConnections } from '../living/ConnectedRealms';
 
 export function SettingsPage() {
   const { token, user, logout } = useAuth();
@@ -21,6 +23,7 @@ export function SettingsPage() {
     {campaign.data && token ? <CampaignSettingsForm token={token} userId={id} settings={campaign.data} expanded />
       : campaign.isError ? <p role="alert">Nastavení se nepodařilo načíst. <ActionButton onClick={() => void campaign.refetch()}>Načíst znovu</ActionButton></p>
       : <p role="status">Načítám nastavení…</p>}
+    <ExperienceSettings/>
     <section className="panel"><SectionHeading title="Jak začít" /><Guide /></section>
     <section className="panel"><SectionHeading title="Účet a data" />
       <div className="obs-progress-links"><ActionLink to="/journal#export">Export dat</ActionLink><ActionLink to="/integrations">Integrace</ActionLink>
@@ -53,6 +56,14 @@ export function StatsPage() {
     <div className="obs-progress-links"><ActionLink to="/journal?kind=xp" primary>Historie XP</ActionLink><ActionLink to="/checkins">Historie check-inů</ActionLink><ActionLink to="/realms/rockstar">Sociální statistiky</ActionLink></div>
     {token && user && <WarriorSummary token={token} userId={user.id} />}
     <ArenaProgress />
+    <section className="panel"><SectionHeading title="Přehled podle zdroje"/>
+      <div className="obs-progress-links">
+        <ActionLink to="/realms/developer">Developer · výstupy a projekty</ActionLink>
+        <ActionLink to="/realms/mystic">Mystic · soukromá aréna</ActionLink>
+        <ActionLink to="/journal?kind=xp">Celková progrese · XP ledger</ActionLink>
+      </div>
+    </section>
+    {token && <RockstarConnections token={token}/>}
     <section className="panel"><SectionHeading title="Atributy" />
       {attributes.isPending && <p role="status">Načítám atributy…</p>}
       {attributes.isError && <p role="alert">Atributy se nepodařilo načíst.</p>}

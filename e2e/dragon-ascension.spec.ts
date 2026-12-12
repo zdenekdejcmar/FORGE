@@ -35,7 +35,7 @@ test('hero editor updates separate symbols and opens each integration guide', as
   await expect(page.getByText('Sezónní symbol · Sagittarius')).toBeVisible();
   await expect(page.getByText('Znamení narození · Virgo')).toBeVisible();
   await page.goto('/integrations');
-  for (const name of ['Blizzard · Hearthstone', 'YouTube', 'Instagram', 'Discord · Asiru Army']) {
+  for (const name of ['Blizzard · Hearthstone', 'YouTube', 'YouTube CZ', 'Instagram', 'Discord · Asiru Army']) {
     const guide = page.locator('article').filter({ has: page.getByRole('heading', { name,exact:true }) });
     await guide.getByText('Průvodce nastavením', {exact:true}).click();
     await expect(guide.locator('details')).toHaveAttribute('open', '');
@@ -43,7 +43,7 @@ test('hero editor updates separate symbols and opens each integration guide', as
     await expect(guide.getByText('NOT_CONFIGURED', {exact:true})).toBeVisible();
   }
   await page.goto('/realms/rockstar');
-  await page.getByRole('link',{name:'Průvodce · YouTube'}).click();
+  await page.getByRole('link',{name:'Průvodce · YouTube',exact:true}).click();
   await expect(page).toHaveURL(/\/integrations#youtube$/);
   await expect(page.locator('#youtube details')).toHaveAttribute('open', '');
 });

@@ -17,6 +17,10 @@ test('equips a visible portrait frame and preserves the real title across screen
   const completion = await page.request.post(qaApiUrl + '/quests/' + (await quest.json()).id + '/complete',{headers});
   expect(completion.ok()).toBeTruthy();
   expect((await completion.json()).characterProgress.level).toBeGreaterThanOrEqual(3);
+  for (const grams of [75000,80000]) {
+    expect((await page.request.post(qaApiUrl+'/warrior/performances',{headers,
+      data:{id:randomUUID(),lift:'bench',grams,performedOn:'2025-01-02'}})).ok()).toBeTruthy();
+  }
   await page.addInitScript(({token,user}) => {
     localStorage.setItem('forge-token',token);
     localStorage.setItem('forge-user',JSON.stringify(user));
@@ -24,6 +28,10 @@ test('equips a visible portrait frame and preserves the real title across screen
   await page.goto('/inventory');
   const figure = page.getByRole('figure',{name:'Podoba postavy Portrait QA'});
   const art = figure.locator('.living-character-art');
+  await page.getByRole('button',{name:'Nasadit Kovaný štít'}).click();
+  await expect(figure.getByRole('img',{name:'Nasazený Kovaný štít · hrudní plát'})).toBeVisible();
+  await page.getByRole('button',{name:'Sundat Kovaný štít'}).click();
+  await expect(figure.locator('.cinematic-armor')).toHaveCount(0);
   await expect(art).toHaveCSS('box-shadow','none');
   await page.getByRole('button',{name:'Nasadit Antické zlato'}).click();
   await expect(figure).toHaveAttribute('data-frame','antique-gold');
@@ -36,4 +44,7 @@ test('equips a visible portrait frame and preserves the real title across screen
   await page.getByRole('navigation',{name:'Hlavní navigace'}).getByRole('link',{name:'Výbava',exact:true}).click();
   await page.getByRole('button',{name:'Sundat Antické zlato'}).click();
   await expect(art).toHaveCSS('box-shadow','none');
+  await page.route('**/art/living-world/asiru-portrait.jpg',route=>route.abort());
+  await page.reload();
+  await expect(figure.getByText('Portrét je nedostupný')).toBeVisible();
 });

@@ -112,7 +112,7 @@ export type PersonalTemplate = {
   key: string; realm: string; arenaId: string | null; title: string; note: string;
   kind: 'quest' | 'project' | 'routine'; archived: boolean;
 };
-export type WowGameKind = 'item'|'item-media'|'appearance'|'creature'|'creature-media'|'achievement';
+export type WowGameKind = 'item'|'item-media'|'appearance'|'creature'|'creature-media'|'achievement'|'achievement-media';
 export type WowProfileKind = 'profile'|'character-media'|'equipment';
 export type WowResult = {
   state:string; fetchedAt?:string; cached?:boolean;
@@ -127,7 +127,7 @@ export const api = {
   hunt: (token: string, day?: string) => request<HuntDay>('/private/hunt' + (day ? '?day=' + encodeURIComponent(day) : ''), { cache: 'no-store' }, token),
   huntHistory: (token: string) => request<HuntHistory>('/private/hunt/history', { cache: 'no-store' }, token),
   saveHunt: <K extends keyof HuntSections>(token: string, section: K, day: string, revision: number, value: HuntSections[K]) =>
-    request<HuntStored<HuntSections[K]>>('/private/hunt/' + section, { method:'PUT', cache:'no-store', body:JSON.stringify({ day,revision,value }) }, token),
+    request<HuntStored<HuntSections[K]> & {newVictory:boolean}>('/private/hunt/' + section, { method:'PUT', cache:'no-store', body:JSON.stringify({ day,revision,value }) }, token),
   personalWorld: (token: string) => request<{enabled:boolean;templates:PersonalTemplate[]}>('/private/world', {cache:'no-store'}, token),
   restorePersonalWorld: (token: string) => request<{arenasAdded:number;templatesAdded:number}>('/private/world/restore', {method:'POST'}, token),
   changePersonalTemplate: (token: string, key: string, fields: Partial<Pick<PersonalTemplate,'title'|'note'|'archived'>>) =>

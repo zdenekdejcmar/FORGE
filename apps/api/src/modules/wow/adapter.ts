@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { requestBattlenetToken } from '../hearthstone/card.js';
 
-export const gameKinds = ['item','item-media','appearance','creature','creature-media','achievement'] as const;
+export const gameKinds = ['item','item-media','appearance','creature','creature-media','achievement','achievement-media'] as const;
 export type GameKind = typeof gameKinds[number];
 export const profileKinds = ['profile','character-media','equipment'] as const;
 export type ProfileKind = typeof profileKinds[number];
@@ -14,7 +14,7 @@ type Result = { state:'CONNECTED'|'NOT_CONFIGURED'|'NOT_FOUND'|'INSUFFICIENT_PER
   source:'blizzard-wow'; fetchedAt?:string; cached?:boolean; data?:Entry };
 const paths: Record<GameKind,string> = {
   item:'item', 'item-media':'media/item', appearance:'item-appearance', creature:'creature',
-  'creature-media':'media/creature-display', achievement:'achievement',
+  'creature-media':'media/creature-display', achievement:'achievement','achievement-media':'media/achievement',
 };
 const entity = z.object({
   id:z.number().int().optional(), name:z.string().optional(), level:z.number().int().optional(), description:z.string().optional(),

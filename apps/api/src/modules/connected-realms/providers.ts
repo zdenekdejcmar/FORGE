@@ -79,7 +79,7 @@ type YouTubeItem = {
 };
 type Page<T> = { items?: T[]; data?: T[] };
 
-export function youtubeAdapter(client: Client, fetcher: typeof fetch): Adapter {
+export function youtubeAdapter(client: Client, fetcher: typeof fetch, expectedChannelId?: string): Adapter {
   const scope = 'https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly';
   const tokens = (form: Record<string, string>) => json(fetcher, 'https://oauth2.googleapis.com/token', {
     method: 'POST', body: new URLSearchParams({ client_id: client.id, client_secret: client.secret, ...form }),
@@ -103,7 +103,9 @@ export function youtubeAdapter(client: Client, fetcher: typeof fetch): Adapter {
     },
     async read(access) {
       const channels = await data('channels', { part: 'snippet,statistics,contentDetails', mine: 'true' }, access);
-      const channel = channels.items?.[0];
+      const channel = expectedChannelId ? channels.items?.find(({id})=>id===expectedChannelId)
+        : channels.items?.length===1 ? channels.items[0] : undefined;
+      if (!channel && channels.items?.length) throw new ProviderError('CHANNEL_MISMATCH');
       if (!channel) throw new ProviderError('INSUFFICIENT_PERMISSIONS');
       const uploads = channel.contentDetails.relatedPlaylists?.uploads;
       const snapshot: ConnectedSnapshot = {
@@ -117,7 +119,7 @@ export function youtubeAdapter(client: Client, fetcher: typeof fetch): Adapter {
       const from = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
       const analytics = (params: Record<string, string>) => json<{ rows?: number[][] }>(fetcher,
         url('https://youtubeanalytics.googleapis.com/v2/reports', {
-          ids: 'channel==MINE', startDate: from, endDate: to, ...params,
+          ids: 'channel==' + channel.id, startDate: from, endDate: to, ...params,
         }), bearer(access));
       const report = async () => {
         const result = await analytics({ metrics: 'views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage' });

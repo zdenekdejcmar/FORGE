@@ -2,6 +2,8 @@
 
 FORGE používá vlastní notové sekvence a syntézu. Krátké efekty vznikají ve Web Audio API. Hudební profily generují původní WAV v prohlížeči. Skladba má melodii, pomalejší bas, harmonický podtón a jemné rytmické akcenty podle profilu. Kód v `apps/web/src/features/audio/synthesis.ts` obsahuje celý zdroj.
 
+**Nastavení → Cinematic Experience** zapíná alternativní lokální aranže a vítězné motivy. Večer a v noci může adaptivní přehrávač využít klidnější Nokturno. Importovaný Rockstar soundtrack má přednost. Zvuk a začátek počítání XP používají čas naplánovaný fanfárou. Náhled oslavy respektuje hlasitost, mute a omezení pohybu a nemění ledger.
+
 Přehrávač zůstává při navigaci připojený. Hudbu spustíš gestem **Přehrát**. Adaptivní režim přechází mezi motivy Domů, šesti arén, Inventáře a Daily Hunt a původní a nový motiv přibližně 850 ms překrývá. Rychlá navigace používá krátkou prodlevu a při dalším přechodu ukončí předchozí doznívající zvuk. Přehrávač podporuje pevně zvolený soundtrack, vypnutou hudbu, vlastní skladbu v Rockstar, náhodné pořadí a opakování. Vlastní import zůstává v místní IndexedDB.
 
 Hudba a efekty mají samostatnou hlasitost. Mute tlumí oba kanály. Režim soustředění zastaví hudbu a potlačí nové efekty. Soukromé milníky mají samostatnou, výchozím nastavením vypnutou volbu. Zapnutí Soukromí přeruší právě znějící soukromé tóny.

@@ -19,9 +19,11 @@ import { ActionLink, Icon, Meter } from '../shell/ui';
 import Guide from '../shell/Guide';
 import DailyJourney from './DailyJourney';
 import { useEras } from '../shell/EraEditor';
+import { useExperience } from '../cinematic/LivingExperience';
 import './black-empire.css';
 
 const dateLabel = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeZone: 'UTC' });
+const welcome = ['Vítej zpět ve výhni.', 'Dnešní cesta právě začíná.', 'Síň čeká na tvůj další krok.'];
 
 function rebirthLabel(metadata?: string | null) {
   try {
@@ -38,6 +40,7 @@ export default function DashboardPage() {
   const qc = useQueryClient();
   const { hash, key } = useLocation();
   const { feedback } = useForgeAudio();
+  const { settings: experience, variant } = useExperience();
   const enabled = !!token && !!userId;
   const inventory = useInventory(token, userId);
   const activeEra = useEras(token).data?.find(({ endsOn }) => !endsOn);
@@ -163,6 +166,7 @@ export default function DashboardPage() {
           </> : <p className="dashboard-muted">{progressQuery.isPending ? 'Načítám postup…' : 'Postup se nepodařilo načíst.'}</p>}
           {rebirth && <p className="dashboard-muted">Zrození · {rebirth}</p>}
           {(character.motto || activeEra?.motto) && <p className="dashboard-kicker hero-motto">{character.motto || activeEra?.motto}</p>}
+          {experience.dynamic && <p className="dashboard-muted">{welcome[variant]}</p>}
           <div className="obs-progress-links"><ActionLink primary to="/#journey-title">Dnešní cesta <Icon name="arrow" size={16} /></ActionLink>
             <ActionLink to="/hunt">Daily Hunt</ActionLink>
             <ActionLink to="/character?edit=1">Editor postavy</ActionLink>

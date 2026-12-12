@@ -11,6 +11,7 @@ import WarriorPage from './features/living/WarriorPage';
 import CheckinHistory from './features/living/CheckinHistory';
 import RealmPage from './features/living/RealmPage';
 import { ForgeAudio } from './features/audio/ForgeAudio';
+import { LivingExperience } from './features/cinematic/LivingExperience';
 import InventoryPage from './features/living/InventoryPage';
 import { AchievementsPage, CharacterPage, SettingsPage, StatsPage } from './features/shell/AccountPages';
 import IntegrationsPage from './features/shell/IntegrationsPage';
@@ -26,7 +27,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <AuthProvider>
-      <ForgeAudio>
+      <LivingExperience><ForgeAudio>
         <ForgeTools>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
@@ -49,7 +50,7 @@ export default function App() {
             <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
           </Routes>
         </ForgeTools>
-      </ForgeAudio>
+      </ForgeAudio></LivingExperience>
     </AuthProvider>
   );
 }

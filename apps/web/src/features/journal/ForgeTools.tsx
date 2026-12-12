@@ -8,8 +8,9 @@ import { useForgeAudio } from '../audio/ForgeAudio';
 import { navigation, quickActions } from '../shell/navigation';
 import './chronicle.css';
 
-const PrivacyContext = createContext(false);
-export const usePrivacyMode = () => useContext(PrivacyContext);
+const PrivacyContext = createContext({privacy:false,toggle:()=>undefined as void});
+export const usePrivacyControls = () => useContext(PrivacyContext);
+export const usePrivacyMode = () => usePrivacyControls().privacy;
 
 const destinations = [
   ...navigation,
@@ -64,8 +65,9 @@ function AccountTools({ token, userId, children }: { token: string; userId: stri
       dialog.current.querySelector('input')?.focus();
     }
   }, [open]);
-  return <PrivacyContext.Provider value={privacy}>
-    <AppShell owner={userId} privacy={privacy} onPrivacy={() => setPrivacy((active) => !active)} onSearch={() => setOpen(true)}>
+  const toggle = () => setPrivacy((active)=>!active);
+  return <PrivacyContext.Provider value={{privacy,toggle}}>
+    <AppShell owner={userId} privacy={privacy} onPrivacy={toggle} onSearch={() => setOpen(true)}>
       {children}
     </AppShell>
     <dialog className="forge-command" ref={dialog} onClose={() => setOpen(false)} aria-labelledby="forge-command-label">

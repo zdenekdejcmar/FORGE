@@ -82,7 +82,7 @@ const huntRoutes: FastifyPluginAsync = async (app) => {
       const ownerDay = and(eq(dailyHuntSections.userId, userId), eq(dailyHuntSections.day, key));
       const filter = and(ownerDay, eq(dailyHuntSections.section, section));
       const [existing] = await tx.select().from(dailyHuntSections).where(filter);
-      if (existing && isDeepStrictEqual(existing.body, value)) return { value, revision: existing.revision };
+      if (existing && isDeepStrictEqual(existing.body, value)) return { value, revision:existing.revision, newVictory:false };
       if ((existing?.revision ?? 0) !== input.revision) throw new ConflictError('HUNT_CHANGED', 'Tento záznam se mezitím změnil. Načti uloženou verzi.');
       const arenaIds = [...new Set(links.flatMap((link) => link?.arenaId ?? []))];
       const questIds = [...new Set(links.flatMap((link) => link?.questId ?? []))];
@@ -98,7 +98,9 @@ const huntRoutes: FastifyPluginAsync = async (app) => {
       const revision = input.revision + 1;
       if (existing) await tx.update(dailyHuntSections).set({ body: value, revision }).where(filter);
       else await tx.insert(dailyHuntSections).values({ userId, day: key, section, timeZone: adjacent?.timeZone ?? timeZone, body: value, revision });
-      return { value, revision };
+      const newVictory=section==='evening' && Object.keys((value as EveningExecution).wins)
+        .some((slot)=>!Object.prototype.hasOwnProperty.call((existing?.body as EveningExecution|undefined)?.wins??{},slot));
+      return { value, revision, newVictory };
     });
   });
 };

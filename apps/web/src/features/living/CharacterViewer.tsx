@@ -1,5 +1,6 @@
 import { equipment, equipmentSlots, slotNames, type Inventory } from '@forge/domain';
 import { Icon } from '../shell/ui';
+import { useId, useState } from 'react';
 import './living-world.css';
 
 type Props = {
@@ -15,10 +16,22 @@ type Props = {
 export default function CharacterViewer({ name, title, era, level, xp, inventory, compact }: Props) {
   const { frame, emblem, title: namedTitle } = inventory?.equipped ?? {};
   const activeTitle = equipment.find((item) => item.slot === 'title' && item.id === namedTitle)?.name || title;
+  const [unavailable,setUnavailable] = useState(false);
+  const metal = useId();
   return <figure className={'living-character' + (compact ? ' living-character-compact' : '')} data-frame={frame} data-emblem={emblem} aria-label={'Podoba postavy ' + name}>
     <div className="living-character-art">
-      <img src="/art/living-world/asiru-portrait.jpg" width="1024" height="1536" decoding="async" alt="Gnostik v obsidiánovém plášti se zářícím kruhem v ruce"/>
-      {emblem === 'forged-shield' && <span className="living-character-insignia" aria-label="Nasazený Kovaný štít" role="img"><Icon name="shield" size={20}/></span>}
+      {unavailable ? <div className="cinematic-portrait-fallback"><Icon name="character" size={64}/><span>Portrét je nedostupný</span></div>
+        : <img src="/art/living-world/asiru-portrait.jpg" width="1024" height="1536" decoding="async"
+          onError={()=>setUnavailable(true)} alt="Gnostik v obsidiánovém plášti se zářícím kruhem v ruce"/>}
+      {!unavailable && emblem === 'forged-shield' && <svg viewBox="0 0 100 150" className="cinematic-armor" role="img" aria-label="Nasazený Kovaný štít · hrudní plát">
+        <defs><linearGradient id={metal} x2=".8" y2="1"><stop stopColor="#f4d28f"/><stop offset=".34" stopColor="#68493b"/>
+          <stop offset=".66" stopColor="#231c25"/><stop offset="1" stopColor="#b38352"/></linearGradient></defs>
+        <path d="M37 33 46 36 53 34 61 39 59 52 51 60 43 57 38 51 35 42Z" fill={'url(#'+metal+')'} stroke="#dbae6c" strokeWidth=".55"/>
+        <path d="M39 39 47 42 57 39 55 49 50 54 44 52ZM39 47l8 6m5 1 5-6" fill="none" stroke="#f1c47a" strokeWidth=".42"/>
+        <path d="M49 43l3 2-1 4-2 2-3-3v-3Z" fill="#edc58e" stroke="#483129" strokeWidth=".4"/>
+      </svg>}
+      {unavailable && emblem === 'forged-shield' && <span className="living-character-insignia" aria-label="Nasazený Kovaný štít · ikona" role="img"><Icon name="shield" size={20}/></span>}
+      {!unavailable && namedTitle==='obsidian-warden' && <span aria-hidden="true" className="cinematic-portrait-aura"/>}
       {activeTitle && <strong className="living-character-title">{activeTitle}</strong>}
     </div>
     {!compact && <figcaption className="living-character-details">

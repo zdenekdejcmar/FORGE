@@ -1,4 +1,45 @@
-# FORGE · The Living World
+# FORGE · Cinematic Soul
+
+12. prosince 2026 · výchozí `9db741d` · `cinematic-soul-baseline-2026-12-12`
+
+Závěr sprintu je lokální `cinematic-soul-checkpoint-2026-12-12`. Původní Living World je zdokumentovaný níže. Změny využívají stávající modulární monolit a současné schéma PostgreSQL. Osobní databáze sloužila k ověření připravenosti a k záloze. Testy a snímky používaly syntetická data. Ledger zůstává jediným zdrojem XP.
+
+| Bod zadání | Stav | Skutečný rozsah |
+| --- | --- | --- |
+| 1. Výchozí práce | COMPLETE | Daily Hunt, nezávislé Morning Vision a Evening Execution, Bestiář, Síň vítězství, Weekly Raid, šest arén, 65 šablon, idempotentní katalog, silové rekordy, portrét, titul, rám, inventář, tapety arén, Mystic maska, fanfára, adaptivní audio, Privacy Mode, offline RED ALERT a živý Blizzard katalog. Výchozí testy měly 50 unit/integračních a 13 Chromium scénářů. |
+| 2. Nová práce | COMPLETE | Společné nastavení kosmetiky, symboly, tři podoby tapety, náhledy, aranže, časová atmosféra, vrstvy portrétu, WoW galerie a dvojí YouTube. Dashboard odkazuje na večerní zápis mimo Privacy Mode. V Huntu lze odlišit nově zapsaný výsledek od opakovaného uložení a zobrazit místní pečeť vítězství. |
+| 3. Premium Material Design | PARTIAL | Osm sdílených tokenů, broušený kov, hrany, stíny, drahokamové akcenty a zachovaná místní typografie. Část materiálů tvoří barevné akcenty společného povrchu. Úplná výměna plochých prvků na všech obrazovkách zůstává otevřená. |
+| 4. Mystic Symbol Collection | COMPLETE | Sedm kreslených emblémů s odděleným nastavením, aurou a pohybem. Soukromý závazek 1-1 používá původní uložený čas a výchozí masku. |
+| 5. Living Variability | PARTIAL | Per Session, Per Refresh, Daily, Fixed a Random From Favorites pro kosmetický výběr. Oblíbené jsou vybíratelné pro Mystic emblémy. Tapety používají ilustraci lokace, novou společnou kompozici Moonrise nebo rytý obsidián. Ornament, ambientní obraz, vítězný vzhled a uvítání používají sdílenou variantu. Hudební a zvukové varianty se zapínají samostatně. Chybí samostatné alternativní ilustrace pro každou arénu. |
+| 6. Mikroanimace | PARTIAL | Skutečné CSS animace odlesku, rotace run, mlhy a jisker, náběh vrstvy zbroje, hover trofejí a animace XP. Pauza podle viditelnosti a RED ALERT, respekt k systémovému omezení pohybu. Jemný parallax, samostatná filmová odemykání a nové přechody všech lokací zůstávají otevřené. |
+| 7. Quest a Level Up | PARTIAL | Medailon, varianty stylu a fanfáry, odlesk a animované XP podle odpovědi serveru. Level Up čte novou úroveň a skutečně odemčenou výbavu. Dobrovolný náhled spouští efekt bez odměny. Hlavní vítězství v Huntu má ilustraci a pečeť. Vlastní filmová choreografie pro legendární achievementy zůstává otevřená. |
+| 8. Vizuální vrstvení | PARTIAL | Portrét, vybavený rám, originální vrstva bronzového štítu a aura vybaveného titulu na společném 2D rastru, s náhradním stavem při chybě obrázku. Kompletní zbroj, zbraně a plášť vyžadují kompatibilní grafický set. |
+| 9. Interaktivní 3D | BLOCKED | Připravený návrh rendereru a specifikace assetů. Prototyp čeká na kompatibilní autorský rig a modely. [Character Renderer](CHARACTER_RENDERER.md) |
+| 10. Blizzard grafika | PARTIAL | Čtecí galerie a oblíbené položky s oficiálními médii předmětů, achievementů a kreatur, podporovaní hostitelé a fallback. Živé Game Data HTTP 200 pro achievement médium, kreaturu a médium vzhledu. Profil konkrétní postavy čeká na jméno a realm. Galerie funguje odděleně od původní výbavy a bestiáře. |
+| 11. Adaptive Audio Director | COMPLETE | Zachovaná lokální syntéza, route scény, měkké přechody, ducking, focus a uživatelské Rockstar audio. Karta vítězství časuje odlesk a počítání XP podle Web Audio. |
+| 12. Soundtrack | PARTIAL | Alternativní aranže pro stávající profily, změna podle sdílené varianty a večerní/noční atmosféry, dva alternativní vítězné motivy. Samostatný ambientní zvukový mix po lokacích zůstává otevřený. |
+| 13. Day & Night | COMPLETE | Ráno před 10, den do 18, večer do 22 a noc do 5 podle místního času zařízení. Volba mění tón scény a při zapnuté hudební variabilitě podporuje klidnější aranže. |
+| 14. Cinematic Experience | COMPLETE | V Nastavení jsou pohromadě kosmetika, náhledy, variabilita, ambient, materiály, omezení pohybu, audio a Privacy Mode. Cinematic preset zapíná uživatel a respektuje nastavení hlasitosti i mute. |
+| 15. RED ALERT | COMPLETE | Rubínový spouštěč, ztlumené pozadí a dekorace. Funguje offline po načtení. Citlivý text se ukládá jen výslovnou volbou a kopie do schránky je ruční. |
+| 16. YouTube EN a CZ | COMPLETE | Samostatné callbacky, PKCE, cookies, šifrované tokeny, ověření ID, historie a místní odpojení. Původní slot zůstává dostupný jako EN. Pokus použít stejný kanál podruhé je odmítnut. Izolovaný test pokrývá obě připojení. |
+| 17. Instagram a Discord | BLOCKED_USER_ACTION | Průvodce, čtecí adaptéry a izolované testy jsou k dispozici. Živý Instagram vyžaduje souhlas majitele profesionálního profilu a HTTPS callback. Discord vyžaduje instalaci vlastního bota do vlastního serveru. |
+| 18. Živá autorizace | BLOCKED_USER_ACTION | Použij vlastní Google Cloud projekt a dvě callback URI, případně vlastní Meta aplikaci a Discord bota. V každé propojené službě spusť test a synchronizaci. [Přesná konfigurace a kroky](CONNECTED_REALMS.md) |
+| 19. Testy | COMPLETE | Lint, typecheck a build, 52 unit a integračních testů na QA PostgreSQL a Chromium. Mimo jiné nezávislé YouTube sloty, reálné přehrání fanfáry, kosmetický náhled bez XP, výbava a fallback, soukromí i Daily Hunt. |
+| 20. Vizuální QA | COMPLETE | Chromium v rozlišení 1920 × 1080, 1440 × 900, 1280 × 800, 768 × 1024 a 375 × 812. Celkem 51 snímků před a 51 po plus záznam `victory-preview.webm` v ignorované `.tmp/cinematic-soul-visual`. Před je archiv ověřeného Living World. Po má zapnutou kosmetiku a snímky používají Reduced Motion kvůli porovnatelnosti. Test zároveň ověřil skutečný postup časové osy odlesku při oslavě. |
+| 21. Performance | PARTIAL | Warrior, 1920 × 1080, lokální headless Chromium, CPU emulované 4× pomaleji, 180 snímků na režim. S aktivním pohybem medián 33,3 ms a p95 33,4 ms. V Reduced Motion medián i p95 16,7 ms. Efekty mají lehčí režimy a mimo obrazovku nebo v neaktivní záložce se pozastavují. Fyzický telefon, Safari a subjektivní poslech mixu zůstávají k ověření. |
+| 22. Licence | COMPLETE | Vlastní FORGE SVG a syntéza, ImageGen JPEG a licencovaný místní font jsou popsané odděleně od volitelných médií Battle.net a uživatelských importů. [Asset manifest](ASSET_LICENSES.md) |
+| 23. GitHub | BLOCKED_USER_ACTION | GitHub API potvrdilo veřejný origin. Synchronizace čeká na ověřený soukromý cíl. |
+| 24. Zálohy | COMPLETE | Mimo repozitář v `%LOCALAPPDATA%/FORGE/Backups`. PostgreSQL dump `forge-98bc41be065e.dump` ověřen obnovou v oddělené PostgreSQL 16. Git bundle `forge-cinematic-soul-2026-12-12.bundle` ověřen klonem a kontrolou objektů. |
+| 25. Zbývající blokery | PARTIAL | Produktově zbývá kompletní grafický set zbroje, 3D prototyp, samostatné ambientní mixy a filmové efekty uvedené výše. Živá oprávnění a soukromý Git remote závisejí na majiteli. |
+| 26. Spuštění | COMPLETE | Podporovaný lokální postup je níže. |
+
+### Lokální spuštění
+
+1. V kořeni použij `pnpm install --frozen-lockfile`, pokud chybí závislosti. Na již nastavené instalaci spusť `pnpm doctor`.
+2. Na čerstvé instalaci zkopíruj `.env.example` do ignorovaného `.env`, nastav vlastní podpisový klíč a ověř cílový PostgreSQL server. Na ověřené prázdné databázi spusť `pnpm db:migrate`. Existující osobní databáze pro tento checkpoint potřebuje stávající schéma Living World.
+3. V PowerShellu nastav `$env:FORGE_API_HOST='127.0.0.1'` a spusť `pnpm dev`. Web má adresu `http://localhost:5173`, API `http://localhost:3001`. Pro volitelné integrace použij jejich průvodce a vlastní serverové proměnné prostředí.
+
+## Archiv · The Living World
 
 11. prosince 2026 · lokální checkpoint `the-living-world-checkpoint-2026-12-11`
 

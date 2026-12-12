@@ -37,6 +37,7 @@ export default function DailyJourney({ token, userId, today, timeZone, record, f
           <small>{done ? 'Splněno' : optional ? 'Volitelné' : 'Čeká'}</small></div>
       </li>)}</ol>
       <ActionLink primary to={next.path}>{next.text} <Icon name="arrow" size={17} /></ActionLink>
+      {!privacy && <ActionLink to="/hunt?tab=evening">Otevřít večerní výsledky</ActionLink>}
     </>}
   </section>;
 }

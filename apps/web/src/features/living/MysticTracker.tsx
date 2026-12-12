@@ -3,8 +3,10 @@ import { millisecondsPerDay, mysticMilestones } from '@forge/domain';
 import { api, type MysticSnapshot } from '../../lib/api';
 import { useForgeAudio } from '../audio/ForgeAudio';
 import { usePrivacyMode } from '../journal/ForgeTools';
-import { ActionLink, Icon } from '../shell/ui';
-import { useAuth } from '../auth/AuthContext';
+import { ActionLink } from '../shell/ui';
+import { Emblem } from '../cinematic/Emblem';
+import { useExperience } from '../cinematic/LivingExperience';
+import { symbols } from '../cinematic/variants';
 import { useLocation } from 'react-router-dom';
 
 const displayZone = 'Europe/Prague';
@@ -25,12 +27,7 @@ function time(iso: string) {
 }
 
 export default function MysticTracker({ token, detailLink }: { token: string; detailLink?: boolean }) {
-  const {user} = useAuth();
-  const symbolKey = 'forge-mystic-symbol:' + user?.id;
-  const [symbol,setSymbol] = useState<'gnosis'|'circle'|'sun'>(() => {
-    try { const saved = localStorage.getItem(symbolKey); return saved === 'circle' || saved === 'sun' ? saved : 'gnosis'; }
-    catch { return 'gnosis'; }
-  });
+  const {symbol,update} = useExperience();
   const [visible, setVisible] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const privacy = usePrivacyMode();
@@ -43,17 +40,16 @@ export default function MysticTracker({ token, detailLink }: { token: string; de
     }
   }, [hash, key]);
   return <section className="panel obs-mystic" id="tracker" aria-labelledby="mystic-heading">
-    <h2 id="mystic-heading"><span className="mystic-symbol"><Icon name={symbol} size={29}/></span>Mystic — 1-1</h2>
+    <h2 id="mystic-heading"><span aria-hidden="true"><Emblem id={privacy?'forge':symbol} quiet={privacy}/></span> Mystic — 1-1</h2>
     {(!visible || privacy) && <p className="obs-mystic-mask"><span aria-hidden="true">•• •• ••</span><span>{privacy ? 'Režim soukromí je zapnutý' : 'Čas závazku je skrytý'}</span></p>}
     <button ref={trigger} className="forge-button forge-button-secondary" aria-expanded={visible && !privacy} disabled={privacy} onClick={() => setVisible((open) => !open)}>
       {visible && !privacy ? 'Skrýt' : 'Odkrýt'}
     </button>
     {detailLink && <ActionLink to="/realms/mystic#tracker">Soukromá historie</ActionLink>}
-    {!detailLink && !privacy && <details><summary>Symbol Mystic</summary><label>Emblém<select value={symbol} onChange={(event) => {
-      const next = event.target.value as typeof symbol;
-      setSymbol(next);
-      try { localStorage.setItem(symbolKey,next); } catch { /* The preference still applies in this tab. */ }
-    }}><option value="gnosis">Kruh a oko</option><option value="circle">Ouroboros</option><option value="sun">Duchovní slunce</option></select></label></details>}
+    {!detailLink && !privacy && <details><summary>Symbol Mystic</summary><label>Emblém<select value={symbol} onChange={(event) =>
+      update({symbol:event.target.value as typeof symbol,symbolMode:'fixed'})}>
+      {symbols.map(({id,name})=><option key={id} value={id}>{name}</option>)}</select></label>
+      <p>{symbols.find(({id})=>id===symbol)?.meaning}</p><ActionLink to="/settings#cinematic">Volby rotace</ActionLink></details>}
     {visible && !privacy && <PrivateTracker token={token} close={() => { setVisible(false); trigger.current?.focus(); }} />}
   </section>;
 }

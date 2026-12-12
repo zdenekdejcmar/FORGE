@@ -10,7 +10,7 @@ Daily Hunt je v `apps/api/src/modules/hunt` a `apps/web/src/features/hunt`. Stav
 
 Výchozí checkpoint `dragon-ascension-baseline-2026-12-11` ukazuje na `eeb3a3b`. Commit `6122a63` opravuje proklik při stejné kotvě a přidává viditelný soukromý Mystic. Pracuj s aditivními migracemi `006-ascension-identity` a `007-connected-realms`. Osobní data zůstávají v PostgreSQL. Soukromé reflexe éry patří do výslovného načtení nebo úplného exportu. Při resetu Mystic zůstávají achievementy a XP ledger.
 
-`apps/api/src/modules/connected-realms` obsahuje OAuth, adaptéry a uložené snímky. Bezpečné použití a poskytovatelé jsou v [Connected Realms](CONNECTED_REALMS.md). Spouštěj testy proti `FORGE_QA_DATABASE_URL`, pro screenshoty nastav `FORGE_VISUAL_STAGE=after` a `FORGE_VISUAL_DIR=.tmp/dragon-visual`. Rozsah ověření, stav služeb a záloh obsahuje [release report](RELEASE_REPORT.md).
+`apps/api/src/modules/connected-realms` obsahuje OAuth, adaptéry a uložené snímky pro `youtube` (EN), `youtube-cz`, Instagram a Discord. `apps/web/src/features/cinematic` spravuje lokální kosmetiku odděleně od herních API. Průvodce integracemi je v [Connected Realms](CONNECTED_REALMS.md). Spouštěj testy proti `FORGE_QA_DATABASE_URL`, pro screenshoty nastav `FORGE_VISUAL_STAGE=after` a `FORGE_VISUAL_DIR=.tmp/cinematic-soul-visual`. Rozsah ověření, stav služeb a záloh obsahuje [release report](RELEASE_REPORT.md).
 
 ## Archiv · Obsidian UI
 

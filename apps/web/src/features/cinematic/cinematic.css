@@ -1,0 +1,105 @@
+.forge-experience {
+  --ancient-gold: linear-gradient(168deg,#fff1ce 0%,#d99d51 38%,#f5d399 53%,#bc7e40 79%,#eac48b 100%);
+  --blood-ruby: linear-gradient(145deg,#743746,#331623 52%,#581f31 76%,#271522);
+  --mystic-amethyst:#b693d3;
+  --royal-emerald:#8fc2a1;
+  --arcane-sapphire:#96badc;
+  --obsidian-steel:#8f8490;
+  --crimson-garnet:#ce879a;
+  --molten-bronze:#ddaa76;
+  --brushed-metal:repeating-linear-gradient(104deg,#fff5d918 0 1px,#09070a13 1px 3px);
+  --metal-edge:inset 0 1px #fff3d530,inset 0 -2px #0f091270,0 6px 16px #0c08174a;
+}
+.obs-shell[data-scene='mystic'] { --alloy:var(--mystic-amethyst); }
+.obs-shell[data-scene='warrior'],.obs-shell[data-scene='inventory'] { --alloy:var(--molten-bronze); }
+.obs-shell[data-scene='developer'] { --alloy:var(--arcane-sapphire); }
+.obs-shell[data-scene='rockstar'] { --alloy:var(--crimson-garnet); }
+.obs-shell[data-scene='sovereign'] { --alloy:var(--royal-emerald); }
+.obs-shell { --alloy:var(--obsidian-steel); --tint:#17101d30; }
+.obs-shell[data-atmosphere='morning'] { --tint:#ad643137; }
+.obs-shell[data-atmosphere='day'] { --tint:#aa9eca21; }
+.obs-shell[data-atmosphere='evening'] { --tint:#8c382937; }
+.obs-shell[data-atmosphere='night'] { --tint:#352c7948; }
+.obs-shell[data-scene][data-wallpaper-variant='moonrise'] { --scene-art:url('/art/living-world/moonrise.jpg'); }
+.obs-shell[data-scene][data-wallpaper-variant='steel'] { --scene-art:repeating-linear-gradient(122deg,#111019 0 3px,#211c28 4px 8px,#19131f 11px 16px); }
+.obs-shell .obs-workspace::before { box-shadow:inset 0 540px var(--tint); transition:box-shadow .45s ease; }
+.obs-shell .obs-sidebar { box-shadow:inset -1px 0 #e1b08029; }
+.obs-shell[data-material]:not([data-material='subtle']) .forge-button-primary { background:var(--brushed-metal),var(--ancient-gold); box-shadow:var(--metal-edge); }
+.obs-shell .obs-topbar .obs-alert-trigger { background:var(--brushed-metal),var(--blood-ruby); box-shadow:var(--metal-edge); color:#ffe5dd; }
+.obs-shell .obs-topbar .obs-alert-trigger::before { content:''; width:.6rem; height:.6rem; flex:none; transform:rotate(45deg);
+  background:linear-gradient(145deg,#ffc4a4,#c94962 52%,#611e3d 54%,#ed8090); border:1px solid #d6a177; }
+.obs-shell:has(.forge-alert[open]) .obs-workspace::before { opacity:.28; }
+.obs-shell .forge-alert::backdrop { background:#100b15db; }
+.obs-shell .forge-alert { border-color:#9c596c; background:radial-gradient(ellipse at 20% 5%,#3c2533,#201922 60%); }
+.obs-shell:has(.forge-alert[open]) .cinematic-ambient::after,
+.obs-shell:has(.forge-alert[open]) .cinematic-emblem::after,
+.obs-shell:has(.forge-alert[open]) .cinematic-emblem * { animation-play-state:paused!important; }
+.obs-shell[data-material]:not([data-material='subtle']) :is(.inventory-card,.obs-trophy-card,.obs-profile-cover,.realm-hero) {
+  box-shadow:var(--metal-edge); border-color:color-mix(in srgb,var(--alloy) 46%,#432d39); }
+.obs-shell[data-material='cinematic'] :is(.inventory-card.earned,.obs-trophy-card) { border-top-color:var(--alloy); }
+.obs-shell[data-ornament='1'] .cinematic-emblem { border-style:double; }
+.obs-shell[data-ornament='2'] .cinematic-emblem { border-radius:38%; }
+
+.cinematic-emblem { position:relative; isolation:isolate; display:inline-grid; width:3.55rem; height:3.55rem; place-items:center;
+  border:1px solid var(--emblem); border-radius:50%; vertical-align:middle; overflow:hidden; background:radial-gradient(circle at 30% 20%,#443448,#1d1322); box-shadow:var(--metal-edge),0 0 14px color-mix(in srgb,var(--emblem) 28%,transparent); }
+.cinematic-emblem svg { width:92%; height:92%; }
+.cinematic-emblem::after { content:''; position:absolute; inset:0; pointer-events:none; opacity:0;
+  background:linear-gradient(115deg,transparent 37%,#fff5cd46 47%,#fff6ed90 51%,transparent 57%); }
+.cinematic-runes { transform-origin:50% 50%; }
+.obs-shell[data-decor-motion='true'] .cinematic-emblem[data-visible='true']::after { animation:cinematic-polish 8s ease-in-out infinite; }
+.obs-shell[data-decor-motion='true'] .cinematic-emblem[data-visible='true'] .cinematic-runes { animation:cinematic-orbit 36s linear infinite; }
+.cinematic-ambient { position:absolute; z-index:-1; inset:0 0 auto; height:min(34rem,65vh); pointer-events:none;
+  opacity:.22; overflow:hidden; background:radial-gradient(ellipse at 72% 45%,color-mix(in srgb,var(--alloy) 58%,transparent),transparent 63%); }
+.obs-shell[data-ambient='off'] .cinematic-ambient { display:none; }
+.obs-shell[data-ambient='cinematic'] .cinematic-ambient { opacity:.46; }
+.obs-shell[data-ornament='1'] .cinematic-ambient { background-position:0 40px; background-size:85% 85%; background-repeat:no-repeat; }
+.obs-shell[data-ornament='2'] .cinematic-ambient { background-position:right top; background-size:68% 100%; background-repeat:no-repeat; }
+.obs-shell[data-scene='warrior'] .cinematic-ambient { background:
+  radial-gradient(circle at 72% 40%,#ffc586 0 1px,transparent 2px),
+  radial-gradient(circle at 78% 69%,#f6a15c 0 1px,transparent 2px),
+  radial-gradient(circle at 62% 55%,#c98848 0 2px,transparent 3px),
+  radial-gradient(ellipse at 75% 55%,#ba6e3d70,transparent 60%); }
+.cinematic-ambient::after { content:''; position:absolute; top:36%; right:24%; width:12rem; height:7rem;
+  border-radius:50%; background:radial-gradient(ellipse,color-mix(in srgb,var(--alloy) 46%,transparent),transparent 67%); }
+.obs-shell[data-scene='warrior'] .cinematic-ambient::after { background:
+  radial-gradient(circle at 22% 45%,#ffc586 0 1px,transparent 2px),
+  radial-gradient(circle at 67% 72%,#f6a15c 0 1px,transparent 2px),
+  radial-gradient(circle at 57% 23%,#c98848 0 2px,transparent 3px); }
+.obs-shell[data-decor-motion='true'] .cinematic-ambient[data-visible='true']::after { animation:cinematic-drift 13s ease-in-out infinite alternate; }
+.cinematic-settings { display:grid; gap:1rem; }
+.cinematic-settings .obs-page-grid { align-items:start; }
+.cinematic-settings label:has(> input[type='checkbox']) { display:flex; align-items:center; gap:.65rem; min-height:2.75rem; }
+.cinematic-settings input:is([type='checkbox'],[type='range']) { accent-color:#d6a467; }
+.cinematic-settings label > input[type='checkbox'] { flex:none; width:1rem; height:1rem; margin:0; }
+.cinematic-preview { display:flex; align-items:center; gap:1rem; min-width:0; }
+.cinematic-preview span { flex-shrink:0; }
+.cinematic-wow-media { display:inline-grid; justify-items:start; gap:.3rem; padding:.3rem; }
+.cinematic-wow-media img { object-fit:contain; height:auto; background:#251b2c; border:1px solid #705446; border-radius:.4rem; }
+.cinematic-armor,.cinematic-portrait-aura { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.cinematic-armor { filter:drop-shadow(0 1px 2px #0e080e); }
+.cinematic-portrait-aura { background:radial-gradient(ellipse at 63% 26%,#cd75a456,transparent 37%); mix-blend-mode:screen; }
+.cinematic-portrait-fallback { display:grid; aspect-ratio:2/3; justify-items:center; align-content:center; gap:1rem; text-align:center; color:#e4bb8e; }
+.forge-experience[data-decor-motion='true'] .cinematic-armor { animation:cinematic-fit .47s ease-out; }
+.forge-feedback[data-victory='1'] { border-radius:1.15rem .3rem; background:radial-gradient(ellipse at 14% 0%,#602b34,#231827 76%); }
+.forge-feedback[data-victory='2'] { border-style:double; background:radial-gradient(ellipse at 14% 0%,#4c3967,#231827 76%); }
+.forge-feedback[data-effect] { position:fixed; isolation:isolate; overflow:hidden; }
+.forge-feedback[data-effect]::before { content:''; position:absolute; inset:0; pointer-events:none; opacity:0; z-index:-1;
+  background:linear-gradient(112deg,transparent 28%,#fff0c52d 48%,transparent 62%); }
+.forge-experience[data-decor-motion='true'] .forge-feedback[data-effect='quest']::before { animation:cinematic-victory 1.15s var(--victory-delay,0s) ease-out; }
+.forge-experience[data-decor-motion='false'] .forge-feedback[data-intensity] { animation:none; }
+.forge-experience:has(.forge-alert[open]) .forge-feedback { animation:none; }
+@keyframes cinematic-victory { from { opacity:.8;transform:translateX(-90%) } to { opacity:0;transform:translateX(90%) } }
+@keyframes cinematic-fit { from { opacity:0;transform:translateY(-3px) } to { opacity:1;transform:none } }
+.obs-shell[data-decor-motion='true'] :is(.inventory-card,.obs-trophy-card) { transition:transform .28s ease, box-shadow .28s ease; }
+@media (hover:hover) {
+  .obs-shell[data-decor-motion='true'] :is(.inventory-card,.obs-trophy-card):hover { transform:perspective(750px) translateY(-3px) rotateX(2deg); }
+}
+.obs-shell[data-decor-motion='false'] :is(.cinematic-emblem,.cinematic-ambient,.obs-meter,.obs-workspace) { animation:none; transition:none; }
+.obs-shell[data-decor-motion='false'] .obs-meter::-webkit-progress-value { transition:none; }
+@media (max-width:540px) { .obs-shell .obs-topbar .obs-alert-trigger::before { width:.42rem;height:.42rem; } }
+@keyframes cinematic-polish { 0%,67% { transform:translateX(-93%);opacity:0 } 73% { opacity:1 } 88%,100% { transform:translateX(100%);opacity:0 } }
+@keyframes cinematic-orbit { to { transform:rotate(360deg) } }
+@keyframes cinematic-drift { from { transform:translateY(13px);opacity:.2 } to { transform:translateY(-13px);opacity:.45 } }
+@media (prefers-reduced-motion:reduce) {
+  .obs-shell .cinematic-emblem::after,.obs-shell .cinematic-emblem .cinematic-runes,.obs-shell .cinematic-ambient::after { animation:none!important; }
+}

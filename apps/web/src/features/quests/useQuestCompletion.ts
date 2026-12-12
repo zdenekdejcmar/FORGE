@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { equipment, getXpProgressForLevel } from '@forge/domain';
 import { api } from '../../lib/api';
 import { useForgeAudio } from '../audio/ForgeAudio';
 
@@ -8,11 +9,16 @@ export function useQuestCompletion(token: string | null, userId?: string) {
   return useMutation({
     mutationFn: (id: string) => api.completeQuest(token!, id),
     onSuccess: (result) => {
+      const earned = result.reward.xp + result.opponentXp;
+      const formerLevel = getXpProgressForLevel(result.characterProgress.totalXp-earned).level;
+      const rewards = equipment.filter(({level})=>level!==undefined&&level>formerLevel&&level<=result.characterProgress.level)
+        .map(({name})=>name);
       client.setQueryData(['progress-character'], result.characterProgress);
       feedback({
         effect: 'quest',
         title: result.opponentsDefeated ? 'Quest dokončen · Protivník poražen' : 'Quest dokončen',
-        xp: result.reward.xp + result.opponentXp,
+        xp: earned,
+        rewards,
         level: result.levelUp.character ? result.characterProgress.level : undefined,
         extraEffect: result.opponentsDefeated ? 'opponent' : undefined,
       });

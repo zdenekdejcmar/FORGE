@@ -23,7 +23,12 @@ export const audioProfiles = [
   { id: 'monastery', name: 'Obsidian Monastery', root: 82.41, notes: [0, 5, 12, 14, 7, 17, 12, 7], beat: 1.03, brightness: 0.13 },
   { id: 'hunt', name: 'Trail of Embers', root: 110, notes: [0, 7, 12, 10, 3, 7, 14, 12], beat: 0.55, brightness: 0.29 },
 ] as const;
-export type Profile = typeof audioProfiles[number];
+export type Profile = {id:string;name:string;root:number;notes:readonly number[];beat:number;brightness:number};
+export const alternateProfiles: Profile[] = audioProfiles.map((score)=>({
+  ...score,id:score.id+'-echo',name:score.name+' · Nokturno',beat:score.beat*1.17,
+  notes:[score.notes[0],score.notes[3],score.notes[1],score.notes[4],score.notes[2],score.notes[7],score.notes[5],score.notes[0]],
+  brightness:score.brightness*.72,
+}));
 
 export function synthesizeMusic(profile: Profile) {
   const rate = 16000;

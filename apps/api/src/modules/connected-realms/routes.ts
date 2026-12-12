@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyPluginAsync } from 'fastify';
 import { and, desc, eq, gt, gte, isNull, lt, or } from 'drizzle-orm';
 import { z } from 'zod';
-import { connectedProviders, type ConnectedProvider, type ConnectedSnapshot, type ConnectionStatus, type ConnectionView } from '@forge/domain';
+import { connectedProviders, youtubeSlots, isYouTubeSlot, type ConnectedProvider, type ConnectedSnapshot, type ConnectionStatus, type ConnectionView } from '@forge/domain';
 import { forgeEnvironment } from '../../../../../packages/db/src/environment.js';
-import { realmConnections, realmOauthFlows, realmSnapshots } from '../../../../../packages/db/src/schema.js';
+import { realmConnections, realmOauthFlows, realmSnapshots, users } from '../../../../../packages/db/src/schema.js';
 import { AppError } from '../../shared/errors/http.js';
 import { config } from '../../config/env.js';
 import { credentialsSchema, discordAdapter, instagramAdapter, ProviderError, youtubeAdapter, type Adapter } from './providers.js';
@@ -34,10 +34,14 @@ function callbackPath(provider: ConnectedProvider) {
 
 function adapters(env: NodeJS.ProcessEnv, fetcher: typeof fetch, oauthAvailable: boolean) {
   const result: Partial<Record<ConnectedProvider, Adapter>> = {};
-  const youtubeRedirect = configuredUrl(env.FORGE_YOUTUBE_REDIRECT_URI, callbackPath('youtube'));
-  if (oauthAvailable && youtubeRedirect && env.FORGE_YOUTUBE_CLIENT_ID && env.FORGE_YOUTUBE_CLIENT_SECRET) {
-    result.youtube = youtubeAdapter({ id: env.FORGE_YOUTUBE_CLIENT_ID,
-      secret: env.FORGE_YOUTUBE_CLIENT_SECRET, redirect: youtubeRedirect.href }, fetcher);
+  for (const slot of youtubeSlots) {
+    const redirect = configuredUrl(slot === 'youtube' ? env.FORGE_YOUTUBE_REDIRECT_URI : env.FORGE_YOUTUBE_CZ_REDIRECT_URI, callbackPath(slot));
+    const channelId = (slot === 'youtube' ? env.FORGE_YOUTUBE_EN_CHANNEL_ID : env.FORGE_YOUTUBE_CZ_CHANNEL_ID)?.trim();
+    if (oauthAvailable && redirect && env.FORGE_YOUTUBE_CLIENT_ID && env.FORGE_YOUTUBE_CLIENT_SECRET &&
+        (!channelId || /^UC[A-Za-z0-9_-]{22}$/.test(channelId))) {
+      result[slot] = youtubeAdapter({ id:env.FORGE_YOUTUBE_CLIENT_ID, secret:env.FORGE_YOUTUBE_CLIENT_SECRET, redirect:redirect.href },
+        fetcher,channelId || undefined);
+    }
   }
   const instagramRedirect = configuredUrl(env.FORGE_INSTAGRAM_REDIRECT_URI, callbackPath('instagram'), true);
   if (oauthAvailable && instagramRedirect && env.FORGE_INSTAGRAM_APP_ID && env.FORGE_INSTAGRAM_APP_SECRET &&
@@ -100,7 +104,7 @@ const connectedRealmRoutes: FastifyPluginAsync<ConnectedRealmOptions> = async (a
       .from(realmSnapshots).where(and(snapshots(userId, provider), eq(realmSnapshots.accountId, row.accountId), gte(realmSnapshots.day, retention())))
       .orderBy(desc(realmSnapshots.day)).limit(retentionDays) : [];
     return { provider, status: available[provider] ? (row?.status as ConnectionStatus | undefined) ?? 'DISCONNECTED' : 'NOT_CONFIGURED',
-      accountName: history.length ? row.accountName : null, lastSync: history.length ? row.lastSync?.toISOString() ?? null : null,
+      accountName: row?.accountName ?? null, accountId:row?.accountId ?? null, lastSync: history.length ? row.lastSync?.toISOString() ?? null : null,
       snapshots: history.map(({ day, data }) => ({ day, data: data as ConnectedSnapshot })) };
   }
 
@@ -210,12 +214,22 @@ const connectedRealmRoutes: FastifyPluginAsync<ConnectedRealmOptions> = async (a
         const syncing = operation === 'sync';
         const now = new Date();
         const day = now.toISOString().slice(0, 10);
+        if (isYouTubeSlot(provider)) {
+          await tx.select({id:users.id}).from(users).where(eq(users.id,id)).for('update');
+          const otherSlot = provider === 'youtube' ? 'youtube-cz' : 'youtube';
+          const [other] = await tx.select({channel:realmConnections.accountId}).from(realmConnections).where(connection(id,otherSlot));
+          if (other?.channel === data.accountId) throw new ProviderError('CHANNEL_ALREADY_CONNECTED');
+        }
         const [updated] = await tx.update(realmConnections).set({
           credentials: encrypted, status: data.advisory ?? 'CONNECTED', operationUntil: null,
-          ...(syncing ? { accountName: data.accountName, accountId: data.accountId, lastSync: now } : {}),
+          ...(syncing || isYouTubeSlot(provider) ? { accountName:data.accountName, accountId:data.accountId } : {}),
+          ...(syncing ? { lastSync:now } : row.accountId !== data.accountId && isYouTubeSlot(provider) ? {lastSync:null} : {}),
         }).where(sameRevision).returning({ id: realmConnections.userId });
-        if (!syncing || !updated) return;
-        if (row.accountId && row.accountId !== data.accountId) await tx.delete(realmSnapshots).where(snapshots(id, provider));
+        if (!updated) return;
+        if ((syncing || isYouTubeSlot(provider)) && row.accountId && row.accountId !== data.accountId) {
+          await tx.delete(realmSnapshots).where(snapshots(id, provider));
+        }
+        if (!syncing) return;
         await tx.insert(realmSnapshots).values({ userId: id, provider, accountId: data.accountId, day, payload: data })
           .onConflictDoUpdate({ target: [realmSnapshots.userId, realmSnapshots.provider, realmSnapshots.accountId, realmSnapshots.day],
             set: { payload: data } });
@@ -223,9 +237,11 @@ const connectedRealmRoutes: FastifyPluginAsync<ConnectedRealmOptions> = async (a
     } catch (error) {
       await app.db.transaction(async (tx) => {
         const status = failure(error);
-        const expired = status === 'TOKEN_EXPIRED' && provider === 'youtube';
+        const expired = status === 'TOKEN_EXPIRED' && isYouTubeSlot(provider);
         const [updated] = await tx.update(realmConnections).set({ status, operationUntil: null,
-          credentials: expired ? null : encrypted }).where(sameRevision).returning({ id: realmConnections.userId });
+          credentials: expired ? null : encrypted,
+          ...(expired ? { accountId:null, accountName:null, lastSync:null } : {}),
+        }).where(sameRevision).returning({ id: realmConnections.userId });
         if (expired && updated) await tx.delete(realmSnapshots).where(snapshots(id, provider));
       });
     }

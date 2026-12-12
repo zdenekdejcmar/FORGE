@@ -10,6 +10,7 @@ import { usePrivacyMode } from '../journal/ForgeTools';
 import { useForgeAudio } from '../audio/ForgeAudio';
 import { ActionButton, ActionLink, SectionHeading } from '../shell/ui';
 import CreatureCard from './CreatureCard';
+import { Emblem } from '../cinematic/Emblem';
 import './hunt.css';
 
 type Slot = typeof huntSlots[number];
@@ -212,18 +213,19 @@ function PrivateHunt({ token }: { token: string }) {
   const save = useMutation({
     mutationFn: async ({ section,value }: HuntChange) => {
       const day = today.data!;
-      return { section, previous:day[section]?.revision ?? 0,
-        saved:await api.saveHunt(token,section,day.day,day[section]?.revision ?? 0,value) };
+      return { section,saved:await api.saveHunt(token,section,day.day,day[section]?.revision ?? 0,value) };
     },
-    onSuccess: ({section,previous,saved}) => {
+    onSuccess: ({section,saved}) => {
       client.setQueryData<HuntDay>(key,(day) => day && ({...day,[section]:saved}));
       void client.invalidateQueries({queryKey:['private-hunt-history',token]});
-      if (section === 'evening' && previous === 0 && Object.keys((saved.value as EveningExecution).wins).length) {
+      if (section === 'evening' && saved.newVictory) {
         feedback({effect:'opponent',title:'Vítězství zapsána'});
       }
     },
   });
   const day = today.data;
+  const savedVictory = save.data?.section==='evening' && save.data.saved.newVictory
+    ? (save.data.saved.value as EveningExecution).wins.main : undefined;
   function saveRaid(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
@@ -240,6 +242,10 @@ function PrivateHunt({ token }: { token: string }) {
     {(today.isError || history.isError) && <p role="alert">Záznam se nepodařilo načíst. <ActionButton onClick={() => void (tab === 'history' ? history.refetch() : today.refetch())}>Načíst znovu</ActionButton></p>}
     {save.isError && <p role="alert">{save.error.message} <ActionButton onClick={() => { save.reset(); void today.refetch(); }}>Načíst uloženou verzi</ActionButton></p>}
     {save.isSuccess && <p role="status">Uloženo</p>}
+    {savedVictory && tab==='evening' && <div className="panel cinematic-preview">
+      <Emblem id="dragon"/>{savedVictory.creatureId && <CreatureCard id={savedVictory.creatureId} compact/>}
+      <p><strong>Hlavní vítězství uloženo</strong><br/>{savedVictory.result}</p>
+    </div>}
     {tab === 'history' ? (history.data ? <History history={history.data} arenas={arenas.data ?? []}/> : !history.isError && <p role="status">Načítám kroniku…</p>)
       : day ? <section className="panel">
         <SectionHeading title={tab === 'raid' ? 'Týdenní raid' : tab === 'morning' ? 'Morning Vision' : 'Evening Execution'} />

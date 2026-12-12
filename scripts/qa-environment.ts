@@ -11,6 +11,7 @@ export function qaEnvironment() {
     BLIZZARD_CLIENT_ID: '',
     BLIZZARD_CLIENT_SECRET: '',
     PORT: new URL(qaApiUrl).port,
+    FORGE_API_HOST: '127.0.0.1',
     FORGE_WEB_PORT: new URL(qaWebUrl).port,
     VITE_API_BASE_URL: qaApiUrl,
   };

@@ -10,7 +10,7 @@ import { ActionButton, ActionLink, Icon } from './ui';
 import WowIntegration from './WowIntegration';
 
 function ProviderCard({ connection, token }: { connection: ConnectionView; token: string }) {
-  const { provider, status, accountName, lastSync, snapshots } = connection;
+  const { provider, status, accountName, accountId, lastSync, snapshots } = connection;
   const info = connectionInfo[provider];
   const client = useQueryClient();
   const { hash } = useLocation();
@@ -36,6 +36,8 @@ function ProviderCard({ connection, token }: { connection: ConnectionView; token
     <span className="obs-status" data-state={status}>{status}</span>
     <p>{connectionStatus[status]}</p>
     {accountName && <p>Účet · {accountName}</p>}
+    {provider === 'youtube' && <p>Slot · Rockstar Arc EN</p>}
+    {provider.startsWith('youtube') && accountId && <p>Kanál · <code>{accountId}</code></p>}
     {lastSync && <p>Poslední synchronizace · <time dateTime={lastSync}>{new Date(lastSync).toLocaleString('cs-CZ')}</time></p>}
     {snapshots.length > 0 && <p>Uložené dny · {snapshots.length}. <ActionLink to="/realms/rockstar">Přehled metrik</ActionLink></p>}
     <div className="obs-progress-links">
@@ -59,7 +61,7 @@ function ProviderCard({ connection, token }: { connection: ConnectionView; token
 }
 
 export default function IntegrationsPage() {
-  const { token } = useAuth();
+  const { token,user } = useAuth();
   const privacy = usePrivacyMode();
   const connected = useQuery(connectionQuery(privacy ? null : token));
   const card = useQuery({ queryKey: ['hearthstone-featured-card'], queryFn: () => api.getHearthstoneCard(token!), enabled: !!token, retry: false });
@@ -102,7 +104,7 @@ export default function IntegrationsPage() {
       {privacy && <p role="status">Připojené účty jsou v režimu soukromí skryté.</p>}
       {!privacy && connected.isPending && <p role="status">Načítám připojení…</p>}
       {connected.isError && <p role="alert">Připojení se nepodařilo načíst. <ActionButton onClick={() => void connected.refetch()}>Načíst znovu</ActionButton></p>}
-      {token && <WowIntegration token={token} privacy={privacy}/>}
+      {token && user && <WowIntegration key={user.id} owner={user.id} token={token} privacy={privacy}/>}
       {!privacy && token && connected.data?.map((row) => <ProviderCard key={row.provider} connection={row} token={token} />)}
     </div>
   </main>;
