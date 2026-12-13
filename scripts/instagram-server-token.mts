@@ -1,11 +1,11 @@
 import { forgeEnvironment } from '../packages/db/src/environment.ts';
-import { inspectInstagramServerToken, instagramServerContext, instagramServerInput } from '../apps/api/src/modules/connected-realms/instagram-server.ts';
+import { inspectInstagramServerToken, InstagramInspectionError, instagramMetaError, instagramServerContext, instagramServerInput } from '../apps/api/src/modules/connected-realms/instagram-server.ts';
 import { ProviderError } from '../apps/api/src/modules/connected-realms/providers.ts';
 import { encryptionKey, seal } from '../apps/api/src/modules/connected-realms/security.ts';
 
 let stage = 'configuration';
 let http: number | undefined;
-let graphError: number | undefined;
+let graphError: ReturnType<typeof instagramMetaError>;
 
 async function main() {
   if (process.stdin.isTTY || process.stdout.isTTY) throw new Error('Use the masked local setup dialog');
@@ -29,22 +29,21 @@ async function main() {
     graphError = undefined;
     const response = await fetch(request, options);
     http = response.status;
-    if (!response.ok) {
-      const error = (await response.clone().json().catch(() => undefined))?.error?.code;
-      if (Number.isSafeInteger(error)) graphError = error;
-    }
+    graphError = instagramMetaError(await response.clone().json().catch(() => undefined));
     return response;
   };
-  const { credentials, snapshot, scopes } = await inspectInstagramServerToken(input, version, checkedFetch);
+  const { credentials, snapshot, scopes, inspection } = await inspectInstagramServerToken(input, version, checkedFetch);
   const report = {
     username: snapshot.accountName, accountId: snapshot.accountId, scopes, expiresAt: credentials.expiresAt,
-    dataAccessExpiresAt: credentials.dataAccessExpiresAt, metrics: snapshot.metrics, advisory: snapshot.advisory,
+    dataAccessExpiresAt: credentials.dataAccessExpiresAt, metrics: snapshot.metrics, advisory: snapshot.advisory, inspection,
   };
   // The dialog captures stdout in a private pipe and writes the ciphertext to the ignored environment file.
   process.stdout.write(JSON.stringify({ report, sealed: seal(key, instagramServerContext(ownerEmail), JSON.stringify(credentials)) }));
 }
 
 main().catch((error: unknown) => {
-  process.stdout.write(JSON.stringify({ error: error instanceof ProviderError ? error.status : 'ERROR', stage, http, graphError }));
+  process.stdout.write(JSON.stringify({ error: error instanceof ProviderError ? error.status : 'ERROR', stage, http, graphError,
+    ...(error instanceof InstagramInspectionError ? { reason: error.reason, inspection: error.inspection } : {}),
+  }));
   process.exitCode = 1;
 });
