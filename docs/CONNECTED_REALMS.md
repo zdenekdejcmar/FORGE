@@ -37,11 +37,29 @@ Data API čte počty kanálu a nejnovějších 20 nahrávek. Analytics API čte 
 
 ## Instagram · asiru_official
 
+Pro vlastní účet s tokenem systémového uživatele použij `scripts/instagram-server-token.ps1` s parametry `-AppId`, `-SystemUserId`, `-AccountId` a `-Username`. Maskovaný dialog potřebuje Meta App Secret pro ověření tokenu na `/debug_token`. Ověří platnost, expiraci, `instagram_basic`, `instagram_manage_insights` a identitu účtu. Šifrovaný záznam uloží do `FORGE_INSTAGRAM_SERVER_CREDENTIALS` v ignorovaném `apps/api/.env` pomocí stávajícího `FORGE_INTEGRATION_KEY`. Po restartu API spusť **Otestovat spojení** a **Synchronizovat**. Pro výměnu tokenu zopakuj lokální postup. Při úplném odpojení odstraň také šifrovaný záznam z lokálního prostředí.
+
+### Stávající OAuth přes Instagram Login
+
 1. V Meta App Dashboard vytvoř nebo použij vlastní aplikaci. Přidej Instagram a vyber **API setup with Instagram login**. Přidej profesionální Creator nebo Business profil `asiru_official`. Pokud Meta vyžádá roli Instagram Tester, přidej ji a přijmi pozvánku v nastavení soukromí přihlášeného profilu. Pro vlastní přidaný účet postupuj podle požadavků Standard Access. Případná oprávnění pro jiné účty spravuje Meta.
 2. V **Business login settings** zaregistruj přesnou HTTPS adresu vlastního API zakončenou `/connected-realms/instagram/callback`. Zapiš ji jako `FORGE_INSTAGRAM_REDIRECT_URI`, Instagram App ID jako `FORGE_INSTAGRAM_APP_ID` a Instagram App Secret jako `FORGE_INSTAGRAM_APP_SECRET`. Nastav `FORGE_INSTAGRAM_API_VERSION` na podporovanou verzi z portálu ve formátu `vNN.N`.
 3. Povol `instagram_business_basic` a `instagram_business_manage_insights`, restartuj API, uděl souhlas k vlastnímu profesionálnímu profilu a spusť test i synchronizaci. Při odvolání oprávnění spravuj připojené aplikace přímo v Instagramu. [Meta Developer Dashboard](https://developers.facebook.com/apps/), [Business Login](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login), [přehled Insights](https://developers.facebook.com/documentation/instagram-platform/insights)
 
 Adaptér čte profil, dostupné počty, až 12 příspěvků a Reels a vybrané Insights až pěti položek. Dostupnost dosahu a zhlédnutí závisí na typu obsahu, verzi a uděleném oprávnění. Když Meta metriku neposkytne, přehled použije dostupné hodnoty a zobrazí stav diagnostiky.
+
+### Lokální HTTPS pro Instagram
+
+Lokální Instagram používá samostatný HTTPS web na `https://localhost:5174`. OAuth v Meta zaregistruj s přesnou adresou `https://localhost:5174/connected-realms/instagram/callback` a ověř, že ji portál přijme. V `apps/api/.env` nastav následující hodnoty spolu s údaji Instagram aplikace. Existující `FORGE_CONNECTED_WEB_ORIGIN` a oba YouTube callbacky dál používá běžný web. [Příklad Meta s API v27.0](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/get-started), [přesná shoda OAuth URI](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login)
+
+```dotenv
+FORGE_INSTAGRAM_WEB_ORIGIN=https://localhost:5174
+FORGE_INSTAGRAM_REDIRECT_URI=https://localhost:5174/connected-realms/instagram/callback
+FORGE_INSTAGRAM_API_VERSION=v27.0
+```
+
+1. Spusť API na `127.0.0.1:3001` a běžný HTTP web podle stávajícího nastavení. Z kořene projektu spusť `powershell -NoProfile -File scripts/instagram-local-https.ps1`. Skript potřebuje OpenSSL a `pnpm`, vytvoří třicetidenní certifikát pro `localhost` v ignorovaném `.tmp/instagram-https` a zapne HTTPS pouze na loopbacku. Pro tento web nastaví `VITE_API_BASE_URL=/api`. API požadavky i OAuth callback přeposílá přes stejný HTTPS origin, takže zabezpečená OAuth cookie dorazí ke callbacku.
+2. Pro místní Chromium nebo Edge použij samostatný profil a při jeho spuštění předej `--ignore-certificate-errors-spki-list=<veřejný SPKI pin ze skriptu>`. Tato výjimka platí pro konkrétní lokální certifikát. Při nepoužívání profilu jej zavři. Klíč certifikátu a prohlížečový profil uchovávej mimo Git.
+3. Na `https://localhost:5174/integrations#instagram` se přihlas jako vlastník FORGE a autorizuj `@asiru_official` až po registraci URI v Meta. Pro novou autorizaci YouTube EN a CZ dál používej stávající HTTP web a jeho zaregistrované callbacky.
 
 ## Discord · Asiru Army
 

@@ -24,6 +24,7 @@ export type ConnectedSnapshot = {
 };
 
 export type ConnectionView = {
+  authorization?: 'server-token';
   provider: ConnectedProvider;
   status: ConnectionStatus;
   accountName: string | null;

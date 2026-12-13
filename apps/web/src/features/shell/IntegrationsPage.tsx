@@ -10,7 +10,8 @@ import { ActionButton, ActionLink, Icon } from './ui';
 import WowIntegration from './WowIntegration';
 
 function ProviderCard({ connection, token }: { connection: ConnectionView; token: string }) {
-  const { provider, status, accountName, accountId, lastSync, snapshots } = connection;
+  const { provider, status, accountName, accountId, lastSync, snapshots, authorization } = connection;
+  const serverToken = authorization === 'server-token';
   const info = connectionInfo[provider];
   const client = useQueryClient();
   const { hash } = useLocation();
@@ -48,11 +49,11 @@ function ProviderCard({ connection, token }: { connection: ConnectionView; token
     {provider === 'youtube' && <p>Slot · Rockstar Arc EN</p>}
     {provider.startsWith('youtube') && accountId && <p>Kanál · <code>{accountId}</code></p>}
     {lastSync && <p>Poslední synchronizace · <time dateTime={lastSync}>{new Date(lastSync).toLocaleString('cs-CZ')}</time></p>}
-    <p>Zdroj dat · {info.source}</p><p>Oprávnění · <code>{info.scope}</code></p>
+    <p>Zdroj dat · {serverToken ? 'Meta Graph API · Instagram' : info.source}</p><p>Oprávnění · <code>{serverToken ? 'instagram_basic, instagram_manage_insights' : info.scope}</code></p>
     {lastTest && <p role="status">Poslední test · {connectionStatus[lastTest.status]} <time dateTime={lastTest.at}>{new Date(lastTest.at).toLocaleString('cs-CZ')}</time></p>}
     {latest && <><MetricList values={latest.metrics}/><p>Uložené dny · {snapshots.length}. <ActionLink to="/realms/rockstar">Přehled metrik</ActionLink></p></>}
     <div className="obs-progress-links">
-      {configured && provider !== 'discord' && !['CONNECTED','CONNECTED_WITH_WARNINGS','TEMPORARILY_UNAVAILABLE'].includes(presentation.code) &&
+      {configured && provider !== 'discord' && !serverToken && !['CONNECTED','CONNECTED_WITH_WARNINGS','TEMPORARILY_UNAVAILABLE'].includes(presentation.code) &&
         <ActionButton primary disabled={action.isPending} onClick={() => action.mutate('authorize')}>Autorizovat</ActionButton>}
       {configured && <><ActionButton disabled={action.isPending} onClick={() => action.mutate('test')}>Otestovat spojení</ActionButton>
         <ActionButton disabled={action.isPending} onClick={() => action.mutate('sync')}>Synchronizovat</ActionButton></>}
@@ -64,8 +65,9 @@ function ProviderCard({ connection, token }: { connection: ConnectionView; token
     {action.isError && <p role="alert">{action.error.message}</p>}
     {action.isSuccess && action.data && action.variables !== 'test' && <p role="status">{connectionStatus[action.data.status]}</p>}
     <details open={guideOpen} onToggle={(event) => setGuideOpen(event.currentTarget.open)}><summary>Průvodce nastavením</summary>
-      <p>Konfigurace serveru používá <code>FORGE_CONNECTED_OWNER_EMAIL</code>{provider !== 'discord' && <>. OAuth používá také <code>FORGE_CONNECTED_WEB_ORIGIN</code> a <code>FORGE_INTEGRATION_KEY</code></>}.</p>
-      <ol className="living-list" role="list">{info.setup.map((step, index) => <li key={step}><strong>Krok {index + 1}.</strong> <span>{step}</span></li>)}</ol>
+      <p>Konfigurace serveru používá <code>FORGE_CONNECTED_OWNER_EMAIL</code>{provider !== 'discord' && !serverToken && <>. OAuth používá také <code>FORGE_CONNECTED_WEB_ORIGIN</code> a <code>FORGE_INTEGRATION_KEY</code></>}.</p>
+      {serverToken ? <p>Serverový token vlož přes místní dialog. Po restartu API spusť test spojení a synchronizaci.</p> :
+        <ol className="living-list" role="list">{info.setup.map((step, index) => <li key={step}><strong>Krok {index + 1}.</strong> <span>{step}</span></li>)}</ol>}
     </details>
     <a href={info.portal} rel="noreferrer">Oficiální portál pro vývojáře</a>
   </article>;

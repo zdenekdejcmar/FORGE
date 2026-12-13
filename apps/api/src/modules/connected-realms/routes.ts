@@ -8,6 +8,7 @@ import { realmConnections, realmOauthFlows, realmSnapshots, users } from '../../
 import { AppError } from '../../shared/errors/http.js';
 import { config } from '../../config/env.js';
 import { credentialsSchema, discordAdapter, instagramAdapter, ProviderError, youtubeAdapter, type Adapter } from './providers.js';
+import { instagramServerAdapter, instagramServerContext, instagramServerCredentials } from './instagram-server.js';
 import { digest, encryptionKey, opaque, opaquePattern, openSealed, seal } from './security.js';
 
 const providerName = z.enum(connectedProviders);
@@ -32,19 +33,19 @@ function callbackPath(provider: ConnectedProvider) {
   return '/connected-realms/' + provider + '/callback';
 }
 
-function adapters(env: NodeJS.ProcessEnv, fetcher: typeof fetch, oauthAvailable: boolean) {
+function adapters(env: NodeJS.ProcessEnv, fetcher: typeof fetch, youtubeOauthAvailable: boolean, instagramOauthAvailable: boolean) {
   const result: Partial<Record<ConnectedProvider, Adapter>> = {};
   for (const slot of youtubeSlots) {
     const redirect = configuredUrl(slot === 'youtube' ? env.FORGE_YOUTUBE_REDIRECT_URI : env.FORGE_YOUTUBE_CZ_REDIRECT_URI, callbackPath(slot));
     const channelId = (slot === 'youtube' ? env.FORGE_YOUTUBE_EN_CHANNEL_ID : env.FORGE_YOUTUBE_CZ_CHANNEL_ID)?.trim();
-    if (oauthAvailable && redirect && env.FORGE_YOUTUBE_CLIENT_ID && env.FORGE_YOUTUBE_CLIENT_SECRET &&
+    if (youtubeOauthAvailable && redirect && env.FORGE_YOUTUBE_CLIENT_ID && env.FORGE_YOUTUBE_CLIENT_SECRET &&
         (!channelId || /^UC[A-Za-z0-9_-]{22}$/.test(channelId))) {
       result[slot] = youtubeAdapter({ id:env.FORGE_YOUTUBE_CLIENT_ID, secret:env.FORGE_YOUTUBE_CLIENT_SECRET, redirect:redirect.href },
         fetcher,channelId || undefined);
     }
   }
   const instagramRedirect = configuredUrl(env.FORGE_INSTAGRAM_REDIRECT_URI, callbackPath('instagram'), true);
-  if (oauthAvailable && instagramRedirect && env.FORGE_INSTAGRAM_APP_ID && env.FORGE_INSTAGRAM_APP_SECRET &&
+  if (!env.FORGE_INSTAGRAM_SERVER_CREDENTIALS && instagramOauthAvailable && instagramRedirect && env.FORGE_INSTAGRAM_APP_ID && env.FORGE_INSTAGRAM_APP_SECRET &&
       env.FORGE_INSTAGRAM_API_VERSION && /^v\d{1,2}\.\d$/.test(env.FORGE_INSTAGRAM_API_VERSION)) {
     result.instagram = instagramAdapter({ id: env.FORGE_INSTAGRAM_APP_ID,
       secret: env.FORGE_INSTAGRAM_APP_SECRET, redirect: instagramRedirect.href }, env.FORGE_INSTAGRAM_API_VERSION, fetcher);
@@ -69,7 +70,18 @@ const connectedRealmRoutes: FastifyPluginAsync<ConnectedRealmOptions> = async (a
   const ownerEmail = config.jwtSecret.length >= 24 ? env.FORGE_CONNECTED_OWNER_EMAIL?.trim().toLowerCase() : undefined;
   const key = encryptionKey(env.FORGE_INTEGRATION_KEY);
   const web = configuredUrl(env.FORGE_CONNECTED_WEB_ORIGIN, '/');
-  const available = ownerEmail ? adapters(env, options.fetcher ?? fetch, !!key && !!web) : {};
+  const instagramWeb = env.FORGE_INSTAGRAM_WEB_ORIGIN ? configuredUrl(env.FORGE_INSTAGRAM_WEB_ORIGIN, '/', true) : web;
+  const webFor = (provider: ConnectedProvider) => provider === 'instagram' ? instagramWeb : web;
+  const fetcher = options.fetcher ?? fetch;
+  const available = ownerEmail ? adapters(env, fetcher, !!key && !!web, !!key && !!instagramWeb) : {};
+  const instagramServerMode = !!env.FORGE_INSTAGRAM_SERVER_CREDENTIALS;
+  if (instagramServerMode && ownerEmail && key && /^v\d{1,2}\.\d$/.test(env.FORGE_INSTAGRAM_API_VERSION ?? '')) {
+    try {
+      const credentials = instagramServerCredentials.parse(JSON.parse(openSealed(key, instagramServerContext(ownerEmail),
+        env.FORGE_INSTAGRAM_SERVER_CREDENTIALS!)));
+      available.instagram = instagramServerAdapter(credentials, env.FORGE_INSTAGRAM_API_VERSION!, fetcher);
+    } catch { app.log.warn('Instagram server credentials could not be loaded'); }
+  }
   const authenticated = { preHandler: app.authenticate };
   app.addHook('onRequest', async (_request, reply) => {
     reply.header('Cache-Control', 'no-store').header('Referrer-Policy', 'no-referrer');
@@ -104,6 +116,7 @@ const connectedRealmRoutes: FastifyPluginAsync<ConnectedRealmOptions> = async (a
       .from(realmSnapshots).where(and(snapshots(userId, provider), eq(realmSnapshots.accountId, row.accountId), gte(realmSnapshots.day, retention())))
       .orderBy(desc(realmSnapshots.day)).limit(retentionDays) : [];
     return { provider, status: available[provider] ? (row?.status as ConnectionStatus | undefined) ?? 'DISCONNECTED' : 'NOT_CONFIGURED',
+      ...(provider === 'instagram' && instagramServerMode ? { authorization: 'server-token' as const } : {}),
       accountName: row?.accountName ?? null, accountId:row?.accountId ?? null, lastSync: history.length ? row.lastSync?.toISOString() ?? null : null,
       snapshots: history.map(({ day, data }) => ({ day, data: data as ConnectedSnapshot })) };
   }
@@ -117,6 +130,7 @@ const connectedRealmRoutes: FastifyPluginAsync<ConnectedRealmOptions> = async (a
 
   app.post('/:provider/authorize', authenticated, async (request, reply) => {
     const { provider } = params.parse(request.params);
+    const web = webFor(provider);
     const oauth = owner(request.user!.email) ? available[provider]?.oauth : undefined;
     if (!oauth || !web || !key || request.headers.origin !== web.origin) {
       throw new AppError('NOT_CONFIGURED', 'Zkontroluj konfiguraci oznamovanou v průvodci.', 409);
@@ -143,6 +157,7 @@ const connectedRealmRoutes: FastifyPluginAsync<ConnectedRealmOptions> = async (a
 
   app.get('/:provider/callback', async (request, reply) => {
     const { provider } = params.parse(request.params);
+    const web = webFor(provider);
     const oauth = available[provider]?.oauth;
     if (!oauth || !web || !key) return reply.code(404).send({ error: 'NOT_CONFIGURED' });
     const query = request.query as { state?: unknown; code?: unknown };
@@ -226,7 +241,8 @@ const connectedRealmRoutes: FastifyPluginAsync<ConnectedRealmOptions> = async (a
           ...(syncing ? { lastSync:now } : row.accountId !== data.accountId && isYouTubeSlot(provider) ? {lastSync:null} : {}),
         }).where(sameRevision).returning({ id: realmConnections.userId });
         if (!updated) return;
-        if ((syncing || isYouTubeSlot(provider)) && row.accountId && row.accountId !== data.accountId) {
+        if ((syncing || isYouTubeSlot(provider)) && row.accountId && row.accountId !== data.accountId &&
+            !(provider === 'instagram' && instagramServerMode)) {
           await tx.delete(realmSnapshots).where(snapshots(id, provider));
         }
         if (!syncing) return;

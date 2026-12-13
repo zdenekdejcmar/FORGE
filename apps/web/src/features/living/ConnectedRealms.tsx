@@ -72,8 +72,8 @@ export const connectionQuery = (token: string | null) => ({
   enabled: !!token,
 });
 
-export function connectionPresentation({provider,status,snapshots}: ConnectionView) {
-  if (status === 'DISCONNECTED') return {code:'READY_TO_AUTHORIZE', label:provider === 'discord' ? 'Připraveno k ověření' : 'Připraveno k autorizaci'};
+export function connectionPresentation({provider,status,snapshots,authorization}: ConnectionView) {
+  if (status === 'DISCONNECTED') return {code:'READY_TO_AUTHORIZE', label:provider === 'discord' || authorization === 'server-token' ? 'Připraveno k ověření' : 'Připraveno k autorizaci'};
   if (status === 'TOKEN_EXPIRED') return {code:'AUTHORIZATION_EXPIRED', label:'Autorizace vypršela'};
   if (status === 'RATE_LIMITED') return {code:'TEMPORARILY_UNAVAILABLE', label:'Dočasně nedostupné'};
   if (status !== 'CONNECTED' && snapshots[0]?.data.advisory === status) return {code:'CONNECTED_WITH_WARNINGS', label:'Připojeno s upozorněním'};
@@ -146,7 +146,7 @@ export function RockstarConnections({ token }: { token: string }) {
     </section>}
     <div className="obs-page-grid">
       {!privacy && connections.data?.filter(({provider}) => channel === 'all' || provider === channel).map((connection) => {
-        const {provider,status,accountName,accountId,lastSync,snapshots} = connection;
+        const {provider,status,accountName,accountId,lastSync,snapshots,authorization} = connection;
         const info = connectionInfo[provider];
         const latest = snapshots[0]?.data;
         const periodReport = latest?.periods?.[period];
@@ -173,7 +173,7 @@ export function RockstarConnections({ token }: { token: string }) {
           {accountName && status !== 'CONNECTED' && <p>{connectionStatus[status]}</p>}
           {latest && lastSync ? <>
             {latest.icon && <img className="obs-provider-icon" src={latest.icon} alt="" referrerPolicy="no-referrer" />}
-            <p>{info.source} · stav při synchronizaci <time dateTime={lastSync}>{new Date(lastSync).toLocaleString('cs-CZ')}</time></p>
+            <p>{authorization === 'server-token' ? 'Meta Graph API · Instagram' : info.source} · stav při synchronizaci <time dateTime={lastSync}>{new Date(lastSync).toLocaleString('cs-CZ')}</time></p>
             <MetricList values={latest.metrics} />
             {current && <><h4>Výkon kanálu</h4><p>Období požadavku {current.from} až {current.to}</p>
               <MetricList values={current.metrics} />

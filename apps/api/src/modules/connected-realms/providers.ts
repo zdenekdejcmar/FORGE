@@ -22,13 +22,13 @@ export class ProviderError extends Error {
   constructor(readonly status: ConnectionStatus) { super(status); }
 }
 
-function url(base: string, query: Record<string, string>) {
+export function url(base: string, query: Record<string, string>) {
   const result = new URL(base);
   result.search = new URLSearchParams(query).toString();
   return result.toString();
 }
 
-async function json<T>(fetcher: typeof fetch, endpoint: string, options: RequestInit = {}, tokenExchange = false): Promise<T> {
+export async function json<T>(fetcher: typeof fetch, endpoint: string, options: RequestInit = {}, tokenExchange = false): Promise<T> {
   try {
     const response = await fetcher(endpoint, { ...options, redirect: 'error', signal: AbortSignal.timeout(6000) });
     if (response.ok) return await response.json() as T;
@@ -63,7 +63,7 @@ function tokenResult(response: unknown, previous?: Credentials): Credentials {
   };
 }
 
-function metrics(values: [string, unknown, string?][]): Metric[] {
+export function metrics(values: [string, unknown, string?][]): Metric[] {
   return values.flatMap(([name, value, unit]) => {
     if (typeof value !== 'number' && (typeof value !== 'string' || value.trim() === '')) return [];
     const numeric = Number(value);
@@ -193,6 +193,43 @@ type InstagramMedia = {
   permalink?: string; timestamp?: string; like_count?: number; comments_count?: number;
 };
 
+function instagramResponse<T extends z.ZodTypeAny>(entry: T) {
+  return z.union([entry, z.object({ data: z.tuple([entry]).rest(z.unknown()) }).transform(({data}) => data[0])]);
+}
+
+const instagramToken = instagramResponse(accessToken);
+const instagramId = z.union([z.string().min(1), z.number().int().positive().max(Number.MAX_SAFE_INTEGER).transform(String)])
+  .optional().catch(undefined);
+const instagramAccount = instagramResponse(z.object({
+  id: instagramId, user_id: instagramId, username: z.string().min(1),
+  followers_count: z.unknown(), media_count: z.unknown(),
+}).refine(({id, user_id}) => !!(id || user_id)));
+
+export async function readInstagramContent(snapshot: ConnectedSnapshot, fetcher: typeof fetch, graphBase: string,
+  mediaOwner: string, authorization: RequestInit, query: Record<string, string> = {}) {
+  try {
+    const media = await json<Page<InstagramMedia>>(fetcher, url(graphBase + '/' + encodeURIComponent(mediaOwner) + '/media', {
+      fields: 'id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count', limit: '12', ...query,
+    }), authorization);
+    snapshot.items = (media.data ?? []).map((item) => ({
+      id: item.id, title: item.caption?.slice(0, 120) || (item.media_product_type === 'REELS' ? 'Reel' : item.media_type),
+      publishedAt: item.timestamp, url: /^https:\/\/(?:www\.)?instagram\.com\//.test(item.permalink ?? '') ? item.permalink : undefined,
+      metrics: metrics([['Lajky', item.like_count], ['Komentáře', item.comments_count]]),
+    }));
+    const insights = await Promise.allSettled(snapshot.items.slice(0, 5).map(async (item) => {
+      const result = await json<Page<{name: string; values?: {value: number}[] }>>(fetcher,
+        url(graphBase + '/' + encodeURIComponent(item.id) + '/insights', { metric: 'reach,views', ...query }), authorization);
+      item.metrics.push(...metrics((result.data ?? []).flatMap((metric): [string, unknown][] =>
+        metric.name === 'reach' || metric.name === 'views'
+          ? [[metric.name === 'reach' ? 'Dosah' : 'Zhlédnutí', metric.values?.[0]?.value]] : [])));
+    }));
+    const rejected = insights.find((result) => result.status === 'rejected');
+    if (rejected) snapshot.advisory = rejected.reason instanceof ProviderError ? rejected.reason.status : 'ERROR';
+  } catch (error) {
+    snapshot.advisory = error instanceof ProviderError ? error.status : 'ERROR';
+  }
+}
+
 export function instagramAdapter(client: Client, version: string, fetcher: typeof fetch): Adapter {
   const graph = 'https://graph.instagram.com/';
   return {
@@ -203,49 +240,31 @@ export function instagramAdapter(client: Client, version: string, fetcher: typeo
         scope: 'instagram_business_basic,instagram_business_manage_insights', enable_fb_login: '0',
       }),
       exchange: async (code) => {
-        const short = accessToken.parse(await json(fetcher, 'https://api.instagram.com/oauth/access_token', {
+        const short = instagramToken.parse(await json(fetcher, 'https://api.instagram.com/oauth/access_token', {
           method: 'POST',
           body: new URLSearchParams({ client_id: client.id, client_secret: client.secret, code,
             grant_type: 'authorization_code', redirect_uri: client.redirect }),
         }, true));
-        return tokenResult(await json(fetcher, url(graph + 'access_token', {
+        return tokenResult(instagramToken.parse(await json(fetcher, url(graph + 'access_token', {
           grant_type: 'ig_exchange_token', client_secret: client.secret, access_token: short.access_token,
-        }), {}, true));
+        }), {}, true)));
       },
-      refresh: async (previous) => tokenResult(await json(fetcher, url(graph + 'refresh_access_token', {
+      refresh: async (previous) => tokenResult(instagramToken.parse(await json(fetcher, url(graph + 'refresh_access_token', {
         grant_type: 'ig_refresh_token', access_token: previous.access,
-      }), {}, true)),
+      }), {}, true))),
     },
     async read(access) {
       const authorization = bearer(access);
-      const account = await json<{id: string; username: string; followers_count?: number; media_count?: number}>(fetcher,
-        url(graph + version + '/me', { fields: 'id,username,followers_count,media_count' }), authorization);
-      if (!account.id || !account.username) throw new ProviderError('ERROR');
+      const parsed = instagramAccount.safeParse(await json(fetcher,
+        url(graph + version + '/me', { fields: 'id,user_id,username,followers_count,media_count' }), authorization));
+      if (!parsed.success) throw new ProviderError('ERROR');
+      const account = parsed.data;
       const snapshot: ConnectedSnapshot = {
-        accountId: account.id, accountName: '@' + account.username,
+        // Existing snapshots are keyed by the app-scoped ID when supplied by Meta.
+        accountId: (account.id ?? account.user_id)!, accountName: '@' + account.username,
         metrics: metrics([['Sledující', account.followers_count], ['Příspěvky', account.media_count]]),
       };
-      try {
-        const media = await json<Page<InstagramMedia>>(fetcher, url(graph + version + '/me/media', {
-          fields: 'id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count', limit: '12',
-        }), authorization);
-        snapshot.items = (media.data ?? []).map((item) => ({
-          id: item.id, title: item.caption?.slice(0, 120) || (item.media_product_type === 'REELS' ? 'Reel' : item.media_type),
-          publishedAt: item.timestamp, url: /^https:\/\/(?:www\.)?instagram\.com\//.test(item.permalink ?? '') ? item.permalink : undefined,
-          metrics: metrics([['Lajky', item.like_count], ['Komentáře', item.comments_count]]),
-        }));
-        const insights = await Promise.allSettled(snapshot.items.slice(0, 5).map(async (item) => {
-          const result = await json<Page<{name: string; values?: {value: number}[] }>>(fetcher,
-            url(graph + version + '/' + encodeURIComponent(item.id) + '/insights', { metric: 'reach,views' }), authorization);
-          item.metrics.push(...metrics((result.data ?? []).flatMap((metric): [string, unknown][] =>
-            metric.name === 'reach' || metric.name === 'views'
-              ? [[metric.name === 'reach' ? 'Dosah' : 'Zhlédnutí', metric.values?.[0]?.value]] : [])));
-        }));
-        const rejected = insights.find((result) => result.status === 'rejected');
-        if (rejected) snapshot.advisory = rejected.reason instanceof ProviderError ? rejected.reason.status : 'ERROR';
-      } catch (error) {
-        snapshot.advisory = error instanceof ProviderError ? error.status : 'ERROR';
-      }
+      await readInstagramContent(snapshot, fetcher, graph + version, account.user_id ?? 'me', authorization);
       return snapshot;
     },
   };
