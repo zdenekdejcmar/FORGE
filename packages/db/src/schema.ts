@@ -15,7 +15,20 @@ export const dailyHuntSections = pgTable('daily_hunt_sections', {
   timeZone: text('time_zone').notNull(),
   body: jsonb('body').notNull(),
   revision: integer('revision').notNull(),
+  savedAt: timestamp('saved_at', { withTimezone: true }),
 }, (table) => ({ pk: primaryKey({ columns: [table.userId, table.day, table.section] }) }));
+
+export const huntEncounters = pgTable('hunt_encounters', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  day: date('day').notNull(),
+  slot: text('slot', { enum:['main','side1','side2'] }).notNull(),
+  target: jsonb('target').notNull(),
+  stages: jsonb('stages').notNull(),
+  completedSteps: jsonb('completed_steps').notNull(),
+  defeatedAt: timestamp('defeated_at', { withTimezone:true }),
+  awardedXp: integer('awarded_xp').notNull().default(0),
+}, (table) => ({ ownerDaySlot: unique().on(table.userId, table.day, table.slot) }));
 
 export const personalWorlds = pgTable('personal_worlds', {
   userId: uuid('user_id').primaryKey().references(() => users.id),
@@ -197,7 +210,7 @@ export const xpTransactions = pgTable('xp_transactions', {
   arenaId: uuid('arena_id').references(() => arenas.id),
   questId: uuid('quest_id').references(() => quests.id),
   amount: integer('amount').notNull(),
-  sourceType: text('source_type', { enum: ['QUEST_COMPLETION','ATTRIBUTE','DAILY_CHECKIN','REBIRTH','MOMENTUM','FAIR_ENEMY','RECOVERY'] }).notNull(),
+  sourceType: text('source_type', { enum: ['QUEST_COMPLETION','ATTRIBUTE','DAILY_CHECKIN','REBIRTH','MOMENTUM','FAIR_ENEMY','RECOVERY','HUNT_BOSS'] }).notNull(),
   sourceId: uuid('source_id').notNull(),
   dailyCheckinId: uuid('daily_checkin_id'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

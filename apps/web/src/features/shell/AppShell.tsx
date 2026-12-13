@@ -28,6 +28,7 @@ function RealmBackdrop({ art }: { art: string }) {
 function locationGroup(path: string) {
   if (path.startsWith('/realms')) return '/arenas';
   if (path.startsWith('/warrior') || path === '/checkins') return '/stats';
+  if (path === '/map' || path === '/trophies') return '/citadel';
   return path;
 }
 
@@ -40,9 +41,10 @@ export default function AppShell({ children, privacy, onPrivacy, onSearch, owner
   const group = locationGroup(pathname);
   const title = navigation.find(({ path }) => path === group)?.title ?? 'Postava';
   const deepRealm = pathname.split('/')[2] as RealmId;
+  const citadelRoom = pathname === '/map' ? 'Mapa Obsidiánové říše' : pathname === '/trophies' ? 'Síň trofejí' : undefined;
   const back = pathname.startsWith('/realms/') ? '/arenas' : pathname.startsWith('/warrior/') ? '/warrior'
-    : pathname === '/warrior' || pathname === '/checkins' ? '/stats' : null;
-  const deepTitle = realmIds.includes(deepRealm) ? realms[deepRealm].name : pathname.startsWith('/warrior') ? 'Silové rekordy' : 'Check-in';
+    : pathname === '/warrior' || pathname === '/checkins' ? '/stats' : citadelRoom ? '/citadel' : null;
+  const deepTitle = citadelRoom ?? (realmIds.includes(deepRealm) ? realms[deepRealm].name : pathname.startsWith('/warrior') ? 'Silové rekordy' : 'Check-in');
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem('forge-sidebar') === 'compact'; } catch { return false; }
   });

@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { z } from 'zod';
 import type { ConnectedSnapshot } from '@forge/domain';
-import { type Adapter, json, metrics, ProviderError, readInstagramContent, url } from './providers.js';
+import { type Adapter, instagramImage, json, metrics, ProviderError, readInstagramContent, url } from './providers.js';
 
 const permissionNames = ['instagram_basic', 'instagram_manage_insights'] as const;
 const numericId = z.string().regex(/^[0-9]+$/);
@@ -49,7 +49,9 @@ export function instagramMetaError(value: unknown) {
 export class InstagramInspectionError extends ProviderError {
   constructor(status: ProviderError['status'], readonly reason: string, readonly inspection?: SafeInspection) { super(status); }
 }
-const instagramProfile = z.object({ id: numericId, username: z.string(), followers_count: z.unknown(), media_count: z.unknown() });
+const instagramProfile = z.object({
+  id: numericId, username: z.string(), followers_count: z.unknown(), media_count: z.unknown(), profile_picture_url: z.unknown(),
+});
 const accountInsights = z.object({ data: z.array(z.object({
   name: z.string(), total_value: z.object({ value: z.unknown() }).optional(),
 })) });
@@ -67,10 +69,10 @@ export function instagramServerAdapter(credentials: Credentials, version: string
   const proof = { appsecret_proof: createHmac('sha256', appSecret).update(access).digest('hex') };
 
   return {
-    async read() {
+    async read(_token, options) {
       expiryCheck(credentials);
       const profile = instagramProfile.safeParse(await json(fetcher, url(graph + '/' + accountId, {
-        fields: 'id,username,followers_count,media_count', ...proof,
+        fields: 'id,username,followers_count,media_count,profile_picture_url', ...proof,
       }), authorization));
       if (!profile.success || profile.data.id !== accountId || profile.data.username.toLowerCase() !== username.toLowerCase()) {
         throw new ProviderError('INSUFFICIENT_PERMISSIONS');
@@ -86,13 +88,14 @@ export function instagramServerAdapter(credentials: Credentials, version: string
 
       const snapshot: ConnectedSnapshot = {
         accountId, accountName: '@' + profile.data.username,
+        icon: instagramImage(profile.data.profile_picture_url),
         metrics: metrics([
           ['Sledující', profile.data.followers_count], ['Příspěvky', profile.data.media_count],
           ['Dosah za 7 dní', insights.data.data.find(item => item.name === 'reach')?.total_value?.value],
           ['Zhlédnutí za 7 dní', insights.data.data.find(item => item.name === 'views')?.total_value?.value],
         ]),
       };
-      await readInstagramContent(snapshot, fetcher, graph, accountId, authorization, proof);
+      if (!options?.metricsOnly) await readInstagramContent(snapshot, fetcher, graph, accountId, authorization, proof);
       return snapshot;
     },
   };

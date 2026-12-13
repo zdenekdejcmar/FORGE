@@ -9,7 +9,7 @@ export const credentialsSchema = z.object({ access: z.string(), refresh: z.strin
 export type Credentials = z.infer<typeof credentialsSchema>;
 type Client = { id: string; secret: string; redirect: string };
 export type Adapter = {
-  read(token?: string): Promise<ConnectedSnapshot>;
+  read(token?: string, options?: { metricsOnly?: boolean }): Promise<ConnectedSnapshot>;
   oauth?: {
     redirect: string;
     authorization(state: string, challenge: string): string;
@@ -108,7 +108,7 @@ export function youtubeAdapter(client: Client, fetcher: typeof fetch, expectedCh
         return tokenResult(await tokens({ grant_type: 'refresh_token', refresh_token: previous.refresh }), previous);
       },
     },
-    async read(access) {
+    async read(access, options) {
       const channels = await data('channels', { part: 'snippet,statistics,contentDetails', mine: 'true' }, access);
       const channel = expectedChannelId ? channels.items?.find(({id})=>id===expectedChannelId)
         : channels.items?.length===1 ? channels.items[0] : undefined;
@@ -123,6 +123,7 @@ export function youtubeAdapter(client: Client, fetcher: typeof fetch, expectedCh
           ['Zhlédnutí kanálu', channel.statistics.viewCount], ['Videa', channel.statistics.videoCount],
         ]),
       };
+      if (options?.metricsOnly) return snapshot;
       const requestTime = Date.now();
       const dayAgo = (days: number) => new Date(requestTime - days * 86400000).toISOString().slice(0, 10);
       const to = dayAgo(1);
@@ -191,7 +192,32 @@ export function youtubeAdapter(client: Client, fetcher: typeof fetch, expectedCh
 type InstagramMedia = {
   id: string; media_type: string; media_product_type?: string; caption?: string;
   permalink?: string; timestamp?: string; like_count?: number; comments_count?: number;
+  media_url?: string; thumbnail_url?: string;
 };
+
+export function instagramImage(value: unknown) {
+  if (typeof value !== 'string' || value.length > 4096 || !URL.canParse(value)) return undefined;
+  const image = new URL(value);
+  if (image.protocol !== 'https:' || image.username || image.password || image.port || image.hash) return undefined;
+  if (!image.hostname.endsWith('.cdninstagram.com') && !image.hostname.endsWith('.fbcdn.net')) return undefined;
+  if ([...image.searchParams.keys()].some((key) => /token|secret|proof|password|authorization|credential/i.test(key))) return undefined;
+  return image.href;
+}
+
+function instagramPermalink(value: unknown) {
+  if (typeof value !== 'string' || !URL.canParse(value)) return undefined;
+  const link = new URL(value);
+  if (link.protocol !== 'https:' || !['instagram.com', 'www.instagram.com'].includes(link.hostname) ||
+      link.username || link.password || link.port || !/^\/(?:p|reels?|tv)\/[A-Za-z0-9_-]+\/?$/.test(link.pathname)) return undefined;
+  return link.origin + link.pathname;
+}
+
+type InstagramInsight = { name: string; values?: { value: number }[]; total_value?: { value: number } };
+
+function instagramMediaMetrics(data: InstagramInsight[] | undefined, names: Record<string, string>) {
+  return metrics((data ?? []).flatMap((metric): [string, unknown][] => Object.prototype.hasOwnProperty.call(names, metric.name)
+    ? [[names[metric.name]!, metric.total_value?.value ?? metric.values?.[0]?.value]] : []));
+}
 
 function instagramResponse<T extends z.ZodTypeAny>(entry: T) {
   return z.union([entry, z.object({ data: z.tuple([entry]).rest(z.unknown()) }).transform(({data}) => data[0])]);
@@ -202,26 +228,39 @@ const instagramId = z.union([z.string().min(1), z.number().int().positive().max(
   .optional().catch(undefined);
 const instagramAccount = instagramResponse(z.object({
   id: instagramId, user_id: instagramId, username: z.string().min(1),
-  followers_count: z.unknown(), media_count: z.unknown(),
+  followers_count: z.unknown(), media_count: z.unknown(), profile_picture_url: z.unknown(),
 }).refine(({id, user_id}) => !!(id || user_id)));
 
 export async function readInstagramContent(snapshot: ConnectedSnapshot, fetcher: typeof fetch, graphBase: string,
   mediaOwner: string, authorization: RequestInit, query: Record<string, string> = {}) {
   try {
     const media = await json<Page<InstagramMedia>>(fetcher, url(graphBase + '/' + encodeURIComponent(mediaOwner) + '/media', {
-      fields: 'id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count', limit: '12', ...query,
+      fields: 'id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count,media_url,thumbnail_url', limit: '12', ...query,
     }), authorization);
-    snapshot.items = (media.data ?? []).map((item) => ({
-      id: item.id, title: item.caption?.slice(0, 120) || (item.media_product_type === 'REELS' ? 'Reel' : item.media_type),
-      publishedAt: item.timestamp, url: /^https:\/\/(?:www\.)?instagram\.com\//.test(item.permalink ?? '') ? item.permalink : undefined,
-      metrics: metrics([['Lajky', item.like_count], ['Komentáře', item.comments_count]]),
-    }));
+    snapshot.items = (media.data ?? []).map((item) => {
+      const permalink = instagramPermalink(item.permalink);
+      const reel = item.media_product_type === 'REELS' || (permalink && /^\/reels?\//.test(new URL(permalink).pathname));
+      const kind = reel ? 'reel'
+        : item.media_type === 'VIDEO' ? 'video' : item.media_type === 'CAROUSEL_ALBUM' ? 'carousel' : 'post';
+      const caption = item.caption?.trim().slice(0, 2200) || undefined;
+      const image = instagramImage(item.media_url);
+      return {
+        id: item.id, title: caption?.slice(0, 120) || (kind === 'reel' ? 'Reel' : 'Příspěvek'),
+        caption, instagramKind: kind, publishedAt: item.timestamp, url: permalink,
+        thumbnail: instagramImage(item.thumbnail_url) ?? (item.media_type === 'IMAGE' ||
+          (kind === 'carousel' && image && /\.(?:jpe?g|png|webp|avif)$/i.test(new URL(image).pathname)) ? image : undefined),
+        metrics: metrics([['Lajky', item.like_count], ['Komentáře', item.comments_count]]),
+      };
+    });
     const insights = await Promise.allSettled(snapshot.items.slice(0, 5).map(async (item) => {
-      const result = await json<Page<{name: string; values?: {value: number}[] }>>(fetcher,
-        url(graphBase + '/' + encodeURIComponent(item.id) + '/insights', { metric: 'reach,views', ...query }), authorization);
-      item.metrics.push(...metrics((result.data ?? []).flatMap((metric): [string, unknown][] =>
-        metric.name === 'reach' || metric.name === 'views'
-          ? [[metric.name === 'reach' ? 'Dosah' : 'Zhlédnutí', metric.values?.[0]?.value]] : [])));
+      const insightsFor = (metric: string) => json<Page<InstagramInsight>>(fetcher,
+        url(graphBase + '/' + encodeURIComponent(item.id) + '/insights', { metric, ...query }), authorization);
+      const [primary, optional] = await Promise.allSettled([insightsFor('reach,views'), insightsFor('saved,shares')]);
+      if (optional.status === 'fulfilled') {
+        item.metrics.push(...instagramMediaMetrics(optional.value.data, { saved:'Uložení', shares:'Sdílení' }));
+      }
+      if (primary.status === 'rejected') throw primary.reason;
+      item.metrics.push(...instagramMediaMetrics(primary.value.data, { reach:'Dosah', views:'Zhlédnutí' }));
     }));
     const rejected = insights.find((result) => result.status === 'rejected');
     if (rejected) snapshot.advisory = rejected.reason instanceof ProviderError ? rejected.reason.status : 'ERROR';
@@ -253,18 +292,19 @@ export function instagramAdapter(client: Client, version: string, fetcher: typeo
         grant_type: 'ig_refresh_token', access_token: previous.access,
       }), {}, true))),
     },
-    async read(access) {
+    async read(access, options) {
       const authorization = bearer(access);
       const parsed = instagramAccount.safeParse(await json(fetcher,
-        url(graph + version + '/me', { fields: 'id,user_id,username,followers_count,media_count' }), authorization));
+        url(graph + version + '/me', { fields: 'id,user_id,username,followers_count,media_count,profile_picture_url' }), authorization));
       if (!parsed.success) throw new ProviderError('ERROR');
       const account = parsed.data;
       const snapshot: ConnectedSnapshot = {
         // Existing snapshots are keyed by the app-scoped ID when supplied by Meta.
         accountId: (account.id ?? account.user_id)!, accountName: '@' + account.username,
+        icon: instagramImage(account.profile_picture_url),
         metrics: metrics([['Sledující', account.followers_count], ['Příspěvky', account.media_count]]),
       };
-      await readInstagramContent(snapshot, fetcher, graph + version, account.user_id ?? 'me', authorization);
+      if (!options?.metricsOnly) await readInstagramContent(snapshot, fetcher, graph + version, account.user_id ?? 'me', authorization);
       return snapshot;
     },
   };

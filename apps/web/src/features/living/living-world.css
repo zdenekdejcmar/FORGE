@@ -30,6 +30,7 @@
   background:#21151af1; color:#ffe2ae; border:1px solid #b98f54; border-radius:.35rem; font:700 clamp(1.05rem,2vw,1.55rem)/1.1 var(--obs-heading); }
 .living-character-insignia { position:absolute; left:45%; top:28%; display:grid; place-items:center; width:29px; height:29px; color:#ffe3a2;
   background:#3c2923; border:1px solid #e6b778; border-radius:50%; box-shadow:0 0 13px #d39a55; }
+.living-character-sigil { inset:auto .6rem .6rem auto; border-radius:.4rem; background:#252036; font-size:1.2rem; }
 .living-character-slots { display:grid; gap:.55rem; margin:.75rem 0 0; padding:0; list-style:none; }
 .living-character-slots li { display:flex; gap:.65rem; align-items:center; border:1px solid #725441; padding:.5rem; border-radius:.4rem; background:#251b22; }
 .living-character-slots li > div { display:grid; }

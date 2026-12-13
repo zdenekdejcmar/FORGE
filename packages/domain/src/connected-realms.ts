@@ -18,8 +18,17 @@ export type ConnectedSnapshot = {
   periods?: Partial<Record<YouTubePeriod, { current?: AnalyticsReport; previous?: AnalyticsReport }>>;
   items?: {
     id: string; title: string; publishedAt?: string; url?: string; thumbnail?: string; metrics: Metric[];
+    caption?: string;
+    instagramKind?: 'post' | 'carousel' | 'reel' | 'video';
     retention?: { from: string; to: string; segments: { position: number; watchRatio: number }[] };
   }[];
+  advisory?: ConnectionStatus;
+};
+
+export type LiveConnectionMetrics = {
+  accountId: string;
+  checkedAt: string;
+  metrics: Metric[];
   advisory?: ConnectionStatus;
 };
 

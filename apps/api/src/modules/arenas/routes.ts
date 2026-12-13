@@ -1,9 +1,11 @@
 import { FastifyPluginAsync } from 'fastify';
 import { and, eq, getTableColumns, isNotNull, isNull, sql } from 'drizzle-orm';
-import { arenas, quests, users, xpTransactions } from '../../../../../packages/db/src/schema';
+import { calculateLevelProgress, realmIds } from '@forge/domain';
+import { arenas, huntEncounters, personalWorldArenas, quests, users, xpTransactions } from '../../../../../packages/db/src/schema';
 import { arenaSchema } from '../../../../../packages/validation/src/index';
 import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors/http.js';
 import { z } from 'zod';
+import { todayForUser } from '../campaign/day.js';
 
 const arenaRoutes: FastifyPluginAsync = async (app) => {
   app.post('/', { preHandler: [app.authenticate] }, async (request, reply) => {
@@ -39,6 +41,51 @@ const arenaRoutes: FastifyPluginAsync = async (app) => {
     }).from(arenas).leftJoin(ledger,eq(arenas.id,ledger.arenaId)).leftJoin(counts,eq(arenas.id,counts.arenaId))
       .where(and(eq(arenas.userId,userId),archived ? isNotNull(arenas.deletedAt) : isNull(arenas.deletedAt)));
     reply.send(rows);
+  });
+
+  app.get('/map', { preHandler: [app.authenticate] }, async (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    const userId = request.user!.id;
+    const day = await todayForUser(app.db, userId);
+    const ledger = app.db.select({
+      arenaId: xpTransactions.arenaId,
+      total: sql<number>`sum(${xpTransactions.amount})::int`.as('ledger_xp'),
+    }).from(xpTransactions).where(eq(xpTransactions.userId, userId)).groupBy(xpTransactions.arenaId).as('map_ledger');
+    const activeQuests = app.db.select({
+      arenaId: quests.arenaId,
+      total: sql<number>`count(*)::int`.as('active_quests'),
+    }).from(quests).where(and(eq(quests.userId, userId), eq(quests.status, 'ACTIVE')))
+      .groupBy(quests.arenaId).as('map_quests');
+    const encounterArena = sql<string>`${huntEncounters.target}->>'arenaId'`;
+    const activeBosses = app.db.select({
+      arenaId: encounterArena.as('boss_arena_id'),
+      total: sql<number>`count(*)::int`.as('active_bosses'),
+    }).from(huntEncounters).where(and(eq(huntEncounters.userId, userId), eq(huntEncounters.day, day), isNull(huntEncounters.defeatedAt)))
+      .groupBy(encounterArena).as('map_bosses');
+
+    const [assignments, owned] = await Promise.all([
+      app.db.select({ realm: personalWorldArenas.realm, arenaId: personalWorldArenas.arenaId })
+        .from(personalWorldArenas).where(eq(personalWorldArenas.userId, userId)),
+      app.db.select({
+        id: arenas.id, slug: arenas.slug,
+        totalXp: sql<number>`coalesce(${ledger.total},0)`,
+        activeQuests: sql<number>`coalesce(${activeQuests.total},0)`,
+        activeBosses: sql<number>`coalesce(${activeBosses.total},0)`,
+      }).from(arenas)
+        .leftJoin(ledger, eq(arenas.id, ledger.arenaId))
+        .leftJoin(activeQuests, eq(arenas.id, activeQuests.arenaId))
+        .leftJoin(activeBosses, eq(sql<string>`${arenas.id}::text`, activeBosses.arenaId))
+        .where(and(eq(arenas.userId, userId), isNull(arenas.deletedAt))),
+    ]);
+
+    return realmIds.flatMap((realm) => {
+      const assignment = assignments.find((item) => item.realm === realm);
+      const arena = assignment ? owned.find(({id}) => id === assignment.arenaId) : owned.find(({slug}) => slug === realm);
+      if (!arena) return [];
+      const {level, progressPercent} = calculateLevelProgress(arena.totalXp);
+      return [{realm, arenaId:arena.id, totalXp:arena.totalXp, level, progressPercent,
+        activeQuests:arena.activeQuests, activeBosses:arena.activeBosses}];
+    });
   });
 
   app.put('/:id/archive', { preHandler:[app.authenticate] }, async (request) => {

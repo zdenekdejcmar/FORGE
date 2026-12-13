@@ -8,6 +8,24 @@
 .ascension-citadel-hero div { padding: clamp(1.2rem,4vw,3rem); }
 .ascension-citadel h1 { font-size: clamp(2.4rem,6vw,5rem); margin: 0 0 .45rem; color: #ffe8ba; }
 .ascension-citadel-hero a { display: inline-flex; align-items: center; gap: .55rem; color: #f0d28a; }
+.citadel-entry-links { display: flex; flex-wrap: wrap; gap: .55rem 1.25rem; }
+.citadel-entry-links a { min-height: 44px; }
+.citadel-cosmetic h2 { margin: 0; }
+.ascension-citadel[data-sigil] .ascension-citadel-hero { border-color: #efc370; box-shadow: inset 0 0 2.5rem #df9d452f; }
+.citadel-heraldry {
+  position: absolute; top: .85rem; right: .85rem;
+  width: 68px; height: 68px; display: grid; place-items: center;
+  border: 1px solid #ffd78c; border-radius: 50%; color: #ffdf97;
+  background: #261b22dc; box-shadow: 0 0 1.35rem #ffaf4560;
+}
+.ascension-citadel[data-sigil='preview'] .citadel-heraldry { border-style: dashed; }
+@media (prefers-reduced-motion: no-preference) {
+  .ascension-citadel[data-sigil='active'] .citadel-heraldry { animation: citadel-heraldry-light 5s ease-in-out infinite alternate; }
+  @keyframes citadel-heraldry-light {
+    from { opacity: .8; }
+    to { opacity: 1; }
+  }
+}
 .ascension-rooms { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,215px),1fr)); gap: .8rem; }
 .ascension-room, .ascension-portal { position: relative; isolation: isolate; display: grid; align-items: end; overflow: hidden;
   text-align: left; min-height: 135px; padding: .85rem; border: 1px solid #856448; border-radius: .5rem; color: #ffe8ba; background: #211722; }

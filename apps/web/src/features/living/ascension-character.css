@@ -1,6 +1,9 @@
 .ascension-chamber { min-width: 0; display: grid; align-content: start; gap: .75rem; }
 .ascension-model-stage { min-width: 0; background: radial-gradient(ellipse at 50% 80%, #473045aa, #100e15 72%); border: 1px solid #6f544e; border-radius: .65rem; overflow: hidden; }
 .ascension-model-stage .living-character { margin: 0 auto; }
+.ascension-compact .ascension-model-stage[data-preview='portrait'] { background: none; border-color: transparent; }
+.ascension-compact .ascension-canvas { height: clamp(280px, 35vw, 440px); }
+.ascension-compact .ascension-viewer-toolbar { justify-content: center; }
 .ascension-canvas { height: clamp(330px, 42vw, 560px); }
 .ascension-canvas canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
 .ascension-canvas canvas:active { cursor: grabbing; }
@@ -10,7 +13,19 @@
 .ascension-options label { display: inline-flex; gap: .4rem; align-items: center; }
 .ascension-options :is(input[type='color'], select) { min-height: 42px; }
 .ascension-options input[type='color'] { inline-size: 44px; padding: 5px; }
+.ascension-photo-slots, .ascension-photo-editor { display: grid; gap: .75rem; margin-block: .75rem; }
+.ascension-photo-slots { grid-template-columns: repeat(auto-fit,minmax(min(100%, 12rem),1fr)); }
+.ascension-photo-slots > div, .ascension-photo-editor > div { display: grid; gap: .55rem; min-width: 0; align-content: start; }
+.ascension-photo-slots input[type='file'] { width: 100%; }
+.ascension-photo-slots img, .ascension-photo-editor canvas { border: 1px solid #6f544e; border-radius: .4rem; }
+.ascension-photo-editor { grid-template-columns: minmax(7rem,10rem) minmax(0,1fr); align-items: start; }
+.ascension-photo-editor canvas { width: 100%; height: auto; }
+.ascension-photo-editor label { display: grid; gap: .25rem; }
 @media (max-width: 640px) {
   .ascension-canvas { height: 330px; }
   .obs-workspace .obs-profile-cover:has(.ascension-chamber) { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 420px) {
+  .ascension-photo-editor { grid-template-columns: 1fr; }
+  .ascension-photo-editor canvas { max-width: 9rem; }
 }

@@ -195,3 +195,4 @@ export * from './chronicle.js';
 export * from './equipment.js';
 export * from './connected-realms.js';
 export * from './daily-hunt.js';
+export * from './weekly-raid.js';

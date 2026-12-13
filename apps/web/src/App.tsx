@@ -11,6 +11,8 @@ import WarriorPage from './features/living/WarriorPage';
 import CheckinHistory from './features/living/CheckinHistory';
 import RealmPage from './features/living/RealmPage';
 import CitadelPage from './features/living/CitadelPage';
+import TrophyRoom from './features/living/TrophyRoom';
+import WorldMapPage from './features/living/WorldMapPage';
 import { ForgeAudio } from './features/audio/ForgeAudio';
 import { LivingExperience } from './features/cinematic/LivingExperience';
 import InventoryPage from './features/living/InventoryPage';
@@ -38,6 +40,8 @@ export default function App() {
             <Route path="/quests" element={<ProtectedRoute><QuestsPage /></ProtectedRoute>} />
             <Route path="/arenas" element={<ProtectedRoute><ArenasPage /></ProtectedRoute>} />
             <Route path="/citadel" element={<ProtectedRoute><CitadelPage /></ProtectedRoute>} />
+            <Route path="/trophies" element={<ProtectedRoute><TrophyRoom /></ProtectedRoute>} />
+            <Route path="/map" element={<ProtectedRoute><WorldMapPage /></ProtectedRoute>} />
             <Route path="/journal" element={<ProtectedRoute><ChroniclePage /></ProtectedRoute>} />
             <Route path="/warrior/:lift?" element={<ProtectedRoute><WarriorPage /></ProtectedRoute>} />
             <Route path="/checkins" element={<ProtectedRoute><CheckinHistory /></ProtectedRoute>} />

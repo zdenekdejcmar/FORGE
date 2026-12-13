@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyPluginAsync } from 'fastify';
 import { and, desc, eq, gt, gte, isNull, lt, or } from 'drizzle-orm';
 import { z } from 'zod';
-import { connectedProviders, youtubeSlots, isYouTubeSlot, type ConnectedProvider, type ConnectedSnapshot, type ConnectionStatus, type ConnectionView } from '@forge/domain';
+import { connectedProviders, youtubeSlots, isYouTubeSlot, type ConnectedProvider, type ConnectedSnapshot, type ConnectionStatus, type ConnectionView, type LiveConnectionMetrics } from '@forge/domain';
 import { forgeEnvironment } from '../../../../../packages/db/src/environment.js';
 import { realmConnections, realmOauthFlows, realmSnapshots, users } from '../../../../../packages/db/src/schema.js';
 import { AppError } from '../../shared/errors/http.js';
@@ -126,6 +126,46 @@ const connectedRealmRoutes: FastifyPluginAsync<ConnectedRealmOptions> = async (a
       provider, status: 'NOT_CONFIGURED', accountName: null, lastSync: null, snapshots: [],
     }));
     return Promise.all(connectedProviders.map((provider) => view(request.user!.id, provider)));
+  });
+
+  app.get('/:provider/live', authenticated, async (request): Promise<LiveConnectionMetrics> => {
+    const { provider } = params.parse(request.params);
+    const { id, email } = request.user!;
+    const adapter = owner(email) ? available[provider] : undefined;
+    if (!adapter) throw new AppError('NOT_CONFIGURED', 'Integrace tohoto účtu není nastavená.', 409);
+
+    const [row] = await app.db.select().from(realmConnections).where(connection(id, provider));
+    if (!row?.accountId || row.status === 'AUTHORIZATION_REQUIRED') {
+      throw new AppError('AUTHORIZATION_REQUIRED', 'Nejdřív autorizuj a synchronizuj tento účet.', 409);
+    }
+    if (row.operationUntil && row.operationUntil.getTime() > Date.now()) {
+      throw new AppError('SYNC_IN_PROGRESS', 'Předchozí kontrola ještě běží. Zkus to za chvíli.', 409);
+    }
+
+    let data: ConnectedSnapshot;
+    try {
+      let access: string | undefined;
+      if (adapter.oauth) {
+        if (!key || !row.credentials) throw new ProviderError('TOKEN_EXPIRED');
+        const grant = credentialsSchema.parse(JSON.parse(openSealed(key, context(id, provider, 'token'), row.credentials)));
+        if (Date.now() >= grant.expiresAt) throw new ProviderError('TOKEN_EXPIRED');
+        access = grant.access;
+      }
+      data = await adapter.read(access, {metricsOnly:true});
+    } catch (error) {
+      const status = failure(error);
+      const message = status === 'TOKEN_EXPIRED'
+        ? 'Platnost přístupu vypršela. Synchronizace může přístup obnovit.'
+        : status === 'RATE_LIMITED' ? 'Služba omezila počet požadavků. Zkus to později.'
+          : 'Živé údaje se nepodařilo načíst. Poslední uložený snímek je dále dostupný.';
+      throw new AppError(status, message, status === 'RATE_LIMITED' ? 429 : 409);
+    }
+
+    const [current] = await app.db.select({revision:realmConnections.revision}).from(realmConnections).where(connection(id, provider));
+    if (data.accountId !== row.accountId || current?.revision !== row.revision) {
+      throw new AppError('CHANNEL_MISMATCH', 'Připojený účet se změnil. Zkontroluj jeho nastavení.', 409);
+    }
+    return {accountId:data.accountId, checkedAt:new Date().toISOString(), metrics:data.metrics, advisory:data.advisory};
   });
 
   app.post('/:provider/authorize', authenticated, async (request, reply) => {
@@ -254,11 +294,9 @@ const connectedRealmRoutes: FastifyPluginAsync<ConnectedRealmOptions> = async (a
       await app.db.transaction(async (tx) => {
         const status = failure(error);
         const expired = status === 'TOKEN_EXPIRED' && isYouTubeSlot(provider);
-        const [updated] = await tx.update(realmConnections).set({ status, operationUntil: null,
-          credentials: expired ? null : encrypted,
-          ...(expired ? { accountId:null, accountName:null, lastSync:null } : {}),
-        }).where(sameRevision).returning({ id: realmConnections.userId });
-        if (expired && updated) await tx.delete(realmSnapshots).where(snapshots(id, provider));
+        await tx.update(realmConnections).set({
+          status, operationUntil: null, credentials: expired ? null : encrypted,
+        }).where(sameRevision);
       });
     }
     return view(id, provider);

@@ -1,0 +1,21 @@
+.rockstar-heading {
+  background: linear-gradient(90deg, #1d1422 10%, #1d1422aa 65%, #1d142277), url('/art/rockstar.jpg') center 53% / cover;
+  border: 1px solid #b784675e;
+  border-radius: .55rem;
+  margin-bottom: 1rem;
+  padding: clamp(.85rem, 3vw, 2rem);
+}
+.rockstar-heading h2 { color: #ffe4ab; }
+.rockstar-provider { min-width: 0; overflow-wrap: anywhere; }
+.rockstar-identity { display: flex; align-items: center; gap: .75rem; }
+.rockstar-identity :is(h3,p) { margin: 0; }
+.rockstar-identity .obs-provider-icon { flex: 0 0 3rem; object-fit: cover; }
+.rockstar-stale { color: #ffce91; }
+.rockstar-live { border-block: 1px solid #b784675e; margin-block: .9rem; padding-block: .7rem; }
+.rockstar-live section { margin-top: .75rem; }
+.rockstar-live h4 time { display: block; font-size: .85em; font-weight: normal; }
+.rockstar-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .7rem; }
+.rockstar-gallery > li { border: 1px solid #b7846740; min-width: 0; }
+.rockstar-thumbnail { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .35rem; }
+.rockstar-gallery time { display: block; }
+.rockstar-gallery details p { white-space: pre-line; }

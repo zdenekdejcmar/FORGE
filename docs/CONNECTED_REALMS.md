@@ -10,6 +10,8 @@ WoW panel umí hledat předmět, jeho médium, vzhled, kreaturu, médium jejího
 
 V **Integracích** vyber službu a otevři její průvodce. **Otestovat spojení** ověří přístup k datům. **Synchronizovat** zapíše jeden snímek za UTC den a obnoví přehled Rockstar. Rockstar zobrazuje stav při poslední synchronizaci každého zdroje, včetně času snímku. **Odpojit** vymaže místní připojení, OAuth tokeny a snímky dané služby. Přístup udělený v externím účtu můžeš odebrat také v jeho nastavení.
 
+**Načíst živé údaje** zobrazí samostatný náhled metrik z připojené služby a čas načtení. Náhled se neukládá jako snímek. Pro aktualizaci uložených dat slouží **Obnovit metriky**. Rockstar upozorní na poslední uložený snímek starší 24 hodin. Historie YouTube zůstává dostupná při expiraci oprávnění v rámci běžné doby uchování. Discord porovnává poslední dva dostupné snímky a uvádí vrchol přibližného počtu členů ve zobrazené historii.
+
 ## Společné nastavení
 
 1. Na nové nebo starší instalaci bez tabulek Connected Realms zazálohuj PostgreSQL a spusť `pnpm db:migrate --connected-realms-only`. Checkpoint Living World potřebné tabulky má.
@@ -54,7 +56,7 @@ Pro vlastní účet s tokenem systémového uživatele použij `scripts/instagra
 2. V **Business login settings** zaregistruj přesnou HTTPS adresu vlastního API zakončenou `/connected-realms/instagram/callback`. Zapiš ji jako `FORGE_INSTAGRAM_REDIRECT_URI`, Instagram App ID jako `FORGE_INSTAGRAM_APP_ID` a Instagram App Secret jako `FORGE_INSTAGRAM_APP_SECRET`. Nastav `FORGE_INSTAGRAM_API_VERSION` na podporovanou verzi z portálu ve formátu `vNN.N`.
 3. Povol `instagram_business_basic` a `instagram_business_manage_insights`, restartuj API, uděl souhlas k vlastnímu profesionálnímu profilu a spusť test i synchronizaci. Při odvolání oprávnění spravuj připojené aplikace přímo v Instagramu. [Meta Developer Dashboard](https://developers.facebook.com/apps/), [Business Login](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login), [přehled Insights](https://developers.facebook.com/documentation/instagram-platform/insights)
 
-Adaptér čte profil, dostupné počty, až 12 příspěvků a Reels a vybrané Insights až pěti položek. Dostupnost dosahu a zhlédnutí závisí na typu obsahu, verzi a uděleném oprávnění. Když Meta metriku neposkytne, přehled použije dostupné hodnoty a zobrazí stav diagnostiky.
+Adaptér čte profil, profilovou fotografii, až 12 příspěvků a Reels s dostupnými náhledy a Insights až pěti položek. Dosah, zhlédnutí, uložení a sdílení se zobrazí jen tehdy, když služba vrátí hodnotu. Načtení probíhá se stávajícími čtecími oprávněními. Fotografie a miniatury se načítají z ověřených domén CDN Meta. Odkazy CDN mohou po čase přestat fungovat. Meta může údaje Insights zpracovávat se zpožděním i při živém náhledu. [Profil](https://developers.facebook.com/docs/graph-api/reference/shadow-ig-user/) · [Obsah a náhledy](https://developers.facebook.com/documentation/instagram-platform/reference/instagram-media) · [Dostupnost metrik](https://developers.facebook.com/documentation/instagram-platform/reference/instagram-media/insights)
 
 ### Lokální HTTPS pro Instagram
 

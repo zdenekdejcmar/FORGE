@@ -15,6 +15,7 @@ test('OAuth binds to the browser, consumes state once, refreshes encrypted crede
   const initialAccess = 'fixture-short-access';
   const refresh = 'fixture-refresh-secret';
   let tokenCalls = 0;
+  let liveSubscriberCount = '42';
   let digest: string | null = null;
   let discordFailure = false;
   let czChannel = 'fixture-channel';
@@ -69,7 +70,7 @@ test('OAuth binds to the browser, consumes state once, refreshes encrypted crede
     }
     expect(url.pathname).toBe('/youtube/v3/channels');
     return Response.json({items: [{ id:channelId, snippet: { title: cz?'Fixture CZ':'Fixture channel' },
-      statistics: { subscriberCount: cz?'15':'42' }, contentDetails: {} }]});
+      statistics: { subscriberCount: cz?'15':liveSubscriberCount }, contentDetails: {} }]});
   };
   const app = await buildApp({ fetcher, env: {
     FORGE_CONNECTED_OWNER_EMAIL: email,
@@ -156,6 +157,17 @@ test('OAuth binds to the browser, consumes state once, refreshes encrypted crede
     expect(synced.body).not.toContain(refresh);
     expect(synced.body).not.toContain('fixture-new-access');
     expect(tokenCalls).toBe(4);
+    liveSubscriberCount = '44';
+    const livePath = '/connected-realms/youtube/live';
+    expect((await app.inject({url:livePath})).statusCode).toBe(401);
+    const live = await app.inject({url:livePath,headers});
+    expect(live.statusCode).toBe(200);
+    expect(live.headers['cache-control']).toBe('no-store');
+    expect(live.json()).toMatchObject({accountId:'fixture-channel', metrics:[{name:'Odběratelé',value:44}]});
+    expect(live.json()).toHaveProperty('checkedAt', expect.any(String));
+    expect(live.json()).not.toHaveProperty('report');
+    expect(tokenCalls).toBe(4);
+    expect((await list()).json()[0]).toMatchObject({lastSync:synced.json().lastSync, snapshots:[{data:{metrics:[{value:42}]}}]});
     const startInstagram = await app.inject({ method: 'POST', url: '/connected-realms/instagram/authorize',
       headers: { ...headers, origin: instagramOrigin } });
     expect(startInstagram.statusCode).toBe(200);
@@ -182,7 +194,8 @@ test('OAuth binds to the browser, consumes state once, refreshes encrypted crede
     expect((await post('youtube-cz/sync')).json()).toMatchObject({status:'CONNECTED',accountId:czChannel,snapshots:[{data:{metrics:[{value:15}]}}]});
     czExpires = 30;
     await authorizeCz();
-    expect((await post('youtube-cz/test')).json()).toMatchObject({ status:'TOKEN_EXPIRED', accountId:null, snapshots:[] });
+    expect((await post('youtube-cz/test')).json()).toMatchObject({ status:'TOKEN_EXPIRED', accountId:czChannel,
+      snapshots:[{data:{metrics:[{value:15}]}}] });
   } finally {
     await app.close();
   }

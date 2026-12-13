@@ -4,6 +4,7 @@
   border-radius:.45rem;
   aspect-ratio:1;
 }
+.nightfall-creature-image { background-image:url('/art/living-world/nightfall-bestiary.jpg'); }
 .kingdom-companion { display:grid; gap:.5rem; width:min(100%,9rem); margin:0; }
 .kingdom-companion-compact { grid-template-columns:3rem minmax(0,1fr); align-items:center; width:auto; color:var(--obs-gold-light); }
 .kingdom-companion-compact .kingdom-creature-image { box-shadow:0 0 16px #956dd457; }

@@ -17,13 +17,27 @@
 .audio-volume { display:flex; align-items:center; gap:.35rem; color:#f1ddc2; font-size:.8rem; }
 .audio-volume input { width:5.25rem; accent-color:#d29e64; }
 .audio-mode[aria-pressed='true'] { color:#efc88b; border-color:#94704f; }
-.audio-library { width:min(35rem,calc(100vw - 2rem)); max-height:80vh; overflow:auto; color:#f3eef5;
+.audio-library { width:min(43rem,calc(100vw - 2rem)); max-height:85dvh; overflow:auto; color:#f3eef5;
   padding:1.25rem; border:1px solid #b59059; border-radius:.7rem; background:radial-gradient(ellipse at 10% 0%,#3e2a35,#221824 62%); }
 .audio-library[open], .audio-library label { display:grid; gap:.6rem; }
 .audio-library::backdrop { background:#120d16d9; }
 .audio-library header { display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
 .audio-library h2 { margin:0; color:#efc88b; }
 .audio-library :is(select,input) { width:100%; min-width:0; }
+.audio-track-details { min-width:0; padding:.75rem; border:1px solid #b5905966; border-radius:.45rem; background:#1b141d; }
+.audio-track-details h3 { margin:.25rem 0; color:#efc88b; overflow-wrap:anywhere; }
+.audio-track-details dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr)); gap:.5rem .75rem; margin:.6rem 0; }
+.audio-track-details dt, .audio-library-recordings span { color:#d5c2cf; font-size:.86rem; }
+.audio-track-details dd { margin:0; overflow-wrap:anywhere; }
+.audio-library a { color:#f3d9aa; }
+.audio-track-actions { display:flex; flex-wrap:wrap; gap:.45rem; padding:.4rem 0; }
+.audio-track-actions button { max-width:100%; overflow-wrap:anywhere; }
+.audio-library-form { display:grid; gap:.5rem; padding:.45rem 0; }
+.audio-library label.audio-inline { display:flex; align-items:center; gap:.45rem; }
+.audio-inline input[type='checkbox'] { width:auto; }
+.audio-library-recordings { padding-inline-start:1.1rem; }
+.audio-library-recordings li { margin:.5rem 0; }
+.audio-library-recordings li > :is(strong,a,span) { display:block; }
 @media (max-width:1000px) {
   .forge-experience:has(.obs-shell):has(.forge-audio) { padding-bottom:calc(var(--obs-mobile-nav) + var(--audio-dock-height, 71px) + 1rem); }
   .audio-entry { font-size:.85rem; }

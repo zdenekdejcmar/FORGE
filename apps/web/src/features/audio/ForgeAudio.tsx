@@ -1,21 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { importLocalTracks, listLocalTracks, removeLocalTrack, type LocalTrack } from './library';
-import { localAudioBlob, playbackMessage } from './playback';
+import { importLocalTracks, listLocalTracks, removeLocalTrack, saveLocalTrackDetails, type LocalTrack, type TrackDetails } from './library';
+import { localAudioBlob, playbackMessage, readAudioDuration, releaseAudioUrl } from './playback';
+import { isSoundtrackRoom, recordings, type LibraryTrack, type Recording, type SoundtrackRoom } from './catalog';
 import { alternateProfiles, audioProfiles, effectNotes, synthesizeMusic, type Effect } from './synthesis';
 import { useExperience } from '../cinematic/LivingExperience';
 import { Emblem } from '../cinematic/Emblem';
 import AnimatedXp from '../cinematic/AnimatedXp';
+import MusicLibrary from './MusicLibrary';
 import './audio.css';
 
 const modes = ['adaptive','fixed','off'] as const;
 const intensity = ['subtle','standard','grandiose'] as const;
 type Settings = { muted: boolean; focus: boolean; loop: boolean; shuffle: boolean; music: number; effects: number;
-  mystic: boolean; alertSiren: boolean; alertVolume: number; track: string; rockstarTrack: string; mode: typeof modes[number]; intensity: typeof intensity[number] };
+  mystic: boolean; alertSiren: boolean; alertVolume: number; track: string; mode: typeof modes[number]; intensity: typeof intensity[number];
+  favorites: string[]; favoritesOnly: boolean; assignments: Partial<Record<SoundtrackRoom, string>>; preferRecordings: boolean };
 const defaults: Settings = { muted:true, focus:false, loop:true, shuffle:false, music:35, effects:50, mystic:false,
-  alertSiren:false, alertVolume:25,
-  track:'obsidian', rockstarTrack:'', mode:'adaptive', intensity:'standard' };
+  alertSiren:false, alertVolume:25, favorites:[], favoritesOnly:false, assignments:{}, preferRecordings:false,
+  track:'obsidian', mode:'adaptive', intensity:'standard' };
 type Feedback = { effect: Effect; title: string; xp?: number; level?: number; extraEffect?: Effect; rewardEffect?: 'rareItem'|'companion';
   rewards?: string[]; preview?: boolean; delay?:number };
 type AudioPreferences = Pick<Settings,'mode'|'intensity'|'music'|'effects'>;
@@ -28,17 +31,23 @@ const AudioContextValue = createContext<AudioActions>({ effect: () => undefined,
   silencePrivate: () => undefined, alert:{enabled:false,volume:25,playing:false,silent:true,configure:()=>undefined,play:()=>undefined,stop:()=>undefined},
   audio:defaults,configure:()=>undefined,preview:()=>undefined,previewSoundtrack:()=>undefined,openLibrary:()=>undefined });
 
-function readSettings(key: string) {
+function readSettings(key: string): Settings {
   try {
-    const raw = JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<Settings>;
+    const raw = JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<Settings> & { rockstarTrack?: unknown };
     const getVolume = (candidate: unknown, fallback: number) =>
       typeof candidate === 'number' && Number.isFinite(candidate) ? Math.min(100, Math.max(0, candidate)) : fallback;
+    const assignments = Object.fromEntries(Object.entries(raw.assignments ?? {}).filter(([room, track]) =>
+      isSoundtrackRoom(room) && typeof track === 'string'));
+    if (!raw.assignments && typeof raw.rockstarTrack === 'string' && raw.rockstarTrack) {
+      assignments.rockstar = raw.rockstarTrack;
+    }
     return {
       muted: raw.muted !== false, focus: raw.focus === true, loop: raw.loop !== false, shuffle:raw.shuffle === true,
       music: getVolume(raw.music, defaults.music), effects: getVolume(raw.effects, defaults.effects),
       mystic: raw.mystic === true, track: typeof raw.track === 'string' ? raw.track : defaults.track,
       alertSiren: raw.alertSiren === true, alertVolume: getVolume(raw.alertVolume, defaults.alertVolume),
-      rockstarTrack: typeof raw.rockstarTrack === 'string' ? raw.rockstarTrack : '',
+      favorites: Array.isArray(raw.favorites) ? [...new Set(raw.favorites.filter((id) => typeof id === 'string'))] : [],
+      favoritesOnly: raw.favoritesOnly === true, assignments, preferRecordings: raw.preferRecordings === true,
       mode: raw.mode && modes.includes(raw.mode) ? raw.mode : defaults.mode,
       intensity: raw.intensity && intensity.includes(raw.intensity) ? raw.intensity : defaults.intensity,
     };
@@ -65,6 +74,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
   });
   const [settings, setSettings] = useState(() => readSettings(storageKey));
   const [local, setLocal] = useState<LocalTrack[]>([]);
+  const [installed, setInstalled] = useState<Recording[]>([]);
   const [playing, setPlaying] = useState(false);
   const [alertPlaying, setAlertPlaying] = useState(false);
   const alertTone = useRef<{ oscillator:OscillatorNode; volume:GainNode }>();
@@ -73,6 +83,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<Feedback>();
   const [libraryBusy, setLibraryBusy] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
   const dock = useRef<HTMLElement>(null);
   const library = useRef<HTMLDialogElement>(null);
@@ -89,21 +100,41 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
   const duckTimer = useRef<number>();
   const blobs = useRef(new Map<string, Blob>());
   const mounted = useRef(false);
-  const playlist = [...audioProfiles, ...alternateProfiles, ...local];
+  const playlist: LibraryTrack[] = [...audioProfiles, ...alternateProfiles, ...local, ...installed];
   const room = pathname.split('/')[1] === 'realms' ? pathname.split('/')[2] : pathname.split('/')[1];
   const roomTracks: Record<string,string> = {mystic:'sanctuary',warrior:'warrior',developer:'workshop',rockstar:'asiru',
     sovereign:'citadel',discipline:'monastery',inventory:'tavern',hunt:'hunt'};
+  const libraryRoom = isSoundtrackRoom(room) ? room : 'citadel';
+  const adaptiveRoom = isSoundtrackRoom(room) || !room ? libraryRoom : undefined;
   const roomTrack = roomTracks[room] ?? 'obsidian';
   const phaseShift = experience.phase === 'night' || experience.phase === 'evening' ? 1 : 0;
   const echo = experience.settings.variation && (experience.variant+phaseShift)%2!==0;
-  const adaptiveId = room === 'rockstar' && local.some(({id}) => id === settings.rockstarTrack)
-    ? settings.rockstarTrack : roomTrack + (echo ? '-echo' : '');
+  const assigned = adaptiveRoom && settings.assignments[adaptiveRoom];
+  const preferred = settings.preferRecordings && installed.find((track) => track.room === adaptiveRoom);
+  const adaptiveId = (assigned && playlist.some(({ id }) => id === assigned) ? assigned : undefined)
+    ?? (preferred || undefined)?.id ?? roomTrack + (echo ? '-echo' : '');
   const selected = playlist.find((track) => track.id === (settings.mode === 'adaptive' ? adaptiveId : settings.track)) ?? audioProfiles[1];
   const currentTrack = (playing && playlist.find(({id}) => id === trackId)) || selected;
 
   function rememberEntry(value: 'playing' | 'silent' | 'seen') {
     setEntry(value);
     try { sessionStorage.setItem(entryKey, value); } catch { /* Audio remains available without storage. */ }
+  }
+
+  function openLibrary() {
+    if (!library.current?.open) {
+      library.current?.showModal();
+      setLibraryOpen(true);
+    }
+  }
+
+  function toggleFavorite(id: string) {
+    setSettings((state) => {
+      const favorites = state.favorites.includes(id)
+        ? state.favorites.filter((favorite) => favorite !== id)
+        : [...state.favorites, id];
+      return { ...state, favorites, favoritesOnly:favorites.length > 0 && state.favoritesOnly };
+    });
   }
   const silencePrivate = useCallback(() => {
     for (const voice of privateVoices.current) voice.stop();
@@ -128,7 +159,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
     transition.outgoing.pause();
     transition.outgoing.removeAttribute('src');
     transition.outgoing.load();
-    URL.revokeObjectURL(transition.url);
+    releaseAudioUrl(transition.url);
   }
 
   function updateMusicVolume() {
@@ -139,13 +170,23 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
 
   useEffect(() => {
     mounted.current = true;
-    void listLocalTracks(owner).then((tracks) => { if (mounted.current) setLocal(tracks); }).catch(() => undefined);
+    const controller = new AbortController();
+    void listLocalTracks(owner).then((tracks) => { if (!controller.signal.aborted) setLocal(tracks); }).catch(() => undefined);
+    void Promise.all(recordings.map(async (track) => {
+      try {
+        const response = await fetch(track.src, { method:'HEAD', signal:controller.signal, credentials:'omit', redirect:'error' });
+        return response.ok && response.headers.get('content-type')?.includes('audio/mpeg') ? track : undefined;
+      } catch { return undefined; }
+    })).then((tracks) => {
+      if (!controller.signal.aborted) setInstalled(tracks.filter((track): track is Recording => track !== undefined));
+    });
     return () => {
+      controller.abort();
       mounted.current = false;
       stopAlert();
       stopFade();
       window.clearTimeout(duckTimer.current);
-      if (source.current) URL.revokeObjectURL(source.current.url);
+      if (source.current) releaseAudioUrl(source.current.url);
       source.current = undefined;
       void context.current?.close().catch(() => undefined);
       context.current = undefined;
@@ -309,6 +350,17 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
     setNotice({...event,delay});
   }
 
+  function trackUrl(track: LibraryTrack) {
+    if ('src' in track) return track.src;
+    if ('blob' in track) {
+      const blob = localAudioBlob(track.name, track.blob);
+      return blob ? URL.createObjectURL(blob) : undefined;
+    }
+    const blob = blobs.current.get(track.id) ?? synthesizeMusic(track);
+    blobs.current.set(track.id, blob);
+    return URL.createObjectURL(blob);
+  }
+
   function select(id: string, start: boolean, manual = true) {
     const track = playlist.find((item) => item.id === id);
     const element = audio.current;
@@ -317,13 +369,8 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
     if (manual) setSettings((state) => ({ ...state, track:id, mode:'fixed' }));
     try {
       if (source.current?.id !== id) {
-        let blob = 'blob' in track ? localAudioBlob(track.name, track.blob) : blobs.current.get(id);
-        if (!blob && !('blob' in track)) {
-          blob = synthesizeMusic(track);
-          blobs.current.set(id, blob);
-        }
-        if (!blob) { setError('Soubor je prázdný nebo jeho audio formát chybí.'); return; }
-        const url = URL.createObjectURL(blob);
+        const url = trackUrl(track);
+        if (!url) { setError('Soubor je prázdný nebo jeho audio formát chybí.'); return; }
         const previous = source.current;
         stopFade();
         if (previous && start && !element.paused && !latest.current.muted && !latest.current.focus) {
@@ -349,7 +396,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
           transition.timer = window.setTimeout(() => {
             if (fade.current === transition) { stopFade(); updateMusicVolume(); }
           }, 950);
-        } else if (previous) URL.revokeObjectURL(previous.url);
+        } else if (previous) releaseAudioUrl(previous.url);
         element.src = url;
         source.current = { id, url };
         setTrackId(id);
@@ -404,26 +451,46 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
   }
 
   function skip(direction: number, start = playing) {
-    const index = playlist.findIndex(({ id }) => id === selected.id);
-    const step = settings.shuffle && playlist.length > 1 ? 1 + Math.floor(Math.random() * (playlist.length - 1)) : direction;
-    select(playlist[(index + step + playlist.length) % playlist.length].id, start);
+    const favorites = playlist.filter(({ id }) => settings.favorites.includes(id));
+    const queue = settings.favoritesOnly && favorites.length ? favorites : playlist;
+    const index = queue.findIndex(({ id }) => id === selected.id);
+    const step = settings.shuffle && queue.length > 1 ? 1 + Math.floor(Math.random() * (queue.length - 1)) : direction;
+    const next = index < 0 ? (direction < 0 ? queue.length - 1 : 0) : (index + step + queue.length) % queue.length;
+    select(queue[next].id, start);
   }
 
-  async function importFiles(files: FileList) {
+  async function importFiles(files: File[]) {
     setError('');
-    const tracks = Array.from(files).flatMap((file) => {
-      const blob = localAudioBlob(file.name, file);
-      return blob ? [{ id: crypto.randomUUID(), name: file.name, blob, owner }] : [];
-    });
-    if (tracks.length !== files.length) {
-      setError('Vyberte neprázdné audio soubory, například MP3, OGG nebo WAV.');
-      return;
-    }
     setLibraryBusy(true);
     try {
-      await importLocalTracks(tracks);
-      setLocal((previous) => [...previous, ...tracks]);
+      const tracks: LocalTrack[] = [];
+      for (const file of files) {
+        const blob = localAudioBlob(file.name, file);
+        if (!blob) continue;
+        const url = URL.createObjectURL(blob);
+        try {
+          const duration = await readAudioDuration(url);
+          if (duration !== undefined) tracks.push({ id:crypto.randomUUID(), name:file.name, blob, owner, duration });
+        } finally { releaseAudioUrl(url); }
+      }
+      if (tracks.length) {
+        await importLocalTracks(tracks);
+        if (mounted.current) setLocal((previous) => [...previous, ...tracks]);
+      }
+      if (tracks.length !== files.length && mounted.current) {
+        setError(`Nepodařilo se načíst ${files.length - tracks.length} z ${files.length} souborů. Zkontroluj formát nebo zkus platný MP3, OGG či WAV.`);
+      }
     } catch { setError('Soubory se nepodařilo uložit do knihovny tohoto prohlížeče.'); }
+    finally { setLibraryBusy(false); }
+  }
+
+  async function saveTrack(track: LocalTrack, name: string, details: TrackDetails) {
+    setLibraryBusy(true);
+    setError('');
+    try {
+      await saveLocalTrackDetails(owner, track.id, name, details);
+      setLocal((previous) => previous.map((entry) => entry.id === track.id ? { ...entry, name, details } : entry));
+    } catch { setError('Popis skladby se nepodařilo uložit.'); }
     finally { setLibraryBusy(false); }
   }
 
@@ -431,16 +498,32 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
     setLibraryBusy(true);
     setError('');
     try {
-      await removeLocalTrack(track.id);
-      if (selected.id === track.id) select(defaults.track, playing);
-      setSettings((state) => state.rockstarTrack === track.id ? {...state,rockstarTrack:''} : state);
+      await removeLocalTrack(owner, track.id);
+      if (source.current?.id === track.id) {
+        pauseMusic();
+        audio.current?.removeAttribute('src');
+        audio.current?.load();
+        releaseAudioUrl(source.current.url);
+        source.current = undefined;
+        setTrackId(undefined);
+      }
+      setSettings((state) => {
+        const favorites = state.favorites.filter((id) => id !== track.id);
+        return {
+          ...state,
+          track:state.track === track.id ? defaults.track : state.track,
+          favorites,
+          favoritesOnly:favorites.length > 0 && state.favoritesOnly,
+          assignments:Object.fromEntries(Object.entries(state.assignments).filter(([, id]) => id !== track.id)),
+        };
+      });
       setLocal((previous) => previous.filter(({ id }) => id !== track.id));
     } catch { setError('Skladbu se nepodařilo odstranit.'); }
     finally { setLibraryBusy(false); }
   }
 
   return <AudioContextValue.Provider value={{ effect, feedback, silencePrivate, audio:settings,
-    openLibrary:()=>library.current?.showModal(),
+    openLibrary,
     alert:{ enabled:settings.alertSiren, volume:settings.alertVolume, playing:alertPlaying, silent:settings.muted || settings.focus,
       configure:(enabled,volume)=>setSettings(state=>({...state,alertSiren:enabled,alertVolume:volume})), play:playAlert, stop:stopAlert },
     configure:(patch)=>setSettings((state)=>({...state,...patch,track:patch.mode==='fixed'?selected.id:state.track})),
@@ -504,7 +587,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
             onClick={() => setSettings((state) => ({...state, mode:state.mode === 'fixed'?'adaptive':'fixed', track:currentTrack.id}))}>
             {settings.mode === 'fixed' ? 'Uzamčeno' : settings.mode === 'off' ? 'Hudba vypnutá' : 'Adaptivní'}
           </button>
-          <button type="button" onClick={() => library.current?.showModal()}>Hudební knihovna</button>
+          <button type="button" onClick={openLibrary}>Hudební knihovna</button>
           <details className="audio-settings">
             <summary aria-label={`Nastavení zvuku · ${currentTrack.name}`}>{currentTrack.name}</summary>
             <div className="audio-options">
@@ -529,25 +612,17 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
           </details>
         </div>
         {error && <p role="status" className="audio-error">{error}</p>}
-        <dialog ref={library} className="audio-library" aria-labelledby="forge-soundtrack-library">
-          <header><h2 id="forge-soundtrack-library">Hudební knihovna</h2><form method="dialog"><button>Zavřít</button></form></header>
-          <label>Playlist<select value={selected.id} onChange={(event) => select(event.target.value, playing)}>
-            <optgroup label="Originální FORGE motivy">{audioProfiles.map((track) => <option key={track.id} value={track.id}>{track.name}</option>)}</optgroup>
-            <optgroup label="Nokturna">{alternateProfiles.map((track) => <option key={track.id} value={track.id}>{track.name}</option>)}</optgroup>
-            {local.length > 0 && <optgroup label="Moje hudba">{local.map((track) => <option key={track.id} value={track.id}>{track.name}</option>)}</optgroup>}
-          </select></label>
-          {local.length > 0 && <label>Vlastní hudba v Rockstar<select value={settings.rockstarTrack} onChange={(event) =>
-            setSettings({...settings,rockstarTrack:event.target.value})}><option value="">Původní Rockstar motiv</option>
-            {local.map(({id,name}) => <option value={id} key={id}>{name}</option>)}</select></label>}
-          <label>Importovat vlastní nebo licencované audio<input type="file" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a" multiple
-            disabled={libraryBusy} onChange={(event) => {
-              if (event.target.files?.length) void importFiles(event.target.files);
-              event.target.value = '';
-            }} /></label>
-          {local.map((track) => <button key={track.id} type="button" disabled={libraryBusy}
-            onClick={() => void removeTrack(track)}>Odebrat {track.name}</button>)}
-          {error && <p role="status">{error}</p>}
-        </dialog>
+        <MusicLibrary dialog={library} open={libraryOpen} selected={selected} playlist={playlist} installed={installed}
+          favorites={settings.favorites} favoritesOnly={settings.favoritesOnly} assignments={settings.assignments}
+          preferRecordings={settings.preferRecordings} initialRoom={libraryRoom} busy={libraryBusy}
+          disabled={settings.muted || settings.focus || settings.mode === 'off'} volume={settings.music} error={error}
+          select={(id) => select(id, playing)} pauseMain={pauseMusic} getUrl={trackUrl}
+          toggleFavorite={toggleFavorite}
+          changeFavoritesOnly={(enabled) => setSettings((state) => ({...state, favoritesOnly:enabled}))}
+          changePreferRecordings={(enabled) => setSettings((state) => ({...state, preferRecordings:enabled}))}
+          assign={(key, id) => setSettings((state) => ({...state, assignments:{...state.assignments, [key]:id}}))}
+          importFiles={(files) => void importFiles(files)} saveDetails={(track, name, details) => void saveTrack(track, name, details)}
+          remove={(track) => void removeTrack(track)} close={() => setLibraryOpen(false)} />
       </footer>
     </div>
   </AudioContextValue.Provider>;

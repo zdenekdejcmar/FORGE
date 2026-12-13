@@ -4,6 +4,8 @@ import campaignRoutes from './modules/campaign/routes.js';
 import hearthstoneRoutes from './modules/hearthstone/routes.js';
 import connectedRealmRoutes, { type ConnectedRealmOptions } from './modules/connected-realms/routes.js';
 import huntRoutes from './modules/hunt/routes.js';
+import encounterRoutes from './modules/hunt/encounters.js';
+import weeklyRaidRoutes from './modules/hunt/weekly-raids.js';
 import personalRoutes from './modules/hunt/personal-routes.js';
 import wowRoutes from './modules/wow/routes.js';
 import warriorRoutes from './modules/warrior/routes.js';
@@ -60,6 +62,8 @@ export async function buildApp(connectedRealmOptions?: ConnectedRealmOptions) {
   app.register(hearthstoneRoutes, { prefix: '/hearthstone' });
   app.register(connectedRealmRoutes, { ...connectedRealmOptions, prefix: '/connected-realms' });
   app.register(huntRoutes, { prefix: '/private/hunt' });
+  app.register(encounterRoutes, { prefix: '/private/encounters' });
+  app.register(weeklyRaidRoutes, { prefix: '/private/weekly-raids' });
   app.register(personalRoutes, { prefix: '/private/world' });
   app.register(wowRoutes, { prefix: '/wow' });
 

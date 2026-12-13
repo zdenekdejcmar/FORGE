@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { creatureSource, creatures, huntDifficulties, huntMoods, huntSlots, matchCreature,
-  type CreatureId, type EveningExecution, type HuntDay, type HuntHistory, type HuntTarget, type HuntWin,
+import { calendarDay, creatureSource, creatures, huntDifficulties, huntMoods, huntSlots, matchCreature,
+  type BossEncounter, type CreatureId, type EveningExecution, type HuntDay, type HuntHistory, type HuntTarget, type HuntWin,
   type HuntStored, type MorningVision, type WeeklyRaid } from '@forge/domain';
 import { api, type HuntSections, type PersonalTemplate, type Quest } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
@@ -11,6 +11,8 @@ import { useForgeAudio } from '../audio/ForgeAudio';
 import { ActionButton, ActionLink, SectionHeading } from '../shell/ui';
 import CreatureCard from './CreatureCard';
 import BestiaryCatalog from './BestiaryCatalog';
+import BossHunt from './BossHunt';
+import WeeklyRaids from './WeeklyRaids';
 import { morningPayload, useMorningDraft } from './useMorningDraft';
 import { Emblem } from '../cinematic/Emblem';
 import './hunt.css';
@@ -86,7 +88,9 @@ function MorningSlot({ slot, value, set, arenas, quests, templates }: {
     </div>
     {value.title.trim() && <CreatureCard id={value.creatureId} compact />}
     {value.questId && <ActionLink to={'/quests?focus=' + value.questId}>Otevřít navázaný quest</ActionLink>}
-    <BestiaryCatalog summary="Vybrat z bestiáře" current={value.creatureId} onSelect={(creatureId) => set({...value,creatureId})}/>
+    <BestiaryCatalog summary="Vybrat z bestiáře" current={value.creatureId}
+      onSelect={(creatureId) => set({...value,creatureId})}
+      onApplyPreset={({title,condition,creatureId}) => set({...value,title,condition,creatureId})}/>
   </fieldset>;
 }
 
@@ -112,6 +116,9 @@ function MorningForm({ day, arenas, quests, templates, draftKey, save, reload }:
     <div className="hunt-slots">{huntSlots.map((slot) => <MorningSlot key={slot} slot={slot} value={values[slot] ?? emptyTarget()}
       arenas={arenas} quests={quests} templates={templates} set={(value) => edit({...values,[slot]:value})}/>)}</div>
     <p role="status">{status}</p>
+    {savedAt && <p>Poslední potvrzení <time dateTime={savedAt.toISOString()}>{new Intl.DateTimeFormat('cs', {
+      dateStyle:'medium', timeStyle:'short', timeZone:day.timeZone,
+    }).format(savedAt)}</time></p>}
     {!canSave && <p>Doplň u rozepsaných protivníků úkol i podmínku vítězství.</p>}
     {(phase === 'error' || phase === 'conflict') && <p role="alert">{error}</p>}
     {phase === 'conflict' ? <div className="obs-progress-links">
@@ -179,14 +186,32 @@ function EveningForm({ day, arenas, quests, save, busy }: {
   </form>;
 }
 
-function History({ history, arenas }: { history: HuntHistory; arenas: ArenaOption[] }) {
+function History({ history, arenas, bosses }: { history: HuntHistory; arenas: ArenaOption[]; bosses?: BossEncounter[] }) {
   const victories = history.flatMap((day) => huntSlots.flatMap((slot) => {
     const win = day.evening?.value.wins[slot];
     return win ? [{...win,slot,day:day.day, reflection:day.evening?.value.reflection}] : [];
   }));
   const encounters = history.flatMap((day) => Object.values(day.morning?.value ?? {}).flatMap((target) =>
     target ? [{ id:target.creatureId, day:day.day, title:target.title }] : []));
+  const encounterWins = bosses ?? [];
+  const countByCreature: Partial<Record<CreatureId,number>> = {};
+  const bossSlots = new Set(encounterWins.map(boss => `${boss.day}/${boss.slot}/${boss.target.creatureId}`));
+  for (const boss of encounterWins) {
+    const id = boss.target.creatureId;
+    countByCreature[id] = (countByCreature[id] ?? 0) + 1;
+  }
+  for (const win of victories) {
+    const id = win.creatureId;
+    if (id && !bossSlots.has(`${win.day}/${win.plannedSlot}/${id}`)) {
+      countByCreature[id] = (countByCreature[id] ?? 0) + 1;
+    }
+  }
   return <div className="hunt-history">
+    <section className="panel"><SectionHeading title="Historie ranních plánů" />
+      {history.some(day => day.morning) ? <ul>{history.filter(day => day.morning).map(day =>
+        <li key={day.day}><Link to={'?tab=morning&day=' + day.day}>{day.day}</Link>
+          {' · '}{Object.keys(day.morning?.value ?? {}).length} protivníci</li>)}</ul> : <p>Zatím bez uloženého ranního plánu.</p>}
+    </section>
     <section className="panel"><SectionHeading title="Síň vítězství" />
       {!victories.length && <p>Zde se objeví skutečné výsledky z večerních záznamů.</p>}
       <div className="hunt-slots">{victories.map((win) => <article className="hunt-slot" key={win.day + win.slot}>
@@ -212,7 +237,7 @@ function History({ history, arenas }: { history: HuntHistory; arenas: ArenaOptio
           </details>}
         </article>;
       })}</div>
-      <BestiaryCatalog summary="Celý katalog protivníků"/>
+      <BestiaryCatalog summary="Celý katalog protivníků" victories={bosses ? countByCreature : undefined}/>
     </section>
   </div>;
 }
@@ -227,15 +252,18 @@ export default function HuntPage() {
 }
 
 function PrivateHunt({ token, userId }: { token: string; userId: string }) {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const location = useLocation();
   const tab = params.get('tab') ?? 'morning';
   const requested = params.get('day') ?? undefined;
   const client = useQueryClient();
   const { feedback } = useForgeAudio();
   const key = ['private-hunt',token,requested] as const;
-  const today = useQuery({queryKey:key,queryFn:() => api.hunt(token,requested),gcTime:0,retry:false});
+  const today = useQuery({queryKey:key,queryFn:() => api.hunt(token,requested),gcTime:0,retry:false,
+    refetchInterval:requested ? false : 30_000});
   const history = useQuery({queryKey:['private-hunt-history',token],queryFn:() => api.huntHistory(token),enabled:tab === 'history',gcTime:0,retry:false});
+  const bossVictories = useQuery({queryKey:['private-boss-victories',userId],queryFn:() => api.huntVictories(token),
+    enabled:tab === 'history',gcTime:0,retry:false});
   const arenas = useQuery({queryKey:['arenas'],queryFn:() => api.getArenas(token)});
   const quests = useQuery({queryKey:['quests'],queryFn:() => api.getQuests(token)});
   const world = useQuery({queryKey:['private-world',token],queryFn:() => api.personalWorld(token),gcTime:0});
@@ -262,12 +290,20 @@ function PrivateHunt({ token, userId }: { token: string; userId: string }) {
   }
   return <>
     <nav className="obs-progress-links" aria-label="Daily Hunt">
-      {([['morning','Ranní plán'],['evening','Večerní výsledky'],['history','Síň a bestiář'],['raid','Týdenní raid']] as const).map(([id,label]) =>
+      {([['morning','Ranní plán'],['bosses','Střety'],['evening','Večerní výsledky'],['history','Síň a bestiář'],['raid','Týdenní raid']] as const).map(([id,label]) =>
         <Link className={'forge-button' + (id === tab || (tab === 'gratitude' && id === 'evening') ? ' forge-button-primary' : '')}
           aria-current={id === tab ? 'page' : undefined} key={id} to={'?tab=' + id + (requested ? '&day=' + encodeURIComponent(requested) : '')}>{label}</Link>)}
       {!!requested && <ActionLink to={'?tab=' + encodeURIComponent(tab)}>Zpět na dnešek</ActionLink>}
       <ActionLink to="/world">Osobní šablony</ActionLink>
     </nav>
+    <label>Datum plánu <input type="date" min="2000-01-03" value={requested ?? day?.day ?? ''}
+      max={day ? calendarDay(new Date(), day.timeZone) : undefined}
+      onChange={event => {
+        const next = new URLSearchParams(params);
+        if (event.target.value) next.set('day', event.target.value);
+        else next.delete('day');
+        setParams(next);
+      }} /></label>
     {(today.isError || history.isError) && <p role="alert">Záznam se nepodařilo načíst. <ActionButton onClick={() => void (tab === 'history' ? history.refetch() : today.refetch())}>Načíst znovu</ActionButton></p>}
     {save.isError && <p role="alert">{save.error.message} <ActionButton onClick={() => { save.reset(); void today.refetch(); }}>Načíst uloženou verzi</ActionButton></p>}
     {save.isSuccess && <p role="status">Uloženo</p>}
@@ -275,25 +311,31 @@ function PrivateHunt({ token, userId }: { token: string; userId: string }) {
       <Emblem id="dragon"/>{savedVictory.creatureId && <CreatureCard id={savedVictory.creatureId} compact/>}
       <p><strong>Hlavní vítězství uloženo</strong><br/>{savedVictory.result}</p>
     </div>}
-    {tab === 'history' ? (history.data ? <History history={history.data} arenas={arenas.data ?? []}/> : !history.isError && <p role="status">Načítám kroniku…</p>)
+    {tab === 'history' && bossVictories.isError && <p role="status">Souhrn poražených protivníků se nepodařilo načíst.</p>}
+    {tab === 'history' ? (history.data ? <History history={history.data} arenas={arenas.data ?? []} bosses={bossVictories.data}/> : !history.isError && <p role="status">Načítám kroniku…</p>)
       : day ? <section className="panel">
-        <SectionHeading title={tab === 'raid' ? 'Týdenní raid' : tab === 'morning' ? 'Morning Vision' : 'Evening Execution'} />
+        <SectionHeading title={tab === 'bosses' ? 'Střety' : tab === 'raid' ? 'Týdenní raid' : tab === 'morning' ? 'Morning Vision' : 'Evening Execution'} />
         <p>{tab === 'raid' ? day.week : day.day} · {day.timeZone}</p>
-        {tab === 'morning' ? <MorningForm key={userId + ':' + day.day} day={day} arenas={arenas.data ?? []} quests={quests.data ?? []}
+        {tab === 'bosses' ? <BossHunt key={userId + ':' + day.day} day={day} token={token} userId={userId}/>
+          : tab === 'morning' ? <MorningForm key={userId + ':' + day.day} day={day} arenas={arenas.data ?? []} quests={quests.data ?? []}
           templates={world.data?.templates ?? []} draftKey={'forge-daily-hunt-draft:' + userId + ':' + day.day}
           reload={async () => (await today.refetch()).isSuccess}
           save={async (value, revision) => {
             const stored = await api.saveHunt(token, 'morning', day.day, revision, value);
             client.setQueryData<HuntDay>(key, (cached) => cached?.day === day.day ? {...cached, morning:stored} : cached);
             void client.invalidateQueries({queryKey:['private-hunt-history',token]});
+            void client.invalidateQueries({queryKey:['private-hunt-summary',userId]});
             return stored;
           }}/>
-          : tab === 'raid' ? <form className="hunt-form" key={day.week + ':' + day.raid?.revision} onSubmit={saveRaid}>
+          : tab === 'raid' ? <>
+            <WeeklyRaids week={day.week} token={token} userId={userId} quests={quests.data ?? []}/>
+            <details open={Boolean(day.raid)}><summary>Původní týdenní zápis</summary>
+            <form className="hunt-form" key={day.week + ':' + day.raid?.revision} onSubmit={saveRaid}>
             <label>Název raidu<input name="title" defaultValue={day.raid?.value.title} required maxLength={140}/></label>
             <label>Podmínka dokončení<textarea name="condition" defaultValue={day.raid?.value.condition} required maxLength={500}/></label>
             <label><input type="checkbox" name="complete" defaultChecked={(day.raid?.value as WeeklyRaid | undefined)?.completed}/> Raid dokončen</label>
             <ActionButton primary type="submit" disabled={save.isPending}>Uložit raid</ActionButton>
-          </form> : <EveningForm key={location.pathname + day.day + day.evening?.revision} day={day} arenas={arenas.data ?? []} quests={quests.data ?? []}
+          </form></details></> : <EveningForm key={location.pathname + day.day + day.evening?.revision} day={day} arenas={arenas.data ?? []} quests={quests.data ?? []}
             busy={save.isPending} save={(value) => save.mutate({section:'evening',value})}/>}
       </section> : !today.isError && <p role="status">Načítám den…</p>}
   </>;

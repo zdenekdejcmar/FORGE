@@ -36,6 +36,7 @@ test.each([
       return Response.json({ data: [{ id:'media-id', media_type:'VIDEO', media_product_type:'REELS', like_count: 5 }] });
     }
     expect(url.pathname).toBe('/v27.0/media-id/insights');
+    if (url.searchParams.get('metric') === 'saved,shares') return Response.json({ data: [] });
     return Response.json({ data: [{ name:'reach',values:[{value:12}] }] });
   };
   const adapter = instagramAdapter(instagramClient, 'v27.0', fetcher);
@@ -49,7 +50,52 @@ test.each([
     accountId, accountName:'@test_ig', metrics:[{name:'Sledující',value:21}],
     items:[{title:'Reel',metrics:[{name:'Lajky',value:5},{name:'Dosah', value:12}]}],
   });
-  expect(observed).toHaveLength(6);
+  expect(observed).toHaveLength(7);
+});
+
+test('Instagram loads CDN images and reports only returned insights for each media item', async () => {
+  const picture = 'https://scontent.example.cdninstagram.com/profile.jpg?oh=fixture-image-signature';
+  const reelCover = 'https://scontent.example.fbcdn.net/reel.jpg?oe=1234';
+  const fetcher: typeof fetch = async (target) => {
+    const request = new URL(String(target));
+    if (request.pathname === '/v27.0/me') {
+      expect(request.searchParams.get('fields')).toContain('profile_picture_url');
+      return Response.json({ id:'fixture', user_id:'123', username:'test_ig', profile_picture_url:picture });
+    }
+    if (request.pathname === '/v27.0/123/media') {
+      expect(request.searchParams.get('fields')?.split(',')).toEqual(expect.arrayContaining(['thumbnail_url','media_url']));
+      return Response.json({ data:[
+        { id:'reel', caption:'Fixture reel', media_type:'VIDEO', thumbnail_url:reelCover,
+          media_url:'https://scontent.example.fbcdn.net/reel.mp4', permalink:'https://www.instagram.com/reel/ABC123/?igsh=share-key' },
+        { id:'image', media_type:'IMAGE', media_url:'https://scontent.example.cdninstagram.com/photo.jpg?access_token=never-save',
+          permalink:'https://www.instagram.com@untrusted.invalid/p/ABC123/' },
+        { id:'album', media_type:'CAROUSEL_ALBUM', media_url:'https://scontent.example.fbcdn.net/photo.jpg' },
+        { id:'foreign', media_type:'IMAGE', media_url:'https://scontent.example.cdninstagram.com.untrusted.invalid/photo.jpg' },
+        { id:'http', media_type:'IMAGE', media_url:'http://scontent.example.cdninstagram.com/photo.jpg' },
+      ] });
+    }
+    if (request.searchParams.get('metric') === 'saved,shares') {
+      return request.pathname.endsWith('/reel/insights') ? Response.json({data:[
+        {name:'saved',values:[{value:0}]},{name:'shares',total_value:{value:8}},{name:'unsupported',values:[{value:10}]},
+      ]}) : Response.json({error:{code:100}}, {status:400});
+    }
+    return Response.json({data:[{name:'reach',values:[{value:12}]}]});
+  };
+  const snapshot = await instagramAdapter(instagramClient, 'v27.0', fetcher).read('fixture-token');
+  expect(snapshot.icon).toBe(picture);
+  expect(snapshot.advisory).toBeUndefined();
+  expect(snapshot.items).toMatchObject([
+    { instagramKind:'reel', thumbnail:reelCover, url:'https://www.instagram.com/reel/ABC123/', caption:'Fixture reel',
+      metrics:[{name:'Uložení',value:0},{name:'Sdílení',value:8},{name:'Dosah',value:12}] },
+    { instagramKind:'post', metrics:[{name:'Dosah',value:12}] },
+    { instagramKind:'carousel', thumbnail:'https://scontent.example.fbcdn.net/photo.jpg' },
+    { instagramKind:'post' },
+    { instagramKind:'post' },
+  ]);
+  expect(snapshot.items?.[1]?.thumbnail).toBeUndefined();
+  expect(snapshot.items?.[1]?.url).toBeUndefined();
+  expect(snapshot.items?.[3]?.thumbnail).toBeUndefined();
+  expect(snapshot.items?.[4]?.thumbnail).toBeUndefined();
 });
 
 test('Instagram rejects an empty token envelope and an unsafe numeric account ID', async () => {

@@ -6,6 +6,9 @@ import { equipmentMigration } from './migrations/005-equipment.js';
 import { connectedRealmsMigration } from './migrations/007-connected-realms.js';
 import { livingWorldMigration } from './migrations/008-living-world.js';
 import { livingKingdomMigration } from './migrations/009-living-kingdom.js';
+import { ascensionHuntMigration } from './migrations/010-ascension-hunt.js';
+import { huntEncountersMigration } from './migrations/011-hunt-encounters.js';
+import { weeklyRaidMigration } from './migrations/012-weekly-raids.js';
 import { defaultDatabaseUrl, forgeEnvironment } from './environment.js';
 import { Client } from 'pg';
 
@@ -143,7 +146,8 @@ CREATE TABLE IF NOT EXISTS xp_transactions (
       'REBIRTH',
       'MOMENTUM',
       'FAIR_ENEMY',
-      'RECOVERY'
+      'RECOVERY',
+      'HUNT_BOSS'
     )
   ),
   source_id uuid NOT NULL,
@@ -172,7 +176,8 @@ ALTER TABLE IF EXISTS xp_transactions
       'REBIRTH',
       'MOMENTUM',
       'FAIR_ENEMY',
-      'RECOVERY'
+      'RECOVERY',
+      'HUNT_BOSS'
     )
   );
 
@@ -263,7 +268,13 @@ CREATE INDEX IF NOT EXISTS idx_xp_transactions_quest
 
 async function main() {
   await client.connect();
-  if (process.argv.includes('--living-kingdom-only')) {
+  if (process.argv.includes('--ascension-hunt-only')) {
+    await client.query(ascensionHuntMigration);
+  } else if (process.argv.includes('--hunt-encounters-only')) {
+    await client.query(huntEncountersMigration);
+  } else if (process.argv.includes('--weekly-raids-only')) {
+    await client.query(weeklyRaidMigration);
+  } else if (process.argv.includes('--living-kingdom-only')) {
     await client.query(livingKingdomMigration);
   } else if (process.argv.includes('--living-world-only')) {
     await client.query(livingWorldMigration);
@@ -288,6 +299,9 @@ async function main() {
       await client.query(connectedRealmsMigration);
       await client.query(livingWorldMigration);
       await client.query(livingKingdomMigration);
+      await client.query(ascensionHuntMigration);
+      await client.query(huntEncountersMigration);
+      await client.query(weeklyRaidMigration);
     }
   }
   console.log('Migrations applied.');

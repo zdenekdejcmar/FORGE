@@ -4,7 +4,7 @@ import { and, desc, eq, inArray, ne } from 'drizzle-orm';
 import { z } from 'zod';
 import { calendarDay, creatureIds, creatureSource, huntDifficulties, huntMoods, huntSlots,
   type CreatureId, type EveningExecution, type HuntDay, type HuntHistory, type HuntStored,
-  type MorningVision, type WeeklyRaid } from '@forge/domain';
+  type MorningSummary, type MorningVision, type WeeklyRaid } from '@forge/domain';
 import { arenas, dailyHuntSections, quests, users } from '../../../../../packages/db/src/schema.js';
 import { ConflictError, ValidationError } from '../../shared/errors/http.js';
 import { timeZoneForUser } from '../campaign/day.js';
@@ -34,6 +34,10 @@ function monday(day: string) {
 
 const queryDate = z.object({ day: z.string().date().optional() });
 
+function stored<T>(row: typeof dailyHuntSections.$inferSelect): HuntStored<T> {
+  return { value: row.body as T, revision: row.revision, savedAt: row.savedAt?.toISOString() };
+}
+
 const huntRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('onRequest', async (_request, reply) => { reply.header('Cache-Control', 'no-store'); });
   app.addHook('preHandler', app.authenticate);
@@ -51,10 +55,22 @@ const huntRoutes: FastifyPluginAsync = async (app) => {
       inArray(dailyHuntSections.day, [day, week])));
     const read = <T>(section: keyof typeof payloads, key: string): HuntStored<T> | null => {
       const row = rows.find((item) => item.day === key && item.section === section);
-      return row ? { value: row.body as T, revision: row.revision } : null;
+      return row ? stored<T>(row) : null;
     };
     return { day, week, timeZone: rows.find((row) => row.day === day && row.section !== 'raid')?.timeZone ?? timeZone,
       morning: read<MorningVision>('morning', day), evening: read<EveningExecution>('evening', day), raid: read<WeeklyRaid>('raid', week) };
+  });
+  app.get('/morning-summary', async (request): Promise<MorningSummary> => {
+    const userId = request.user!.id;
+    const { day, timeZone } = await dateFor(userId);
+    const [row] = await app.db.select().from(dailyHuntSections).where(and(eq(dailyHuntSections.userId, userId),
+      eq(dailyHuntSections.day, day), eq(dailyHuntSections.section, 'morning')));
+    const morning = row ? stored<MorningVision>(row) : null;
+    const targets = huntSlots.flatMap(slot => {
+      const target = morning?.value[slot];
+      return target ? [{ slot, title: target.title, creatureId: target.creatureId }] : [];
+    });
+    return { day, timeZone: row?.timeZone ?? timeZone, savedAt: morning?.savedAt, targets };
   });
   app.get('/history', async (request): Promise<HuntHistory> => {
     const rows = await app.db.select().from(dailyHuntSections).where(and(eq(dailyHuntSections.userId, request.user!.id),
@@ -62,8 +78,8 @@ const huntRoutes: FastifyPluginAsync = async (app) => {
     const history = new Map<string, HuntHistory[number]>();
     for (const row of rows) {
       const item = history.get(row.day) ?? { day: row.day, timeZone: row.timeZone, morning: null, evening: null };
-      if (row.section === 'morning') item.morning = { value: row.body as MorningVision, revision: row.revision };
-      if (row.section === 'evening') item.evening = { value: row.body as EveningExecution, revision: row.revision };
+      if (row.section === 'morning') item.morning = stored<MorningVision>(row);
+      if (row.section === 'evening') item.evening = stored<EveningExecution>(row);
       history.set(row.day, item);
     }
     return Array.from(history.values());
@@ -82,7 +98,7 @@ const huntRoutes: FastifyPluginAsync = async (app) => {
       const ownerDay = and(eq(dailyHuntSections.userId, userId), eq(dailyHuntSections.day, key));
       const filter = and(ownerDay, eq(dailyHuntSections.section, section));
       const [existing] = await tx.select().from(dailyHuntSections).where(filter);
-      if (existing && isDeepStrictEqual(existing.body, value)) return { value, revision:existing.revision, newVictory:false };
+      if (existing && isDeepStrictEqual(existing.body, value)) return { ...stored(existing), newVictory:false };
       if ((existing?.revision ?? 0) !== input.revision) throw new ConflictError('HUNT_CHANGED', 'Tento záznam se mezitím změnil. Načti uloženou verzi.');
       const arenaIds = [...new Set(links.flatMap((link) => link?.arenaId ?? []))];
       const questIds = [...new Set(links.flatMap((link) => link?.questId ?? []))];
@@ -96,11 +112,12 @@ const huntRoutes: FastifyPluginAsync = async (app) => {
       const [adjacent] = section === 'raid' ? [] : await tx.select({ timeZone: dailyHuntSections.timeZone })
         .from(dailyHuntSections).where(and(ownerDay, ne(dailyHuntSections.section, 'raid'))).limit(1);
       const revision = input.revision + 1;
-      if (existing) await tx.update(dailyHuntSections).set({ body: value, revision }).where(filter);
-      else await tx.insert(dailyHuntSections).values({ userId, day: key, section, timeZone: adjacent?.timeZone ?? timeZone, body: value, revision });
+      const savedAt = new Date();
+      if (existing) await tx.update(dailyHuntSections).set({ body: value, revision, savedAt }).where(filter);
+      else await tx.insert(dailyHuntSections).values({ userId, day: key, section, timeZone: adjacent?.timeZone ?? timeZone, body: value, revision, savedAt });
       const newVictory=section==='evening' && Object.keys((value as EveningExecution).wins)
         .some((slot)=>!Object.prototype.hasOwnProperty.call((existing?.body as EveningExecution|undefined)?.wins??{},slot));
-      return { value, revision, newVictory };
+      return { value, revision, savedAt: savedAt.toISOString(), newVictory };
     });
   });
 };

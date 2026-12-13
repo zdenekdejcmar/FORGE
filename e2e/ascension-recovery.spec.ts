@@ -56,25 +56,31 @@ test('Daily Hunt restores incomplete drafts and protects a newer server revision
 });
 
 test.describe('Character Chamber in Chromium', () => {
-  test('opens the 3D model, saves appearance and offers the 2D fallback', async ({page}, testInfo) => {
+  test('opens the 3D model, crops a local portrait and offers the dashboard 2D fallback', async ({page}, testInfo) => {
     await createHero(page);
     await page.emulateMedia({ reducedMotion:'reduce' });
     await page.goto('/character');
     const chamber = page.getByRole('region', {name:'Character Chamber'});
     const canvas = chamber.getByRole('img', {name:'Interaktivní trojrozměrná postava'});
     await expect(canvas).toBeVisible();
+    await chamber.getByLabel('Kvalita 3D').selectOption('high');
+    await expect(canvas).toHaveAttribute('data-quality','high');
+    await chamber.getByRole('button', {name:'Obličej',exact:true}).click();
     await chamber.getByRole('button', {name:'Otočit doprava'}).press('Enter');
     await chamber.getByRole('button', {name:'Přiblížit'}).click();
     await chamber.getByRole('button', {name:'Obnovit kameru'}).click();
     await chamber.getByRole('button', {name:'Vzhled'}).click();
     await chamber.getByLabel('Vousy').uncheck();
+    await chamber.getByLabel('Účes').selectOption('swept');
     await page.reload();
     await chamber.getByRole('button', {name:'Vzhled'}).click();
     await expect(chamber.getByLabel('Vousy')).not.toBeChecked();
+    await expect(chamber.getByLabel('Účes')).toHaveValue('swept');
     await canvas.scrollIntoViewIfNeeded();
     await page.screenshot({path:testInfo.outputPath('character-desktop.png')});
     await page.setViewportSize({width:375, height:812});
     await expect(canvas).toBeVisible();
+    await expect(canvas).toHaveAttribute('data-quality','low');
     await canvas.scrollIntoViewIfNeeded();
     await page.screenshot({path:testInfo.outputPath('character-mobile.png')});
     await chamber.getByRole('button', {name:'Vypnout 3D'}).click();
@@ -83,16 +89,31 @@ test.describe('Character Chamber in Chromium', () => {
     await expect(canvas).toBeVisible();
     const portrait = await page.evaluate(() => {
       const sample = document.createElement('canvas');
-      sample.width = sample.height = 32;
+      sample.width = 60;
+      sample.height = 32;
       return sample.toDataURL('image/png').split(',')[1];
     });
     await chamber.getByText('Lokální portrét a referenční fotografie').click();
     await chamber.getByLabel('Profilový portrét').setInputFiles({
       name:'portrait-qa.png', mimeType:'image/png', buffer:Buffer.from(portrait, 'base64'),
     });
+    await expect(chamber.getByRole('img', {name:'Náhled výřezu'})).toBeVisible();
+    await expect(chamber.getByRole('img', {name:'Profilový portrét'})).toHaveCount(0);
+    await chamber.getByLabel('Vodorovné zarovnání').fill('65');
+    await chamber.getByRole('button',{name:'Uložit výřez'}).click();
     await expect(chamber.getByRole('img', {name:'Profilový portrét'})).toBeVisible();
     await page.goto('/');
-    await expect(page.getByRole('img', {name:'Vlastní profilový portrét'})).toBeVisible();
+    const preview = page.getByRole('region',{name:'Náhled postavy'});
+    await expect(preview.getByRole('img', {name:'Vlastní profilový portrét'})).toBeVisible();
+    await expect(preview.getByRole('img', {name:'Interaktivní trojrozměrná postava'})).toHaveCount(0);
+    await preview.getByRole('button',{name:'Zapnout 3D'}).click();
+    await expect(preview.getByRole('img', {name:'Interaktivní trojrozměrná postava'})).toBeVisible();
+    await preview.getByRole('button',{name:'Vypnout 3D'}).click();
+    await expect(preview.getByRole('img', {name:'Vlastní profilový portrét'})).toBeVisible();
+    await preview.getByRole('button',{name:'Zapnout 3D'}).click();
+    await preview.getByRole('img', {name:'Interaktivní trojrozměrná postava'}).dispatchEvent('webglcontextlost');
+    await expect(preview.getByRole('status')).toContainText('WebGL není dostupné');
+    await expect(preview.getByRole('img', {name:'Vlastní profilový portrét'})).toBeVisible();
   });
 });
 

@@ -39,6 +39,9 @@ const chronicleRoutes: FastifyPluginAsync = async (app) => {
         SELECT id, 'opponent', completed_at, NULL, NULL, NULL, NULL FROM fair_enemies
           WHERE user_id = ${userId} AND status = 'DEFEATED' AND completed_at IS NOT NULL
         UNION ALL
+        SELECT id, 'opponent', defeated_at, NULL, 'Vítězství nad bossem', NULL, NULL FROM hunt_encounters
+          WHERE user_id = ${userId} AND defeated_at IS NOT NULL
+        UNION ALL
         SELECT id, 'checkin', resolved_at, NULL, NULL, NULL, NULL FROM daily_checkins
           WHERE user_id = ${userId} AND resolved_at IS NOT NULL
         UNION ALL

@@ -1,4 +1,5 @@
-export type LocalTrack = { id: string; name: string; blob: Blob; owner: string };
+export type TrackDetails = { artist: string; category: string; license: string };
+export type LocalTrack = { id: string; name: string; blob: Blob; owner: string; duration?: number; details?: TrackDetails };
 
 function openLibrary(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -39,6 +40,24 @@ export function importLocalTracks(tracks: LocalTrack[]) {
   return updateLibrary((store) => { for (const track of tracks) store.add(track); });
 }
 
-export function removeLocalTrack(id: string) {
-  return updateLibrary((store) => { store.delete(id); });
+function changeLocalTrack(owner: string, id: string, change: (store: IDBObjectStore, track: LocalTrack) => void) {
+  return updateLibrary((store) => {
+    const request = store.get(id);
+    request.onsuccess = () => {
+      const current = request.result as LocalTrack | undefined;
+      if (!current || current.owner !== owner) {
+        store.transaction.abort();
+        return;
+      }
+      change(store, current);
+    };
+  });
+}
+
+export function saveLocalTrackDetails(owner: string, id: string, name: string, details: TrackDetails) {
+  return changeLocalTrack(owner, id, (store, track) => { store.put({ ...track, name, details }); });
+}
+
+export function removeLocalTrack(owner: string, id: string) {
+  return changeLocalTrack(owner, id, (store) => { store.delete(id); });
 }

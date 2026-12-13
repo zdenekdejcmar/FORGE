@@ -1,6 +1,7 @@
-import type { CampaignSettings, CheckinInput, ConnectedProvider, ConnectionView, DailyState } from '@forge/domain';
-import type { EveningExecution, HuntDay, HuntHistory, HuntStored, MorningVision, WeeklyRaid } from '@forge/domain';
+import type { CampaignSettings, CheckinInput, ConnectedProvider, ConnectionView, DailyState, LiveConnectionMetrics } from '@forge/domain';
+import type { BossEncounter, BossStage, EveningExecution, HuntDay, HuntHistory, HuntStored, MorningSummary, MorningVision, WeeklyRaid } from '@forge/domain';
 import type { FeaturedHearthstoneCard } from '@forge/validation';
+import type { RaidChange, RaidDefinition, RaidRun } from '@forge/domain';
 import { realms, type ChronicleKind, type ChroniclePage, type ChroniclePeriod, type EquipmentSlot, type Inventory, type Lift, type RealmEntry, type RealmId, type SearchResult } from '@forge/domain';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001').replace(/\/+$/, '');
@@ -64,6 +65,12 @@ type QuestCompletion = {
   opponentXp: number;
 };
 type ArenaProgress = Arena & CharacterProgress;
+export type WorldMapArena = Pick<CharacterProgress, 'level' | 'totalXp' | 'progressPercent'> & {
+  realm: RealmId;
+  arenaId: string;
+  activeQuests: number;
+  activeBosses: number;
+};
 
 export type Checkin = {
   id: string;
@@ -126,6 +133,20 @@ export const api = {
       + (refresh ? '?refresh=1' : ''),{cache:'no-store',signal:AbortSignal.timeout(10000)},token),
   hunt: (token: string, day?: string) => request<HuntDay>('/private/hunt' + (day ? '?day=' + encodeURIComponent(day) : ''), { cache: 'no-store' }, token),
   huntHistory: (token: string) => request<HuntHistory>('/private/hunt/history', { cache: 'no-store' }, token),
+  huntMorningSummary: (token: string) => request<MorningSummary>('/private/hunt/morning-summary', { cache: 'no-store' }, token),
+  weeklyRaids: (token: string) => request<RaidRun[]>('/private/weekly-raids', {cache:'no-store'}, token),
+  createWeeklyRaid: (token: string, input: RaidDefinition & {id:string}) => request<RaidRun>('/private/weekly-raids',
+    {method:'POST', cache:'no-store', body:JSON.stringify(input)}, token),
+  updateWeeklyRaid: (token: string, id: string, revision: number, change: RaidChange) =>
+    request<RaidRun>('/private/weekly-raids/' + id, {method:'PATCH', cache:'no-store', body:JSON.stringify({...change,revision})}, token),
+  huntEncounters: (token: string, day: string) => request<BossEncounter[]>('/private/encounters?day=' + encodeURIComponent(day), {cache:'no-store'}, token),
+  huntVictories: (token: string) => request<BossEncounter[]>('/private/encounters/victories', {cache:'no-store'}, token),
+  startBoss: (token: string, input: {day:string; slot:BossEncounter['slot']; revision:number; stages:BossStage[]}) =>
+    request<BossEncounter>('/private/encounters', {method:'POST', cache:'no-store', body:JSON.stringify(input)}, token),
+  confirmBossStep: (token: string, id: string, stage: number, step: number) =>
+    request<BossEncounter>('/private/encounters/' + id + '/step', {method:'PUT', cache:'no-store', body:JSON.stringify({stage,step})}, token),
+  confirmBossVictory: (token: string, id: string) => request<{encounter:BossEncounter; newVictory:boolean; firstVictory:boolean}>(
+    '/private/encounters/' + id + '/victory', {method:'POST', cache:'no-store'}, token),
   saveHunt: <K extends keyof HuntSections>(token: string, section: K, day: string, revision: number, value: HuntSections[K]) =>
     request<HuntStored<HuntSections[K]> & {newVictory:boolean}>('/private/hunt/' + section, { method:'PUT', cache:'no-store', body:JSON.stringify({ day,revision,value }) }, token),
   personalWorld: (token: string) => request<{enabled:boolean;templates:PersonalTemplate[]}>('/private/world', {cache:'no-store'}, token),
@@ -134,6 +155,8 @@ export const api = {
     request<{key:string}>('/private/world/' + encodeURIComponent(key), {method:'PATCH', body:JSON.stringify(fields)}, token),
   deletePersonalTemplate: (token: string, key: string) => request<void>('/private/world/' + encodeURIComponent(key), {method:'DELETE'}, token),
   connections: (token: string) => request<ConnectionView[]>('/connected-realms', { cache: 'no-store' }, token),
+  liveConnectionMetrics: (token: string, provider: ConnectedProvider) =>
+    request<LiveConnectionMetrics>('/connected-realms/' + provider + '/live', { cache: 'no-store', signal: AbortSignal.timeout(20000) }, token),
   authorizeConnection: (token: string, provider: ConnectedProvider) => request<{ url: string }>(
     '/connected-realms/' + provider + '/authorize', { method: 'POST', credentials: 'include' }, token),
   connectionOperation: (token: string, provider: ConnectedProvider, action: 'test' | 'sync' | 'disconnect') =>
@@ -201,6 +224,8 @@ export const api = {
     request<Arena>('/arenas/' + encodeURIComponent(id) + '/archive',{method:'PUT',body:JSON.stringify({archived})},token),
   deleteArena: (token: string, id: string) => request<{success:boolean;softDeleted:boolean}>('/arenas/' + encodeURIComponent(id),{method:'DELETE'},token),
   getArenas: (token: string, archived = false) => request<ArenaProgress[]>('/arenas' + (archived ? '?archived=1' : ''), { method: 'GET' }, token),
+  worldMapArenas: (token: string, signal?: AbortSignal) =>
+    request<WorldMapArena[]>('/arenas/map', { cache: 'no-store', signal }, token),
   createQuest: (token: string, payload: any) => request<Quest>('/quests', { method: 'POST', body: JSON.stringify(payload) }, token),
   getQuests: (token: string) => request<Quest[]>('/quests', { method: 'GET' }, token),
   completeQuest: (token: string, questId: string) => request<QuestCompletion>(`/quests/${questId}/complete`, { method: 'POST' }, token),

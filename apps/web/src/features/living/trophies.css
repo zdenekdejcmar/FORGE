@@ -1,0 +1,15 @@
+.trophy-room { display: grid; gap: 1.15rem; }
+.trophy-room-hero {
+  display: grid; align-content: end; gap: .5rem; min-height: clamp(200px, 30vw, 345px);
+  padding: clamp(1.3rem, 5vw, 3.5rem); border: 1px solid #977345; border-radius: .65rem;
+  background: linear-gradient(0deg,#120e14f5,#20162042),url('/art/sovereign.jpg') center 43% / cover, #1b151d;
+}
+.trophy-room-hero h1 { margin: 0; color: #ffe8ba; font-size: clamp(2.6rem, 7vw, 5.3rem); }
+.trophy-room-hero a { width: fit-content; color: #f0d28a; }
+.trophy-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: .85rem; padding: 0; list-style: none; }
+.trophy-pedestal {
+  min-width: 0; display: grid; gap: .5rem; align-content: start; padding: 1rem; border-radius: .55rem;
+  border: 1px solid #796352; background: linear-gradient(135deg,#100e15,#241928); color: #f5dfc2;
+}
+.trophy-pedestal[data-earned="true"] { border-color: #9f743e; box-shadow: inset 0 -3px #956b361f; }
+.trophy-pedestal > svg { color: #e8ba72; }

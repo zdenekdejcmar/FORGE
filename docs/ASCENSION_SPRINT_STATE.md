@@ -31,4 +31,4 @@
 
 ## Next
 
-Take the next P1 slice in the bestiary and boss encounter flow, with history and user-defined opponents. Keep changes additive and prove them against the isolated PostgreSQL target before using them on the personal account.
+Nightfall continues from `725ef15`. The current recovery log tracks the integrated Phase II changes, migrations 010–012, verification and outstanding work. [NIGHTFALL_EXECUTION_LOG.md](NIGHTFALL_EXECUTION_LOG.md)

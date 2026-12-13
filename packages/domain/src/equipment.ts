@@ -10,6 +10,7 @@ type Reward = {
   level?: number;
   records?: number;
   completedQuests?: number;
+  bossVictories?: number;
   glyph?: string;
   rarity: 'common' | 'rare' | 'epic' | 'legendary';
   description: string;
@@ -27,12 +28,14 @@ export const equipment: readonly Reward[] = [
   { id: 'antique-gold', name: 'Antické zlato', slot: 'frame', requirement: 'Dosáhnout 3. úrovně', level: 3, rarity:'rare', description:'Přidá zlatý rám k portrétu postavy.' },
   { id: 'forged-shield', name: 'Kovaný štít', slot: 'emblem', requirement: 'Zapsat první překonaný silový rekord', records: 1, glyph: '◆', rarity:'epic', description:'Přidá kovaný emblém na portrét postavy.' },
   { id: 'obsidian-warden', name: 'Obsidian Warden', slot: 'title', requirement: 'Dosáhnout 5. úrovně', level: 5, rarity:'legendary', description:'Titul zkušeného strážce obsidiánové výhně.' },
+  { id: 'boss-victory-sigil', name: 'Pečeť poraženého bosse', slot: 'emblem', requirement: 'Potvrdit první vítězství v Daily Hunt střetu',
+    bossVictories:1, glyph:'✦', rarity:'legendary', description:'Runová pečeť stvrzuje překonání všech skutečných podmínek prvního střetu.' },
   ...companions,
 ];
 
 export type Inventory = { unlocked: string[]; equipped: Partial<Record<EquipmentSlot, string>> };
 
-export function unlockedEquipment(level: number, records: number, completedQuests = 0) {
+export function unlockedEquipment(level: number, records: number, completedQuests = 0, bossVictories = 0) {
   return equipment.filter((reward) => level >= (reward.level ?? 0) && records >= (reward.records ?? 0)
-    && completedQuests >= (reward.completedQuests ?? 0)).map(({ id }) => id);
+    && completedQuests >= (reward.completedQuests ?? 0) && bossVictories >= (reward.bossVictories ?? 0)).map(({ id }) => id);
 }

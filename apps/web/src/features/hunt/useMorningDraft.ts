@@ -5,12 +5,13 @@ import { ApiError } from '../../lib/api';
 type Draft = { values: MorningVision; revision: number };
 type Phase = 'idle' | 'draft' | 'saving' | 'saved' | 'error' | 'conflict';
 
-function confirmedAt(key: string, revision: number | undefined) {
+function confirmedAt(key: string, server: HuntStored<MorningVision> | null) {
+  if (server?.savedAt) return new Date(server.savedAt);
   try {
     const raw = localStorage.getItem(key + ':confirmed');
-    if (!raw || revision === undefined) return undefined;
+    if (!raw || !server) return undefined;
     const receipt = JSON.parse(raw) as { revision: number; time: number };
-    if (receipt.revision === revision && Number.isFinite(receipt.time)) return new Date(receipt.time);
+    if (receipt.revision === server.revision && Number.isFinite(receipt.time)) return new Date(receipt.time);
   } catch { /* The server revision remains authoritative. */ }
 }
 
@@ -52,7 +53,7 @@ export function useMorningDraft(
   const [values, setValues] = useState<MorningVision>(() => restored?.values ?? server?.value ?? {});
   const [phase, setPhase] = useState<Phase>(() => restored ? 'draft' : server ? 'saved' : 'idle');
   const [local, setLocal] = useState(!!restored);
-  const [savedAt, setSavedAt] = useState(() => confirmedAt(key, server?.revision));
+  const [savedAt, setSavedAt] = useState(() => confirmedAt(key, server));
   const [error, setError] = useState('');
   const revision = useRef(restored?.revision ?? server?.revision ?? 0);
   const current = useRef(values);
@@ -101,7 +102,7 @@ export function useMorningDraft(
     try {
       const stored = await save(value, priorRevision);
       revision.current = stored.revision;
-      const time = Date.now();
+      const time = stored.savedAt ? Date.parse(stored.savedAt) : Date.now();
       try {
         localStorage.setItem(key + ':confirmed', JSON.stringify({ revision: stored.revision, time }));
       } catch { /* The current session can still show the time of confirmation. */ }
@@ -143,7 +144,7 @@ export function useMorningDraft(
     current.current = next;
     revision.current = server?.revision ?? 0;
     setValues(next);
-    setSavedAt(confirmedAt(key, server?.revision));
+    setSavedAt(confirmedAt(key, server));
     setPhase(server ? 'saved' : 'idle');
   }
 

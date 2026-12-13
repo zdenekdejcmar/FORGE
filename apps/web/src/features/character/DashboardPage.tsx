@@ -8,8 +8,7 @@ import DailyCheckin from './DailyCheckin';
 import CreateFairEnemy from './CreateFairEnemy';
 import CampaignSettingsForm from './CampaignSettingsForm';
 import SeasonPanel from '../hearthstone/SeasonPanel';
-import CharacterViewer from '../living/CharacterViewer';
-import { readLocalPortrait } from '../living/LocalPortrait';
+import CharacterChamber from '../living/CharacterChamber';
 import MysticTracker from '../living/MysticTracker';
 import { kilograms, WarriorSummary } from '../living/WarriorPage';
 import { RealmLinks } from '../living/RealmPage';
@@ -19,6 +18,7 @@ import { useInventory } from '../living/useInventory';
 import { ActionLink, Icon, Meter } from '../shell/ui';
 import Guide from '../shell/Guide';
 import DailyJourney from './DailyJourney';
+import DashboardHunt from '../hunt/DashboardHunt';
 import { useEras } from '../shell/EraEditor';
 import { useExperience } from '../cinematic/LivingExperience';
 import './black-empire.css';
@@ -174,8 +174,8 @@ export default function DashboardPage() {
             <ActionLink to="/#tracker"><Icon name="moon" size={16} /> Vnitřní alchymie</ActionLink>
             <ActionLink to="/citadel">Obsidiánová citadela</ActionLink></div>
         </div>
-        <CharacterViewer name={character.name} title={character.title} inventory={inventory.data}
-          localPortrait={readLocalPortrait(userId)} compact/>
+        <CharacterChamber key={userId} owner={userId} name={character.name} title={character.title}
+          inventory={inventory.data} dashboard compact/>
       </section>
 
       <div className="obs-record-strip">
@@ -188,6 +188,7 @@ export default function DashboardPage() {
         {token && <DailyJourney token={token} userId={userId} today={today} timeZone={settings.timeZone} record={todayCheckin.data}
           featured={featured} enemy={opponent} quests={quests} pending={todayCheckin.isPending || questsQuery.isPending}
           unavailable={todayCheckin.isError || questsQuery.isError} />}
+        {token && <DashboardHunt token={token} userId={userId} today={today} />}
         <section className="panel mission-panel" aria-labelledby="featured-quest">
           <p className="dashboard-kicker">Dnešní mise</p>
           <h2 id="featured-quest" tabIndex={-1}>{featured?.title ?? 'Hlavní mise dne'}</h2>

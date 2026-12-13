@@ -38,6 +38,13 @@ export default function CharacterViewer({ name, title, era, level, xp, inventory
         <path d="M49 43l3 2-1 4-2 2-3-3v-3Z" fill="#edc58e" stroke="#483129" strokeWidth=".4"/>
       </svg>}
       {(unavailable || localPortrait) && emblem === 'forged-shield' && <span className="living-character-insignia" aria-label="Nasazený Kovaný štít · ikona" role="img"><Icon name="shield" size={20}/></span>}
+      {!unavailable && !localPortrait && emblem === 'boss-victory-sigil' && <svg viewBox="0 0 100 150" className="cinematic-armor"
+        role="img" aria-label="Nasazená Pečeť poraženého bosse">
+        <path d="M56 35 62 37 62 44 56 48 50 44 50 37Z" fill="#252036" stroke="#e1ad61" strokeWidth="1.25" />
+        <path d="M56 36.5 57.2 39.9 60 41.5 57.2 43.1 56 46.5 54.8 43.1 52 41.5 54.8 39.9Z" fill="#f3cb7c" />
+      </svg>}
+      {(unavailable || localPortrait) && emblem === 'boss-victory-sigil' && <span className="living-character-insignia living-character-sigil"
+        aria-label="Nasazená Pečeť poraženého bosse" role="img">✦</span>}
       {!unavailable && namedTitle==='obsidian-warden' && <span aria-hidden="true" className="cinematic-portrait-aura"/>}
       {!unavailable && !localPortrait && namedTitle==='forge-warden' && <WardenNecklace/>}
       {(unavailable || localPortrait) && namedTitle==='forge-warden' && <span className="living-character-insignia living-character-necklace-fallback"

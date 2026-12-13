@@ -7,18 +7,23 @@
 | `art/living-world/moonrise.jpg` | Originální kompozice FORGE vytvořená vestavěným ImageGen | Alternativní tapeta Síň za svitu měsíce, JPEG 193 kB. |
 | `art/living-world/living-kingdom.jpg` | Originální krajina vytvořená vestavěným ImageGen | Celoobrazovková citadela v pozadí hlavních obrazovek, JPEG 366 kB. |
 | `art/living-world/ascension-sidebar.jpg` | Originální obsidiánový sloup se zlaceným dračím reliéfem, vytvořený vestavěným ImageGen pro FORGE | Vertikální pozadí levé navigace, JPEG 158 kB. Autentizované panely používají nad obrazem kontrastní vrstvu. |
-| `features/living/characterRig.ts` | Původní procedurální geometrie FORGE a animované kloubní skupiny. Three.js pod licencí MIT. | Komorní 3D postava, dráček, náhrdelník a štít. Bez převzatého herního modelu nebo osobní fotografie. |
+| `features/living/characterRig.ts`, `features/living/CharacterViewer.tsx` | Původní procedurální geometrie a kresba FORGE. Three.js pod licencí MIT. | WebGL postava, dráček, náhrdelník, štít a runová Pečeť poraženého bosse. Plášť používá morfování vrcholů. Model používá kloubní skupiny bez kosterního skinningu a externích textur. Pečeť má odpovídající kreslenou variantu pro 2D portrét. |
+| `features/living/LocalPortrait.tsx` | Uživatelsky importované fotografie. Práva k fotografiím zůstávají u jejich držitelů. | Ořez a nové kódování do JPEG probíhají v prohlížeči. Ukládá se pouze potvrzený výřez v úložišti profilu prohlížeče, oddělený podle účtu. |
 | `art/living-world/kingdom-bestiary.jpg` | Originální atlas vytvořený vestavěným ImageGen | Šestnáct ručně přiřazených polí pro nové protivníky a společníky. |
+| `art/living-world/nightfall-bestiary.jpg` | Původní ilustrace vytvořená vestavěným ImageGen pro FORGE | Atlas 4 × 4 temně fantazijních portrétů, od Titána výhně po Křišťálový elementál. Obsahuje 16 samostatných 2D ilustrací a nepřebírá externí herní assety. |
 | Mystic emblémy a vrstvy postavy | Originální SVG a CSS FORGE | Sedm kreslených pečetí, vrstva bronzového štítu, náhrdelník Strážce výhně a aura vybaveného titulu. |
 | `art/living-world/creature-atlas.jpg` | Originální kompozice FORGE vytvořená vestavěným ImageGen | Šest stabilních portrétů bestiáře v mřížce 3 × 2. |
 | `art/living-world/equipment-atlas.jpg` | Originální kompozice FORGE vytvořená vestavěným ImageGen | Čtyři ilustrace předmětů a trofejí v mřížce 2 × 2. |
 | `art/{mystic,warrior,developer,rockstar,sovereign,discipline}.jpg` | Originální ImageGen ilustrace Obsidian UI, viz Design System | Místní hero a tapety šesti arén. |
 | `fonts/cormorant-garamond` | Google Fonts · SIL Open Font License 1.1 | Místní WOFF2 Latin a Latin Extended. Licenční text je přiložen. |
 | Syntéza a rozhraní audio | Implementace FORGE | Hudební a vítězné motivy vznikají lokálně. |
+| `soundtrack/*.mp3` | Scott Buckley · Creative Commons Attribution 4.0 International | Sedm původních nahrávek přehrávaných z místních souborů. Mimo Git. [Zdroje, atribuce a instalace](MUSIC_CHAMBER.md) |
 | WoW a Hearthstone | Volitelná serverová integrace Battle.net | Reference na média z povoleného oficiálního hostitele a krátká mezipaměť metadat v paměti. |
 | Vlastní avatar, banner a audio | Uživatel | Vlastní odkazy nebo místní audio import. Práva k použití zůstávají odpovědností vlastníka souboru. |
 
 Nové generované obrázky jsou komprimované JPEG v [adresáři aplikace](../apps/web/public/art/living-world/). Atlas se načítá při vykreslení karty. Původní `obsidian-dragon.jpg` s nedoloženým původem je archivovaný ve výchozím Git checkpointu mimo aktuální veřejný balíček. Volitelná WoW galerie vykresluje schválené URL Battle.net pro předměty, achievementy a kreatury. Oblíbené položky ukládají identifikátory a případný veřejný zobrazovaný název. Kresby FORGE, profil postavy a původní bestiář zůstávají samostatné.
+
+Rockstar načítá profilové fotky a náhledy autorizovaného instagramového účtu z CDN Meta. Autorem zůstává vlastník obsahu nebo jeho poskytovatel. Soubory nejsou součástí repozitáře ani veřejného buildu. Aplikace uchovává jen odkazy ve snímcích a odkazuje na původní příspěvek. [Podmínky platformy Meta](https://developers.facebook.com/terms/) · [Pole Instagram Media](https://developers.facebook.com/documentation/instagram-platform/reference/instagram-media)
 
 ## Zadání generací
 

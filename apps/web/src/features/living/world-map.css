@@ -1,0 +1,72 @@
+.world-map { display: grid; gap: 1rem; }
+.world-map-heading h1 { margin: 0; color: #ffe8ba; }
+.world-map-layout {
+  display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr);
+  gap: clamp(.85rem, 2vw, 1.4rem); align-items: start;
+}
+.world-map-board {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
+  grid-template-areas: 'nw core ne' 'w core e' 'sw core se';
+  align-items: center; isolation: isolate; overflow: hidden; position: relative; gap: .9rem;
+  min-height: 430px; padding: clamp(.65rem, 3vw, 1.6rem);
+  background: linear-gradient(0deg,#100d18bf,#22152b66),url('/art/living-world/living-kingdom.jpg') center / cover;
+  border: 1px solid #916941; border-radius: .7rem;
+}
+.world-map-board::before {
+  content: ''; position: absolute; inset: 14% 12%;
+  border: 1px solid #e8ba745e; border-radius: 50%; pointer-events: none; z-index: -1;
+  box-shadow: 0 0 0 1.15rem #efd09d0b, inset 0 0 1.7rem #dfae4a22, 0 0 1.65rem #dfae4a24;
+}
+.world-map-center {
+  grid-area: core; min-height: 92px; border: 1px solid #ddb771; border-radius: 50%;
+  display: grid; padding: .8rem .35rem; gap: .3rem; align-items: center; justify-items: center;
+  color: #ffe6aa; text-align: center; font-weight: 700;
+  background: radial-gradient(ellipse at 50% 20%, #5b3324, #1a111e 70%);
+  box-shadow: 0 0 2rem #f7af553b;
+}
+.world-map-board .world-map-region {
+  position: relative; min-height: 78px; min-width: 0; isolation: isolate; overflow: hidden;
+  display: grid; align-items: end; padding: .55rem;
+  font: 700 clamp(1rem, 2.2vw, 1.32rem)/1.2 var(--obs-heading);
+  overflow-wrap: anywhere; color: #ffecd2; border: 1px solid #866c5e;
+  border-radius: .5rem; background: #211823; cursor: pointer;
+  transition: box-shadow .22s ease, border-color .22s ease;
+}
+.world-map-region::after {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(0deg,#160f18fa 6%,#1d122344 90%);
+}
+.world-map-region img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.world-map-region:is(:hover, :focus-visible, [aria-pressed='true']) {
+  border-color: var(--map-accent); box-shadow: 0 0 1.15rem color-mix(in srgb,var(--map-accent),transparent 65%);
+}
+.world-map-region[aria-pressed='true'] span { color: var(--map-accent); }
+.world-map-region[data-position='northwest'] { grid-area: nw; }
+.world-map-region[data-position='west'] { grid-area: w; }
+.world-map-region[data-position='southwest'] { grid-area: sw; }
+.world-map-region[data-position='northeast'] { grid-area: ne; }
+.world-map-region[data-position='east'] { grid-area: e; }
+.world-map-region[data-position='southeast'] { grid-area: se; }
+.world-map-detail { min-width: 0; overflow: hidden; }
+.world-map-detail > img { display: block; width: 100%; max-height: 12rem; aspect-ratio: 16 / 9; object-fit: cover; }
+.world-map-detail-body { padding-top: .95rem; }
+.world-map-detail-body h2 { margin: 0; color: var(--map-accent); }
+.world-map-detail-body .obs-progress-links { margin-block: .85rem; }
+.world-map-detail-body > .forge-button { margin-top: .65rem; }
+.world-map-progress { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .6rem; }
+.world-map-progress > div { min-width: 0; padding: .55rem; background: #1d1521; border: 1px solid #52403c; border-radius: .35rem; }
+.world-map-progress dd { margin: .25rem 0 0; color: #ffdfa3; font-weight: 700; }
+@media (max-width: 900px) {
+  .world-map-layout { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 560px) {
+  .world-map-board {
+    grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-areas: 'core core' 'nw ne' 'w e' 'sw se';
+    gap: .55rem; min-height: 0;
+  }
+  .world-map-center { border-radius: .6rem; min-height: 64px; grid-auto-flow: column; align-items: center; justify-content: center; }
+  .world-map-board .world-map-region { min-height: 60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .world-map-region { transition: none; }
+}

@@ -4,6 +4,7 @@ import { isYouTubeSlot, type ConnectedProvider, type ConnectionStatus, type Conn
 import { api } from '../../lib/api';
 import { ActionButton, ActionLink, SectionHeading } from '../shell/ui';
 import { usePrivacyMode } from '../journal/ForgeTools';
+import './rockstar-empire.css';
 
 export const connectionInfo = {
   youtube: {
@@ -99,14 +100,47 @@ function SnapshotTrends({ snapshots }: { snapshots: ConnectionView['snapshots'] 
       });
       if (points.length < 2) return null;
       const max = Math.max(1,...points.map(({value}) => value));
+      const current = points.at(-1)!;
+      const previous = points.at(-2)!;
+      const delta = Number((current.value - previous.value).toFixed(2));
       return <figure className="rockstar-trend" key={name}>
-        <figcaption>{name} · {points[0].day} až {points.at(-1)?.day}</figcaption>
+        <figcaption>{name} · {points[0].day} až {current.day}</figcaption>
+        <p>Změna od {previous.day}: <strong>{delta.toLocaleString('cs-CZ', {signDisplay:'exceptZero'})}</strong></p>
         <ol>{points.map(({day,value}) => <li key={day}><time dateTime={day}>{day}</time>
           <meter min={0} max={max} value={value} aria-label={name + ' ' + day}/><strong>{value.toLocaleString('cs-CZ')}</strong></li>)}</ol>
       </figure>;
     })}
   </details>;
 }
+
+function ProviderImage({ src, thumbnail = false }: { src: string; thumbnail?: boolean }) {
+  const [unavailable, setUnavailable] = useState(false);
+  if (unavailable) return <p className="obs-empty">{thumbnail ? 'Náhled je nedostupný.' : 'Profilová fotografie je nedostupná.'}</p>;
+  return <img className={thumbnail ? 'rockstar-thumbnail' : 'obs-provider-icon'} src={src} alt=""
+    loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setUnavailable(true)}/>;
+}
+
+function LiveMetrics({ token, provider, accountId, latestSync }: {
+  token: string; provider: ConnectedProvider; accountId: string; latestSync: string;
+}) {
+  const live = useMutation({mutationFn:() => api.liveConnectionMetrics(token, provider)});
+  const recent = live.data?.accountId === accountId && live.data.checkedAt >= latestSync ? live.data : undefined;
+  return <div className="rockstar-live">
+    <ActionButton disabled={live.isPending} onClick={() => live.mutate()}>
+      {live.isPending ? 'Načítám živé údaje…' : 'Načíst živé údaje'}
+    </ActionButton>
+    {live.isError && <p role="alert">{live.error.message}</p>}
+    {recent && <section aria-label="Živé údaje">
+      <h4>Živé údaje <time dateTime={recent.checkedAt}>{new Date(recent.checkedAt).toLocaleString('cs-CZ')}</time></h4>
+      <p>Načteno ze služby pro tento náhled.</p>
+      {recent.advisory && <p>{connectionStatus[recent.advisory]}</p>}
+      <MetricList values={recent.metrics}/>
+    </section>}
+  </div>;
+}
+
+const instagramKindLabel = {post:'Příspěvek', carousel:'Karusel', reel:'Reel', video:'Video'};
+const instagramMetricNames = ['Lajky','Komentáře','Dosah','Zhlédnutí','Uložení','Sdílení'];
 
 export function RockstarConnections({ token }: { token: string }) {
   const privacy = usePrivacyMode();
@@ -125,8 +159,10 @@ export function RockstarConnections({ token }: { token: string }) {
     const values = youtube.map(({snapshots}) => snapshots[0]?.data.metrics.find((metric) => metric.name === name)?.value);
     return values[0] !== undefined && values[1] !== undefined ? [{name,value:values[0]+values[1]}] : [];
   }) : [];
-  return <section className="panel" aria-label="Rockstar Command Center">
-    <SectionHeading title="Rockstar Command Center"><ActionLink to="/integrations">Spravovat připojení</ActionLink></SectionHeading>
+  return <section className="panel rockstar-empire" aria-label="Rockstar Command Center">
+    <div className="rockstar-heading">
+      <SectionHeading title="Rockstar Command Center"><ActionLink to="/integrations">Spravovat připojení</ActionLink></SectionHeading>
+    </div>
     {privacy && <p>Připojené účty a jejich metriky jsou v režimu soukromí skryté.</p>}
     {!privacy && connections.isPending && <p role="status">Načítám připojené účty…</p>}
     {connections.isError && <p role="alert">Data integrací se nepodařilo načíst. <ActionButton onClick={() => void connections.refetch()}>Načíst znovu</ActionButton></p>}
@@ -149,6 +185,11 @@ export function RockstarConnections({ token }: { token: string }) {
         const {provider,status,accountName,accountId,lastSync,snapshots,authorization} = connection;
         const info = connectionInfo[provider];
         const latest = snapshots[0]?.data;
+        const stale = lastSync ? Date.now() - Date.parse(lastSync) >= 86400000 : false;
+        const discordPeak = provider === 'discord' ? snapshots.slice().reverse().reduce<{day:string; value:number} | undefined>((peak, snapshot) => {
+          const value = snapshot.data.metrics.find((metric) => metric.name === 'Členové přibližně')?.value;
+          return value !== undefined && (!peak || value > peak.value) ? {day:snapshot.day,value} : peak;
+        }, undefined) : undefined;
         const periodReport = latest?.periods?.[period];
         const current = periodReport?.current ?? (period === 30 ? latest?.report : undefined);
         const previous = periodReport?.previous;
@@ -161,9 +202,12 @@ export function RockstarConnections({ token }: { token: string }) {
           const views = (item:typeof first) => item.metrics.find(({name})=>name==='Zhlédnutí')?.value ?? -1;
           return views(second)-views(first);
         });
-        return <article className="obs-stat-tile" key={provider}>
-          <h3>{info.name}</h3>
-          {accountName && <p>{accountName}</p>}
+        return <article className="obs-stat-tile rockstar-provider" key={provider} data-provider={provider}>
+          <div className="rockstar-identity">
+            {latest?.icon && <ProviderImage key={latest.icon} src={latest.icon}/>}
+            <div><h3>{info.name}</h3>
+              {accountName && <p>{accountName}</p>}</div>
+          </div>
           {accountId && isYouTubeSlot(provider) && <p>Kanál · <code>{accountId}</code></p>}
           <p>{connectionPresentation(connection).label}</p>
           {status !== 'NOT_CONFIGURED' && status !== 'DISCONNECTED' && <ActionButton disabled={sync.isPending} onClick={() => sync.mutate(provider)}>
@@ -172,20 +216,28 @@ export function RockstarConnections({ token }: { token: string }) {
           {sync.isError && sync.variables === provider && <p role="alert">{sync.error.message}</p>}
           {accountName && status !== 'CONNECTED' && <p>{connectionStatus[status]}</p>}
           {latest && lastSync ? <>
-            {latest.icon && <img className="obs-provider-icon" src={latest.icon} alt="" referrerPolicy="no-referrer" />}
-            <p>{authorization === 'server-token' ? 'Meta Graph API · Instagram' : info.source} · stav při synchronizaci <time dateTime={lastSync}>{new Date(lastSync).toLocaleString('cs-CZ')}</time></p>
+            {provider === 'instagram' && !latest.icon && <p className="obs-empty">Profilová fotografie v tomto snímku chybí.</p>}
+            <h4>Poslední uložený snímek</h4>
+            <p>{authorization === 'server-token' ? 'Meta Graph API · Instagram' : info.source} · synchronizováno <time dateTime={lastSync}>{new Date(lastSync).toLocaleString('cs-CZ')}</time></p>
+            {stale && <p className="rockstar-stale">Uložená data jsou starší než 24 hodin.</p>}
             <MetricList values={latest.metrics} />
+            {accountId && status !== 'NOT_CONFIGURED' && <LiveMetrics key={provider + accountId}
+              token={token} provider={provider} accountId={accountId} latestSync={lastSync}/>}
+            {discordPeak && snapshots.length > 1 && <p>Vrchol v uložených snímcích · přibližně <strong>{discordPeak.value.toLocaleString('cs-CZ')}</strong> členů · <time dateTime={discordPeak.day}>{discordPeak.day}</time> UTC</p>}
             {current && <><h4>Výkon kanálu</h4><p>Období požadavku {current.from} až {current.to}</p>
               <MetricList values={current.metrics} />
               {previous && changes.length > 0 && <details><summary>Změna oproti období {previous.from} až {previous.to}</summary><MetricList values={changes}/></details>}
             </>}
             {isYouTubeSlot(provider) && !current && <p>Analytika za {period} dní je nedostupná. Přehled se aktualizuje po úspěšné synchronizaci.</p>}
             {!!items?.length && <details><summary>Výkon obsahu při poslední synchronizaci</summary>
-              <ul className="living-list">{items.map((item) => <li key={item.id}>
-                {item.thumbnail && <img src={item.thumbnail} alt="" width={120} height={90} loading="lazy" decoding="async" referrerPolicy="no-referrer"/>}
+              <ul className="living-list rockstar-gallery">{items.map((item) => <li key={item.id}>
+                {item.thumbnail && <ProviderImage key={item.thumbnail} src={item.thumbnail} thumbnail/>}
+                {item.instagramKind && <p>{instagramKindLabel[item.instagramKind]}</p>}
                 {item.url ? <a href={item.url} rel="noreferrer">{item.title}</a> : <strong>{item.title}</strong>}
                 {item.publishedAt && <time dateTime={item.publishedAt}>{new Date(item.publishedAt).toLocaleDateString('cs-CZ')}</time>}
+                {item.caption && item.caption !== item.title && <details><summary>Celý popisek</summary><p>{item.caption}</p></details>}
                 <MetricList values={item.metrics} />
+                {provider === 'instagram' && <MissingInstagramMetrics values={item.metrics}/>}
                 {item.retention && <details><summary>Retence YouTube Analytics</summary>
                   <p>Období požadavku {item.retention.from} až {item.retention.to}</p>
                   <MetricList values={item.retention.segments.map(({position,watchRatio}) => ({
@@ -207,4 +259,9 @@ export function RockstarConnections({ token }: { token: string }) {
       <ActionLink to="/quests">Obsahové questy</ActionLink>
     </div>
   </section>;
+}
+
+function MissingInstagramMetrics({values}: { values: Metric[] }) {
+  const missing = instagramMetricNames.filter((name) => !values.some((metric) => metric.name === name));
+  return missing.length ? <p className="obs-empty">Nedostupné v tomto snímku · {missing.join(', ')}</p> : null;
 }

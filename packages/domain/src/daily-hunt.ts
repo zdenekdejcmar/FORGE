@@ -1,3 +1,6 @@
+import { nightfallCreatures } from './nightfall-bestiary.js';
+export { nightfallCreatures } from './nightfall-bestiary.js';
+
 export const huntDifficulties = ['NORMAL', 'HARD', 'EPIC'] as const;
 export const huntSlots = ['main', 'side1', 'side2'] as const;
 export const huntMoods = ['Klid', 'Energie', 'Smíšený', 'Únava', 'Napětí'] as const;
@@ -25,10 +28,22 @@ export const kingdomCreatures = [
   { id:'chaos-elemental', name:'Elementál chaosu', category:'Domácí povinnosti', group:'Domácnost', rarity:'Uncommon', description:'Elementál ztrácí sílu pokaždé, když něco vrátíš na místo.', terms:['nadobi','mycka','pradlo','laundry','dishes','kuchyn'] },
 ] as const;
 
-export const creatures = [...originals, ...kingdomCreatures] as const;
+export const creatures = [...originals, ...kingdomCreatures, ...nightfallCreatures] as const;
 export type CreatureId = typeof creatures[number]['id'];
 export const creatureIds = creatures.map(({ id }) => id);
 export const creatureSource = 'forge-original' as const;
+
+const existingCreatureKinds = {
+  golem:'Konstrukt', shadow:'Arkánová bytost', ooze:'Elementál', construct:'Konstrukt', frost:'Strážce', dragon:'Drak',
+  'dust-revenant':'Nemrtvý', 'emerald-warden':'Strážce', 'iron-colossus':'Obr', 'firewall-guardian':'Strážce',
+  'shadow-lynx-adversary':'Bestie', 'broken-clock':'Konstrukt', 'hollow-king':'Prastará bytost',
+  'abyssal-watcher':'Prastará bytost', 'threshold-sentinel':'Strážce', 'crimson-warlock':'Arkánová bytost',
+  'forgotten-task':'Přízrak', 'chaos-elemental':'Elementál',
+} as const satisfies Record<(typeof originals | typeof kingdomCreatures)[number]['id'],string>;
+
+export function bestiaryKind(entry: typeof creatures[number]) {
+  return 'kind' in entry ? entry.kind : existingCreatureKinds[entry.id];
+}
 
 const normalize = (value: string) => ' '+value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g,' ').trim()+' ';
 const matches = (text:string,term:string) => text.includes(' '+term+(term.length<=3?' ':''));
@@ -64,9 +79,40 @@ export type EveningExecution = {
   lesson: string; mood: typeof huntMoods[number] | '';
 };
 export type WeeklyRaid = { title: string; condition: string; completed: boolean };
-export type HuntStored<T> = { value: T; revision: number };
+export type HuntStored<T> = { value: T; revision: number; savedAt?: string };
 export type HuntDay = {
   day: string; week: string; timeZone: string;
   morning: HuntStored<MorningVision> | null; evening: HuntStored<EveningExecution> | null; raid: HuntStored<WeeklyRaid> | null;
 };
 export type HuntHistory = Pick<HuntDay, 'day' | 'timeZone' | 'morning' | 'evening'>[];
+export type MorningSummary = {
+  day: string;
+  timeZone: string;
+  savedAt?: string;
+  targets: { slot: typeof huntSlots[number]; title: string; creatureId: CreatureId }[];
+};
+
+export type BossStage = { title: string; conditions: string[] };
+export type BossEncounter = {
+  id: string;
+  day: string;
+  slot: typeof huntSlots[number];
+  target: HuntTarget;
+  stages: BossStage[];
+  completedSteps: string[];
+  defeatedAt: string | null;
+  awardedXp: number;
+};
+
+export function bossProgress(stages: BossStage[], completedSteps: string[]) {
+  const keys = stages.map(({conditions}, stage) => conditions.map((_, step) => `${stage}:${step}`));
+  const percent = keys.flat();
+  const completed = percent.filter(key => completedSteps.includes(key)).length;
+  return {
+    currentStage: keys.findIndex(steps => steps.some(key => !completedSteps.includes(key))),
+    complete: percent.length > 0 && completed === percent.length,
+    total: percent.length,
+    completed,
+    health: percent.length ? Math.ceil((percent.length - completed) / percent.length * 100) : 100,
+  };
+}
