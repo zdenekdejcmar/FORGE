@@ -120,6 +120,6 @@ test('Chromium plays all seven installed MP3 recordings and an imported Ogg Vorb
     await page.getByRole('button', {name:'Přehrát', exact:true}).click();
     await expect.poll(() => audio.evaluate((node) => !node.paused && node.currentTime > .05), {message:title}).toBe(true);
     await page.getByRole('button', {name:'Pozastavit'}).click();
-    await page.getByRole('button', {name:'Hudební knihovna'}).click();
+    await page.getByRole('button', {name:'Hudební knihovna',exact:true}).click();
   }
 });

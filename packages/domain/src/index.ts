@@ -196,3 +196,4 @@ export * from './equipment.js';
 export * from './connected-realms.js';
 export * from './daily-hunt.js';
 export * from './weekly-raid.js';
+export * from './personal-achievements.js';

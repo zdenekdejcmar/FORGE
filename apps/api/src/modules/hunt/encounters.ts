@@ -5,6 +5,7 @@ import { bossProgress, calendarDay, huntSlots, type BossEncounter, type BossStag
 import { characters, dailyHuntSections, huntEncounters, questCompletions, users, xpTransactions } from '../../../../../packages/db/src/schema.js';
 import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors/http.js';
 import { timeZoneForUser } from '../campaign/day.js';
+import { evaluatePersonalAchievements } from '../character/achievements.js';
 
 const stagesSchema = z.array(z.object({
   title:z.string().trim().min(1).max(100),
@@ -81,7 +82,7 @@ const encounterRoutes: FastifyPluginAsync = async app => {
   app.post('/:id/victory', async request => {
     const {id} = encounterId.parse(request.params);
     const userId = request.user!.id;
-    return app.db.transaction(async tx => {
+    const result = await app.db.transaction(async tx => {
       await tx.select({id:users.id}).from(users).where(eq(users.id, userId)).for('update');
       const filter = and(eq(huntEncounters.id, id), eq(huntEncounters.userId, userId));
       const [row] = await tx.select().from(huntEncounters).where(filter).for('update');
@@ -108,6 +109,8 @@ const encounterRoutes: FastifyPluginAsync = async app => {
       const [next] = await tx.update(huntEncounters).set({defeatedAt, awardedXp}).where(filter).returning();
       return {encounter:view(next), newVictory:true, firstVictory:!previousVictory};
     });
+    if (result.newVictory) await evaluatePersonalAchievements(app,userId);
+    return result;
   });
 };
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { equipment, liftNames } from '@forge/domain';
+import PersonalAchievements from '../living/PersonalAchievements';
 import { api, type CharacterEdit } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
 import CampaignSettingsForm from '../character/CampaignSettingsForm';
@@ -181,5 +182,6 @@ export function AchievementsPage() {
           </Link>;
         })}</div></>}
     </section>
+    {token && user && <PersonalAchievements token={token} userId={user.id}/>}
   </main>;
 }

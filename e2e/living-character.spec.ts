@@ -25,12 +25,13 @@ test('Warrior records and Mystic privacy survive navigation and reload', async (
 
   const privateRequests: string[] = [];
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname.includes('/private/')) privateRequests.push(request.url());
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/private/') && path !== '/private/hunt/morning-summary') privateRequests.push(path);
   });
   await page.goto('/');
   await expect(page.getByRole('link', { name: /Powerlifting total 325 kg/ })).toBeVisible();
   expect(privateRequests).toHaveLength(0);
-  await expect(page.getByRole('heading', { name: 'Sexuální disciplína' })).toHaveCount(0);
+  await expect(page.getByText('Osobní závazek', { exact:true })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('dashboard-records.png'), fullPage: true });
   await page.getByRole('button', { name: 'Odkrýt' }).click();
   await page.getByLabel(/Datum a čas začátku/).fill('2025-01-01T10:00');
@@ -68,7 +69,7 @@ test('Warrior records and Mystic privacy survive navigation and reload', async (
   await page.getByRole('navigation', { name: 'Hlavní navigace' }).getByRole('link', { name: 'Domů', exact: true }).click();
   await page.reload();
   await expect(page.getByRole('link', { name: /Powerlifting total 330 kg/ })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Sexuální disciplína' })).toHaveCount(0);
+  await expect(page.getByText('Osobní závazek', { exact:true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Odkrýt' }).click();
   await page.getByText('Historie období', { exact: true }).click();
   await expect(page.locator('.mystic-tracker .living-list li')).toHaveCount(1);

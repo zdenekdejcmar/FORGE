@@ -10,6 +10,7 @@ import { useInventory } from './useInventory';
 import { useEras } from '../shell/EraEditor';
 import CreatureCard from '../hunt/CreatureCard';
 import CompanionPortrait from '../hunt/CompanionPortrait';
+import { EarnedPersonalAchievements } from './PersonalAchievements';
 import './trophies.css';
 
 export default function TrophyRoom() {
@@ -29,16 +30,18 @@ export default function TrophyRoom() {
 }
 
 function Collection({token,userId}: {token:string;userId:string}) {
+  const privacy = usePrivacyMode();
   const inventory = useInventory(token,userId);
   const eras = useEras(token);
   const earned = equipment.filter(item => inventory.data?.unlocked.includes(item.id));
   const sigil = earned.some(item => item.id === 'boss-victory-sigil');
   return <>
     <section className="panel" aria-labelledby="trophy-achievements">
-      <div className="obs-section-heading"><h2 id="trophy-achievements">Achievementy</h2><Link to="/achievements">Celá sbírka</Link></div>
+      <div className="obs-section-heading"><h2 id="trophy-achievements">Achievementy</h2><Link to="/achievements#vlastni-achievementy">Celá sbírka</Link></div>
       {inventory.isPending ? <p role="status">Načítám sbírku…</p> : inventory.isError ? <p role="alert">Sbírka není dostupná.</p>
         : <div className="trophy-pedestal" data-earned={sigil}><Icon name="trophy" size={32}/>
           <strong>První vítězství</strong><span>{sigil ? 'Odemčeno' : 'Potvrď vítězství v prvním střetu'}</span></div>}
+      {!privacy && <EarnedPersonalAchievements token={token} userId={userId}/>}
     </section>
     <section className="panel" aria-labelledby="trophy-artifacts">
       <div className="obs-section-heading"><h2 id="trophy-artifacts">Artefakty a společníci</h2><Link to="/inventory">Zbrojnice</Link></div>

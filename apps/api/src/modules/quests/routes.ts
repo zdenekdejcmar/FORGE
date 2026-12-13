@@ -1,6 +1,7 @@
 import { FastifyPluginAsync } from 'fastify';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { arenas, characters, fairEnemies, questCompletions, quests, xpTransactions } from '../../../../../packages/db/src/schema';
+import { evaluatePersonalAchievements } from '../character/achievements.js';
 import { questSchema } from '../../../../../packages/validation/src/index';
 import { getXpProgressForLevel } from '../../../../../packages/domain/src/index';
 import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors/http.js';
@@ -67,7 +68,7 @@ const questRoutes: FastifyPluginAsync = async (app) => {
   app.post('/:id/complete', { preHandler: [app.authenticate] }, async (request) => {
     const { id: questId } = z.object({ id: z.string().uuid() }).parse(request.params);
     const userId = request.user!.id;
-    return app.db.transaction(async (tx) => {
+    const result = await app.db.transaction(async (tx) => {
       const [quest] = await tx.select().from(quests)
         .where(and(eq(quests.id, questId), eq(quests.userId, userId))).for('update');
       if (!quest) throw new NotFoundError('QUEST_NOT_FOUND', 'Quest not found.');
@@ -128,6 +129,8 @@ const questRoutes: FastifyPluginAsync = async (app) => {
         opponentXp,
       };
     });
+    await evaluatePersonalAchievements(app,userId);
+    return result;
   });
 
   app.post('/:id/abandon', { preHandler: [app.authenticate] }, async (request, reply) => {

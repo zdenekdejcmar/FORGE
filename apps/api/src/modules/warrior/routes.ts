@@ -5,6 +5,7 @@ import { users, warriorPerformances, warriorRecords } from '../../../../../packa
 import { lifts, type Lift } from '../../../../../packages/domain/src/living-character.js';
 import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors/http.js';
 import { todayForUser } from '../campaign/day.js';
+import { evaluatePersonalAchievements } from '../character/achievements.js';
 
 const uuid = z.string().uuid();
 const calendarDate = z.string().date().refine((value) => value >= '0001-01-01');
@@ -94,6 +95,7 @@ const warriorRoutes: FastifyPluginAsync = async (app) => {
       }
       return { id: data.id, record };
     });
+    if (result.record) await evaluatePersonalAchievements(app,userId);
     return reply.send(result);
   });
 

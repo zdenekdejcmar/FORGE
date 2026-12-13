@@ -20,6 +20,7 @@ import swaggerPlugin from './plugins/swagger.js';
 import { setupErrorHandler } from './shared/http/error-handler.js';
 import authRoutes from './modules/auth/routes.js';
 import characterRoutes from './modules/character/routes.js';
+import personalAchievementRoutes from './modules/character/achievements.js';
 import eraRoutes from './modules/character/eras.js';
 import arenaRoutes from './modules/arenas/routes.js';
 import questRoutes from './modules/quests/routes.js';
@@ -63,6 +64,7 @@ export async function buildApp(connectedRealmOptions?: ConnectedRealmOptions) {
   app.register(connectedRealmRoutes, { ...connectedRealmOptions, prefix: '/connected-realms' });
   app.register(huntRoutes, { prefix: '/private/hunt' });
   app.register(encounterRoutes, { prefix: '/private/encounters' });
+  app.register(personalAchievementRoutes, { prefix: '/private/achievements' });
   app.register(weeklyRaidRoutes, { prefix: '/private/weekly-raids' });
   app.register(personalRoutes, { prefix: '/private/world' });
   app.register(wowRoutes, { prefix: '/wow' });

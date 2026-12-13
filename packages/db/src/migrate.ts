@@ -9,6 +9,7 @@ import { livingKingdomMigration } from './migrations/009-living-kingdom.js';
 import { ascensionHuntMigration } from './migrations/010-ascension-hunt.js';
 import { huntEncountersMigration } from './migrations/011-hunt-encounters.js';
 import { weeklyRaidMigration } from './migrations/012-weekly-raids.js';
+import { personalAchievementsMigration } from './migrations/013-personal-achievements.js';
 import { defaultDatabaseUrl, forgeEnvironment } from './environment.js';
 import { Client } from 'pg';
 
@@ -274,6 +275,8 @@ async function main() {
     await client.query(huntEncountersMigration);
   } else if (process.argv.includes('--weekly-raids-only')) {
     await client.query(weeklyRaidMigration);
+  } else if (process.argv.includes('--personal-achievements-only')) {
+    await client.query(personalAchievementsMigration);
   } else if (process.argv.includes('--living-kingdom-only')) {
     await client.query(livingKingdomMigration);
   } else if (process.argv.includes('--living-world-only')) {
@@ -302,6 +305,7 @@ async function main() {
       await client.query(ascensionHuntMigration);
       await client.query(huntEncountersMigration);
       await client.query(weeklyRaidMigration);
+      await client.query(personalAchievementsMigration);
     }
   }
   console.log('Migrations applied.');

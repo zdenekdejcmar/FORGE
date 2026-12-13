@@ -18,4 +18,12 @@ Nightfall navazuje na `725ef15` (`ascension-of-the-dragon-checkpoint-2026-12-13`
 
 Pro předmigrační ochranu osobní PostgreSQL byl vytvořen a v izolaci obnoven dump `forge-35a8302fb573.dump`. Při práci se používala databáze `forge_ascension_qa` na loopback portu přiděleném Dockerem.
 
-Známé limity zůstávají realistická osobní podoba, rozsah rozšířené zbrojnice a společníků, uživatelská zvuková akceptace a rotace Google a Meta secretů. Rotace čeká na vlastníka. Při dalším navázání prioritně uzavři vlastní achievementy nad skutečnými zdroji a pokračuj obsahovou expanzí.
+## Závěrečný pracovní celek
+
+Commit `fbe211a` ukládá integrovanou práci od Phase II. Druhý commit připojuje vlastní achievementy k uloženým výhrám, dokončeným questům a silovým rekordům. Migrace 013 drží první potvrzení a archivaci bez zápisu vlastních odměn do XP ledgeru. Součástí celku jsou také opravená očekávání Chromium pro nový soukromý přehled a přesný výběr tlačítka hudební knihovny.
+
+Celkem prošlo 81 automatizovaných testů a 28 Chromium scénářů včetně vizuální matice. Po odloženém načítání mapy a trofejí prošly znovu tři cílené scénáře. Živé čtení všech šesti integrací a následná kontrola obsahu Rockstaru proběhly samostatně.
+
+Po migracích 010–013 byl osobní API restartován na původním loopback portu. Obnova závěrečné zálohy `forge-9b531d3f7606.dump` potvrdila shodu osobních záznamů a přítomnost všech čtyř migrací. Původní plány z 12. a 13. prosince mají stále revizi 2 a 1.
+
+Pokračuj obsahovou expanzí bestiáře, modulární výbavy, společníků a vestavěných achievementů nad existujícími uloženými událostmi. Realistická osobní podoba, subjektivní akceptace assetů a rotace secretů vyžadují součinnost vlastníka. [NIGHTFALL_RELEASE_REPORT.md](NIGHTFALL_RELEASE_REPORT.md)

@@ -1,6 +1,7 @@
 import type { CampaignSettings, CheckinInput, ConnectedProvider, ConnectionView, DailyState, LiveConnectionMetrics } from '@forge/domain';
 import type { BossEncounter, BossStage, EveningExecution, HuntDay, HuntHistory, HuntStored, MorningSummary, MorningVision, WeeklyRaid } from '@forge/domain';
 import type { FeaturedHearthstoneCard } from '@forge/validation';
+import type { AchievementDefinition, PersonalAchievement } from '@forge/domain';
 import type { RaidChange, RaidDefinition, RaidRun } from '@forge/domain';
 import { realms, type ChronicleKind, type ChroniclePage, type ChroniclePeriod, type EquipmentSlot, type Inventory, type Lift, type RealmEntry, type RealmId, type SearchResult } from '@forge/domain';
 
@@ -134,6 +135,14 @@ export const api = {
   hunt: (token: string, day?: string) => request<HuntDay>('/private/hunt' + (day ? '?day=' + encodeURIComponent(day) : ''), { cache: 'no-store' }, token),
   huntHistory: (token: string) => request<HuntHistory>('/private/hunt/history', { cache: 'no-store' }, token),
   huntMorningSummary: (token: string) => request<MorningSummary>('/private/hunt/morning-summary', { cache: 'no-store' }, token),
+  personalAchievements: (token:string) => request<PersonalAchievement[]>('/private/achievements', {cache:'no-store'}, token),
+  createPersonalAchievement: (token:string, input:AchievementDefinition) => request<{id:string}>('/private/achievements',
+    {method:'POST',cache:'no-store',body:JSON.stringify(input)},token),
+  editPersonalAchievement: (token:string, id:string, input:Pick<AchievementDefinition,'title'|'description'|'category'|'rarity'>) =>
+    request<{id:string}>('/private/achievements/' + id,{method:'PUT',cache:'no-store',body:JSON.stringify(input)},token),
+  personalAchievementAction: (token:string, id:string, action:'confirm'|'archive') =>
+    request<unknown>('/private/achievements/' + id + '/' + action,{method:'POST',cache:'no-store'},token),
+  evaluatePersonalAchievements: (token:string) => request<unknown>('/private/achievements/evaluate',{method:'POST',cache:'no-store'},token),
   weeklyRaids: (token: string) => request<RaidRun[]>('/private/weekly-raids', {cache:'no-store'}, token),
   createWeeklyRaid: (token: string, input: RaidDefinition & {id:string}) => request<RaidRun>('/private/weekly-raids',
     {method:'POST', cache:'no-store', body:JSON.stringify(input)}, token),

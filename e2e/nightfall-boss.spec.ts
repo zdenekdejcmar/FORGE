@@ -26,6 +26,9 @@ test('historical Hunt, boss stages, reward and Trophy Room remain connected afte
   },session);
   await page.goto('/');
   await expect(page.getByRole('region',{name:'Dnešní ranní plán'}).getByText(target.title)).toBeVisible();
+  await page.getByRole('button',{name:'Režim soukromí'}).click();
+  await expect(page.getByRole('region',{name:'Dnešní ranní plán'})).toHaveCount(0);
+  await page.getByRole('button',{name:'Režim soukromí'}).click();
   await page.goto('/hunt');
   await page.getByLabel('Datum plánu').fill(prior);
   await expect(page).toHaveURL(new RegExp('day=' + prior));

@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
 import LoginPage from './features/auth/LoginPage';
 import RegisterPage from './features/auth/RegisterPage';
 import OnboardingPage from './features/character/OnboardingPage';
@@ -11,8 +12,6 @@ import WarriorPage from './features/living/WarriorPage';
 import CheckinHistory from './features/living/CheckinHistory';
 import RealmPage from './features/living/RealmPage';
 import CitadelPage from './features/living/CitadelPage';
-import TrophyRoom from './features/living/TrophyRoom';
-import WorldMapPage from './features/living/WorldMapPage';
 import { ForgeAudio } from './features/audio/ForgeAudio';
 import { LivingExperience } from './features/cinematic/LivingExperience';
 import InventoryPage from './features/living/InventoryPage';
@@ -22,9 +21,12 @@ import HuntPage from './features/hunt/HuntPage';
 import PersonalWorldPage from './features/hunt/PersonalWorldPage';
 import { AuthProvider, useAuth } from './features/auth/AuthContext';
 
+const TrophyRoom = lazy(() => import('./features/living/TrophyRoom'));
+const WorldMapPage = lazy(() => import('./features/living/WorldMapPage'));
+
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { token } = useAuth();
-  return token ? <>{children}</> : <Navigate to="/login" replace />;
+  return token ? <Suspense fallback={<p role="status">Načítám obrazovku…</p>}>{children}</Suspense> : <Navigate to="/login" replace />;
 }
 
 export default function App() {
