@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { equipment, slotNames, type EquipmentSlot } from '@forge/domain';
@@ -16,7 +16,9 @@ const rarityNames = {common:'Běžná', rare:'Vzácná', epic:'Epická', legenda
 export default function InventoryPage() {
   const { token, user } = useAuth();
   const inventory = useInventory(token, user?.id);
-  const [slotFilter,setSlotFilter] = useState('');
+  const [search, setSearch] = useSearchParams();
+  const selectedSlot = search.get('slot') ?? '';
+  const slotFilter = Object.prototype.hasOwnProperty.call(slotNames, selectedSlot) ? selectedSlot : '';
   const [ownedOnly,setOwnedOnly] = useState(false);
   const character = useQuery({queryKey:['character'],queryFn:() => api.getCharacter(token!),enabled:!!token});
   const progress = useQuery({queryKey:['progress-character'],queryFn:() => api.getProgressCharacter(token!),enabled:!!token});
@@ -42,7 +44,12 @@ export default function InventoryPage() {
       {inventory.isPending && <p role="status">Načítám postup odměn…</p>}
       {inventory.isError && <p role="alert">Postup odměn se nepodařilo načíst. <button onClick={() => void inventory.refetch()}>Načíst znovu</button></p>}
       {equip.isError && <p role="alert">{equip.error.message}</p>}
-      <div className="obs-progress-links"><label>Slot<select value={slotFilter} onChange={(event) => setSlotFilter(event.target.value)}>
+      <div className="obs-progress-links"><label>Slot<select value={slotFilter} onChange={(event) => {
+        const next = new URLSearchParams(search);
+        if (event.target.value) next.set('slot', event.target.value);
+        else next.delete('slot');
+        setSearch(next, { replace: true });
+      }}>
         <option value="">Všechny</option>{Object.entries(slotNames).map(([id,name]) => <option value={id} key={id}>{name}</option>)}
       </select></label><label><input type="checkbox" checked={ownedOnly} onChange={(e) => setOwnedOnly(e.target.checked)}/> Jen odemčené</label></div>
       {result && <ul className="inventory-grid">{equipment.filter((item) => (!slotFilter || item.slot === slotFilter)

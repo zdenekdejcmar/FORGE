@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { creatureSource, creatures, huntDifficulties, huntMoods, huntSlots, matchCreature,
   type CreatureId, type EveningExecution, type HuntDay, type HuntHistory, type HuntTarget, type HuntWin,
-  type MorningVision, type WeeklyRaid } from '@forge/domain';
+  type HuntStored, type MorningVision, type WeeklyRaid } from '@forge/domain';
 import { api, type HuntSections, type PersonalTemplate, type Quest } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
 import { usePrivacyMode } from '../journal/ForgeTools';
@@ -11,6 +11,7 @@ import { useForgeAudio } from '../audio/ForgeAudio';
 import { ActionButton, ActionLink, SectionHeading } from '../shell/ui';
 import CreatureCard from './CreatureCard';
 import BestiaryCatalog from './BestiaryCatalog';
+import { morningPayload, useMorningDraft } from './useMorningDraft';
 import { Emblem } from '../cinematic/Emblem';
 import './hunt.css';
 
@@ -89,19 +90,43 @@ function MorningSlot({ slot, value, set, arenas, quests, templates }: {
   </fieldset>;
 }
 
-function MorningForm({ day, arenas, quests, templates, save, busy }: {
+function MorningForm({ day, arenas, quests, templates, draftKey, save, reload }: {
   day: HuntDay; arenas: ArenaOption[]; quests: Quest[]; templates: PersonalTemplate[];
-  save: (value: MorningVision) => void; busy: boolean;
+  draftKey: string; save: (value: MorningVision, revision: number) => Promise<HuntStored<MorningVision>>;
+  reload: () => Promise<boolean>;
 }) {
-  const [values, setValues] = useState(day.morning?.value ?? {});
+  const { values, phase, local, savedAt, error, edit, submit, useServer } = useMorningDraft(draftKey, day.morning, save);
+  const [fresh, setFresh] = useState(false);
+  const [reloading, setReloading] = useState(false);
+  const canSave = morningPayload(values) !== undefined;
+  const status = phase === 'saving' ? 'Ukládám ranní plán…' : phase === 'saved'
+    ? 'Server potvrdil uložení' + (savedAt ? ' v ' + new Intl.DateTimeFormat('cs', {
+      timeStyle:'short', timeZone:day.timeZone,
+    }).format(savedAt) : '') + '.'
+    : phase === 'idle' ? 'Ranní plán zatím není uložený.'
+      : local ? 'Rozepsaný plán je uložený v tomto prohlížeči.' : 'Rozepsaný plán se nepodařilo uložit v prohlížeči.';
   return <form className="hunt-form" onSubmit={(event) => {
     event.preventDefault();
-    const result = Object.fromEntries(huntSlots.flatMap((slot) => values[slot]?.title.trim() ? [[slot, values[slot]]] : []));
-    save(result);
+    void submit();
   }}>
     <div className="hunt-slots">{huntSlots.map((slot) => <MorningSlot key={slot} slot={slot} value={values[slot] ?? emptyTarget()}
-      arenas={arenas} quests={quests} templates={templates} set={(value) => setValues({...values,[slot]:value})}/>)}</div>
-    <ActionButton type="submit" primary disabled={busy}>Uložit ranní plán</ActionButton>
+      arenas={arenas} quests={quests} templates={templates} set={(value) => edit({...values,[slot]:value})}/>)}</div>
+    <p role="status">{status}</p>
+    {!canSave && <p>Doplň u rozepsaných protivníků úkol i podmínku vítězství.</p>}
+    {(phase === 'error' || phase === 'conflict') && <p role="alert">{error}</p>}
+    {phase === 'conflict' ? <div className="obs-progress-links">
+      <ActionButton disabled={reloading} onClick={async () => {
+        setReloading(true);
+        setFresh(await reload());
+        setReloading(false);
+      }}>Načíst aktuální revizi serveru</ActionButton>
+      {fresh && <>
+        <ActionButton onClick={() => { useServer(); setFresh(false); }}>Zahodit koncept a použít serverovou verzi</ActionButton>
+        <ActionButton disabled={!canSave || reloading} onClick={() => { setFresh(false); void submit(true); }}>
+          Přepsat aktuální revizi tímto konceptem
+        </ActionButton>
+      </>}
+    </div> : <ActionButton type="submit" primary disabled={phase === 'saving' || !canSave}>Uložit ranní plán</ActionButton>}
   </form>;
 }
 
@@ -194,14 +219,14 @@ function History({ history, arenas }: { history: HuntHistory; arenas: ArenaOptio
 
 export default function HuntPage() {
   const privacy = usePrivacyMode();
-  const {token} = useAuth();
+  const {token,user} = useAuth();
   return <main className="page-shell obs-page hunt-page">
     <header className="obs-page-title"><h1>Daily Hunt</h1></header>
-    {privacy ? <section className="panel"><p>Daily Hunt je v režimu soukromí skrytý.</p></section> : token && <PrivateHunt token={token}/>}
+    {privacy ? <section className="panel"><p>Daily Hunt je v režimu soukromí skrytý.</p></section> : token && user && <PrivateHunt token={token} userId={user.id}/>}
   </main>;
 }
 
-function PrivateHunt({ token }: { token: string }) {
+function PrivateHunt({ token, userId }: { token: string; userId: string }) {
   const [params] = useSearchParams();
   const location = useLocation();
   const tab = params.get('tab') ?? 'morning';
@@ -254,8 +279,15 @@ function PrivateHunt({ token }: { token: string }) {
       : day ? <section className="panel">
         <SectionHeading title={tab === 'raid' ? 'Týdenní raid' : tab === 'morning' ? 'Morning Vision' : 'Evening Execution'} />
         <p>{tab === 'raid' ? day.week : day.day} · {day.timeZone}</p>
-        {tab === 'morning' ? <MorningForm key={day.day + ':' + day.morning?.revision} day={day} arenas={arenas.data ?? []} quests={quests.data ?? []}
-          templates={world.data?.templates ?? []} busy={save.isPending} save={(value) => save.mutate({section:'morning',value})}/>
+        {tab === 'morning' ? <MorningForm key={userId + ':' + day.day} day={day} arenas={arenas.data ?? []} quests={quests.data ?? []}
+          templates={world.data?.templates ?? []} draftKey={'forge-daily-hunt-draft:' + userId + ':' + day.day}
+          reload={async () => (await today.refetch()).isSuccess}
+          save={async (value, revision) => {
+            const stored = await api.saveHunt(token, 'morning', day.day, revision, value);
+            client.setQueryData<HuntDay>(key, (cached) => cached?.day === day.day ? {...cached, morning:stored} : cached);
+            void client.invalidateQueries({queryKey:['private-hunt-history',token]});
+            return stored;
+          }}/>
           : tab === 'raid' ? <form className="hunt-form" key={day.week + ':' + day.raid?.revision} onSubmit={saveRaid}>
             <label>Název raidu<input name="title" defaultValue={day.raid?.value.title} required maxLength={140}/></label>
             <label>Podmínka dokončení<textarea name="condition" defaultValue={day.raid?.value.condition} required maxLength={500}/></label>

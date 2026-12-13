@@ -7,7 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import CampaignSettingsForm from '../character/CampaignSettingsForm';
 import { displayDate, kilograms, WarriorSummary } from '../living/WarriorPage';
 import { useInventory } from '../living/useInventory';
-import CharacterViewer from '../living/CharacterViewer';
+import CharacterChamber from '../living/CharacterChamber';
 import Guide from './Guide';
 import { ActionButton, ActionLink, Icon, Meter, SectionHeading } from './ui';
 import EraEditor, { useEras } from './EraEditor';
@@ -113,7 +113,7 @@ export function CharacterPage() {
           {character.data.motto && <p>{character.data.motto}</p>}
           <div className="obs-progress-links"><ActionLink to="/inventory">Výbava</ActionLink><ActionButton onClick={() => setEditing(!editing)}>Upravit profil</ActionButton></div>
         </div>
-        <CharacterViewer name={character.data.name} title={character.data.title} era={activeEra?.name ?? campaign.data?.phase?.name}
+        <CharacterChamber key={user?.id} owner={user?.id ?? 'local'} name={character.data.name} title={character.data.title} era={activeEra?.name ?? campaign.data?.phase?.name}
           level={progress.data?.level} xp={progress.data?.totalXp} inventory={inventory.data} compact showcase/>
       </section> : <ActionLink primary to="/onboarding">Vytvořit postavu</ActionLink>}
     {editing && character.data && <form className="panel obs-page-grid" onSubmit={(event) => {

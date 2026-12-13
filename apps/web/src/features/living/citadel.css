@@ -1,0 +1,33 @@
+.ascension-citadel { display: grid; gap: clamp(1.05rem,3.3vw,2.4rem); }
+.ascension-citadel-hero { position: relative; display: grid; align-items: end; isolation: isolate; overflow: hidden;
+  min-height: clamp(200px,32vw,420px); border: 1px solid #8a643b; border-radius: .65rem; background: #100e15; }
+.ascension-citadel-hero::before, .ascension-room::before, .ascension-portal::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg,#100d16fa,#17101800 85%); }
+.ascension-citadel-hero > img, .ascension-room img, .ascension-portal img {
+  position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.ascension-citadel-hero div { padding: clamp(1.2rem,4vw,3rem); }
+.ascension-citadel h1 { font-size: clamp(2.4rem,6vw,5rem); margin: 0 0 .45rem; color: #ffe8ba; }
+.ascension-citadel-hero a { display: inline-flex; align-items: center; gap: .55rem; color: #f0d28a; }
+.ascension-rooms { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,215px),1fr)); gap: .8rem; }
+.ascension-room, .ascension-portal { position: relative; isolation: isolate; display: grid; align-items: end; overflow: hidden;
+  text-align: left; min-height: 135px; padding: .85rem; border: 1px solid #856448; border-radius: .5rem; color: #ffe8ba; background: #211722; }
+.ascension-room strong, .ascension-portal strong { font: 700 1.36rem/1.1 var(--obs-heading); }
+.ascension-room span { display: grid; grid-template-columns: auto 1fr; gap: .15rem .5rem; align-items: center; }
+.ascension-room small { grid-column: 2; color: #f5dfc2; }
+.ascension-citadel :is(.ascension-room,.ascension-portal):is(:hover,:focus-visible) { border-color: #f0d28a; }
+.ascension-portal-map {
+  display: grid; grid-template-areas: 'nw core ne' 'w core e' 'sw core se'; grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: .65rem; padding: .9rem; border: 1px solid #856448; border-radius: .5rem;
+  background: linear-gradient(#140e17de,#140e17de),url('/art/living-world/living-kingdom.jpg') center / cover;
+}
+.ascension-map-center { grid-area: core; display: grid; place-items: center; color: #f0d28a; }
+.ascension-portal { min-height: 83px; }
+.ascension-portal[data-position='northwest'] { grid-area: nw; }
+.ascension-portal[data-position='west'] { grid-area: w; }
+.ascension-portal[data-position='southwest'] { grid-area: sw; }
+.ascension-portal[data-position='northeast'] { grid-area: ne; }
+.ascension-portal[data-position='east'] { grid-area: e; }
+.ascension-portal[data-position='southeast'] { grid-area: se; }
+@media (max-width: 640px) {
+  .ascension-portal-map { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-areas: 'core core' 'nw ne' 'w e' 'sw se'; }
+}

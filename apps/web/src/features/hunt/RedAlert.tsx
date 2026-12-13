@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActionButton, Icon } from '../shell/ui';
+import { useForgeAudio } from '../audio/ForgeAudio';
 
 const protocol = [
   { title: 'Odlož telefon', instruction: 'Zavři spouštěč. Polož telefon mimo dosah.' },
@@ -11,6 +12,7 @@ const protocol = [
 
 export default function RedAlert({ privacy, requested, owner }: { privacy: boolean; requested?: string; owner: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const { alert } = useForgeAudio();
   const [open,setOpen] = useState(false);
   const [situation,setSituation] = useState('');
   const [intensity,setIntensity] = useState('');
@@ -45,6 +47,7 @@ export default function RedAlert({ privacy, requested, owner }: { privacy: boole
   const remaining = seconds === undefined ? '' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
   function close() {
+    alert.stop();
     setOpen(false);
     setSituation('');
     setIntensity('');
@@ -70,10 +73,19 @@ export default function RedAlert({ privacy, requested, owner }: { privacy: boole
   }
   return <>
     <button className="forge-button obs-alert-trigger" type="button" ref={trigger} aria-haspopup="dialog" aria-label="RED ALERT"
-      onClick={() => { dialog.current?.showModal(); setOpen(true); }}><Icon name="shield" size={16}/> <span>RED ALERT</span></button>
+      onClick={() => { dialog.current?.showModal(); setOpen(true); alert.play(); }}><Icon name="shield" size={16}/> <span>RED ALERT</span></button>
     <dialog ref={dialog} onClose={close} className="obs-dialog forge-alert" aria-labelledby="forge-alert-title">
       {open && <>
         <div className="obs-section-heading"><h2 id="forge-alert-title">RED ALERT</h2><ActionButton onClick={() => dialog.current?.close()}>Zavřít</ActionButton></div>
+        <div className="obs-progress-links">
+          <label><input type="checkbox" checked={alert.enabled}
+            onChange={(event) => alert.configure(event.target.checked, alert.volume)}/> Siréna při otevření tlačítkem</label>
+          {alert.enabled && <label>Hlasitost sirény<input type="range" min="0" max="100" value={alert.volume}
+            onChange={(event) => alert.configure(true, event.target.valueAsNumber)}/></label>}
+          {alert.playing
+            ? <ActionButton onClick={alert.stop}>Zastavit sirénu</ActionButton>
+            : <ActionButton disabled={!alert.enabled || alert.silent || !alert.volume} onClick={alert.play}>Přehrát sirénu</ActionButton>}
+        </div>
         <section className="forge-alert-protocol" aria-label="Obsidiánový protokol">
           <div className="forge-alert-step-count"><span>Krok {step + 1} z {protocol.length}</span>
             <progress className="obs-meter" value={step + 1} max={protocol.length} aria-label="Postup protokolem"/></div>

@@ -96,10 +96,11 @@ test('Obsidian UI screenshot matrix with synthetic data', async ({ page }) => {
         await page.getByRole('dialog',{name:'RED ALERT'}).getByRole('button',{name:'Zavřít'}).click();
       }
       await page.getByRole('button', { name: 'Odkrýt' }).click();
-      await expect(page.getByText('Sexuální disciplína', { exact: true })).toBeVisible();
+      const personalCommitment = page.getByText('Osobní závazek', { exact: true });
+      await expect(personalCommitment).toBeVisible();
       await page.screenshot({path: `${directory}/${stage}/${width}x${height}/tracker.png`,fullPage:true});
       await page.getByRole('button', { name: 'Režim soukromí' }).click();
-      await expect(page.getByText('Sexuální disciplína', { exact: true })).toHaveCount(0);
+      await expect(personalCommitment).toHaveCount(0);
       await page.getByRole('button', { name: 'Režim soukromí' }).click();
       await page.goto('/settings');
       await page.locator('.audio-settings > summary').click();

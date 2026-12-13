@@ -3,6 +3,7 @@ export const navigation = [
   { path: '/quests', title: 'Questy', icon: 'quest' },
   { path: '/hunt', title: 'Daily Hunt', icon: 'shield' },
   { path: '/arenas', title: 'Arény', icon: 'arena' },
+  { path: '/citadel', title: 'Citadela', icon: 'brand' },
   { path: '/character', title: 'Postava', icon: 'character' },
   { path: '/inventory', title: 'Výbava', icon: 'inventory' },
   { path: '/achievements', title: 'Achievementy', icon: 'trophy' },

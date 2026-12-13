@@ -9,6 +9,7 @@ import CreateFairEnemy from './CreateFairEnemy';
 import CampaignSettingsForm from './CampaignSettingsForm';
 import SeasonPanel from '../hearthstone/SeasonPanel';
 import CharacterViewer from '../living/CharacterViewer';
+import { readLocalPortrait } from '../living/LocalPortrait';
 import MysticTracker from '../living/MysticTracker';
 import { kilograms, WarriorSummary } from '../living/WarriorPage';
 import { RealmLinks } from '../living/RealmPage';
@@ -170,9 +171,11 @@ export default function DashboardPage() {
           <div className="obs-progress-links"><ActionLink primary to="/#journey-title">Dnešní cesta <Icon name="arrow" size={16} /></ActionLink>
             <ActionLink to="/hunt">Daily Hunt</ActionLink>
             <ActionLink to="/character?edit=1">Editor postavy</ActionLink>
-            <ActionLink to="/#tracker"><Icon name="moon" size={16} /> Mystic tracker</ActionLink></div>
+            <ActionLink to="/#tracker"><Icon name="moon" size={16} /> Vnitřní alchymie</ActionLink>
+            <ActionLink to="/citadel">Obsidiánová citadela</ActionLink></div>
         </div>
-        <CharacterViewer name={character.name} title={character.title} inventory={inventory.data} compact/>
+        <CharacterViewer name={character.name} title={character.title} inventory={inventory.data}
+          localPortrait={readLocalPortrait(userId)} compact/>
       </section>
 
       <div className="obs-record-strip">

@@ -40,7 +40,7 @@ export default function MysticTracker({ token, detailLink }: { token: string; de
     }
   }, [hash, key]);
   return <section className="panel obs-mystic" id="tracker" aria-labelledby="mystic-heading">
-    <h2 id="mystic-heading"><span aria-hidden="true"><Emblem id={privacy?'forge':symbol} quiet={privacy}/></span> Mystic — 1-1</h2>
+    <h2 id="mystic-heading"><span aria-hidden="true"><Emblem id={privacy?'forge':symbol} quiet={privacy}/></span> Vnitřní alchymie</h2>
     {(!visible || privacy) && <p className="obs-mystic-mask"><span aria-hidden="true">•• •• ••</span><span>{privacy ? 'Režim soukromí je zapnutý' : 'Čas závazku je skrytý'}</span></p>}
     <button ref={trigger} className="forge-button forge-button-secondary" aria-expanded={visible && !privacy} disabled={privacy} onClick={() => setVisible((open) => !open)}>
       {visible && !privacy ? 'Skrýt' : 'Odkrýt'}
@@ -114,7 +114,7 @@ function PrivateTracker({ token, close }: { token: string; close: () => void }) 
   }
 
   return <div className="mystic-tracker" onKeyDown={(event) => { if (event.key === 'Escape') close(); }}>
-    <h3>Sexuální disciplína</h3>
+    <h3>Osobní závazek</h3>
     {error && <p role="alert">{error} <button type="button" onClick={() => setRetry((value) => value + 1)}>Načíst znovu</button></p>}
     {!snapshot && !error && <p role="status">Načítám tracker…</p>}
     {snapshot && <>

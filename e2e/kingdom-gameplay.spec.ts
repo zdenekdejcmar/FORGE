@@ -41,7 +41,7 @@ test('links a bestiary encounter to a real quest and earns a persistent companio
   await catalog.getByRole('button',{name:'Náhodná kreatura'}).click();
   await expect(main.getByRole('combobox',{name:'Kreatura',exact:true})).toHaveValue('iron-colossus');
   await page.getByRole('button',{name:'Uložit ranní plán'}).click();
-  await expect(page.getByText('Uloženo',{exact:true})).toBeVisible();
+  await expect(page.getByRole('status').filter({hasText:'Server potvrdil uložení'})).toBeVisible();
   await main.getByRole('link',{name:'Otevřít navázaný quest'}).click();
   const encounter=page.getByRole('region',{name:'Střet z Daily Hunt'});
   await expect(encounter.getByText('Železný kolos',{exact:true})).toBeVisible();

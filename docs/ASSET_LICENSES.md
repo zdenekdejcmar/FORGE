@@ -6,6 +6,8 @@
 | `art/living-world/dragon-wallpaper.jpg` | Originální kompozice FORGE vytvořená vestavěným ImageGen | Domů, přihlášení a atmosférické pozadí Daily Hunt. |
 | `art/living-world/moonrise.jpg` | Originální kompozice FORGE vytvořená vestavěným ImageGen | Alternativní tapeta Síň za svitu měsíce, JPEG 193 kB. |
 | `art/living-world/living-kingdom.jpg` | Originální krajina vytvořená vestavěným ImageGen | Celoobrazovková citadela v pozadí hlavních obrazovek, JPEG 366 kB. |
+| `art/living-world/ascension-sidebar.jpg` | Originální obsidiánový sloup se zlaceným dračím reliéfem, vytvořený vestavěným ImageGen pro FORGE | Vertikální pozadí levé navigace, JPEG 158 kB. Autentizované panely používají nad obrazem kontrastní vrstvu. |
+| `features/living/characterRig.ts` | Původní procedurální geometrie FORGE a animované kloubní skupiny. Three.js pod licencí MIT. | Komorní 3D postava, dráček, náhrdelník a štít. Bez převzatého herního modelu nebo osobní fotografie. |
 | `art/living-world/kingdom-bestiary.jpg` | Originální atlas vytvořený vestavěným ImageGen | Šestnáct ručně přiřazených polí pro nové protivníky a společníky. |
 | Mystic emblémy a vrstvy postavy | Originální SVG a CSS FORGE | Sedm kreslených pečetí, vrstva bronzového štítu, náhrdelník Strážce výhně a aura vybaveného titulu. |
 | `art/living-world/creature-atlas.jpg` | Originální kompozice FORGE vytvořená vestavěným ImageGen | Šest stabilních portrétů bestiáře v mřížce 3 × 2. |

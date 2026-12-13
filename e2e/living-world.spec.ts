@@ -26,7 +26,7 @@ test('ranks and remembers creatures, records a different evening and opens RED A
     await slot.getByLabel('Podmínka vítězství').fill('Jedna konkrétní změna');
   }
   await page.getByRole('button',{name:'Uložit ranní plán'}).click();
-  await expect(page.getByText('Uloženo',{exact:true})).toBeVisible();
+  await expect(page.getByRole('status').filter({hasText:'Server potvrdil uložení'})).toBeVisible();
   await page.reload();
   await expect(main.getByLabel('Kreatura')).toHaveValue('golem');
   await page.getByRole('link',{name:'Večerní výsledky'}).click();

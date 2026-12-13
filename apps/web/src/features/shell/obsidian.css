@@ -56,6 +56,13 @@
   padding: 1.35rem .85rem .75rem; background: linear-gradient(165deg, #1d1821e8, #131117ed 70%); border-right: 1px solid #53413f;
   overflow: auto; scrollbar-width: thin;
 }
+.obs-shell[data-wallpaper]:not([data-wallpaper='off']) .obs-sidebar {
+  background: linear-gradient(90deg, #100e15d0, #100e1580), url('/art/living-world/ascension-sidebar.jpg') 72% center / cover no-repeat, #141016;
+  border-right-color: #896536;
+}
+.obs-shell[data-wallpaper='soft'] .obs-sidebar, .obs-shell.obs-shell-compact .obs-sidebar {
+  background-blend-mode: normal, soft-light, normal;
+}
 .obs-brand { min-height: 48px; display: flex; gap: .75rem; align-items: center; padding-inline: .5rem; color: var(--obs-gold-light); }
 .obs-brand strong, .obs-mobile-brand strong { font: 700 1.62rem var(--obs-heading); letter-spacing: .14em; }
 .obs-brand-mark { display: grid; place-items: center; width: 40px; height: 40px; color: var(--obs-gold); border: 1px solid #725337; border-radius: .55rem; background: #2e2023; }
@@ -170,6 +177,19 @@
   border-color: #89603c; box-shadow: inset 0 0 0 3px #ab744729;
   padding: clamp(1.35rem,3.8vw,3.6rem);
 }
+.obs-workspace .obsidian-dashboard .dragon-hero .living-character-compact { width: min(100%, 22rem); }
+.obs-shell:not([data-wallpaper='off']) .obs-workspace .obsidian-dashboard .obs-journey.panel {
+  background: linear-gradient(90deg, #171219f5 25%, #241a24d0 78%), url('/art/discipline.jpg') center 55% / cover !important;
+}
+.obs-shell:not([data-wallpaper='off']) .obs-workspace .obsidian-dashboard .mission-panel {
+  background: linear-gradient(90deg,#18121bf7 38%,#261d25ab), url('/art/living-world/dragon-wallpaper.jpg') center 55% / cover;
+}
+.obs-workspace .obs-warrior-summary .lift-stat {
+  background: linear-gradient(148deg, #3c2c22, #20171c 70%);
+  border-color: #936c3c;
+  box-shadow: inset 0 0 0 2px #c5a0591f;
+}
+.obs-workspace .obs-warrior-summary .lift-stat strong { color: #f0d28a; }
 .obs-workspace .obsidian-dashboard[data-theme='classic'] .dragon-hero { background-image: linear-gradient(130deg,#132123,#294247); }
 .obs-workspace .obsidian-dashboard .hero-identity { width:min(100%, 450px); }
 .obs-workspace .obsidian-dashboard .hero-motto { margin-bottom:.65rem; }

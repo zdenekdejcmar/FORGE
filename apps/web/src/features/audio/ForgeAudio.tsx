@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { importLocalTracks, listLocalTracks, removeLocalTrack, type LocalTrack } from './library';
+import { localAudioBlob, playbackMessage } from './playback';
 import { alternateProfiles, audioProfiles, effectNotes, synthesizeMusic, type Effect } from './synthesis';
 import { useExperience } from '../cinematic/LivingExperience';
 import { Emblem } from '../cinematic/Emblem';
@@ -11,16 +12,21 @@ import './audio.css';
 const modes = ['adaptive','fixed','off'] as const;
 const intensity = ['subtle','standard','grandiose'] as const;
 type Settings = { muted: boolean; focus: boolean; loop: boolean; shuffle: boolean; music: number; effects: number;
-  mystic: boolean; track: string; rockstarTrack: string; mode: typeof modes[number]; intensity: typeof intensity[number] };
+  mystic: boolean; alertSiren: boolean; alertVolume: number; track: string; rockstarTrack: string; mode: typeof modes[number]; intensity: typeof intensity[number] };
 const defaults: Settings = { muted:true, focus:false, loop:true, shuffle:false, music:35, effects:50, mystic:false,
+  alertSiren:false, alertVolume:25,
   track:'obsidian', rockstarTrack:'', mode:'adaptive', intensity:'standard' };
 type Feedback = { effect: Effect; title: string; xp?: number; level?: number; extraEffect?: Effect; rewardEffect?: 'rareItem'|'companion';
   rewards?: string[]; preview?: boolean; delay?:number };
 type AudioPreferences = Pick<Settings,'mode'|'intensity'|'music'|'effects'>;
-type AudioActions = { effect: (name: Effect) => void; feedback: (event: Feedback) => void; silencePrivate: () => void;
-  audio:AudioPreferences; configure:(patch:Partial<AudioPreferences>)=>void; preview:()=>void; previewSoundtrack:()=>void; entryPrompt?:ReactNode };
+type AlertAudio = { enabled: boolean; volume: number; playing: boolean; silent: boolean;
+  configure: (enabled: boolean, volume: number) => void; play: () => void; stop: () => void };
+type AudioActions = { effect: (name: Effect) => void; feedback: (event: Feedback) => void; silencePrivate: () => void; alert: AlertAudio;
+  audio:AudioPreferences; configure:(patch:Partial<AudioPreferences>)=>void; preview:()=>void; previewSoundtrack:()=>void;
+  openLibrary:()=>void; entryPrompt?:ReactNode };
 const AudioContextValue = createContext<AudioActions>({ effect: () => undefined, feedback: () => undefined,
-  silencePrivate: () => undefined,audio:defaults,configure:()=>undefined,preview:()=>undefined,previewSoundtrack:()=>undefined });
+  silencePrivate: () => undefined, alert:{enabled:false,volume:25,playing:false,silent:true,configure:()=>undefined,play:()=>undefined,stop:()=>undefined},
+  audio:defaults,configure:()=>undefined,preview:()=>undefined,previewSoundtrack:()=>undefined,openLibrary:()=>undefined });
 
 function readSettings(key: string) {
   try {
@@ -31,6 +37,7 @@ function readSettings(key: string) {
       muted: raw.muted !== false, focus: raw.focus === true, loop: raw.loop !== false, shuffle:raw.shuffle === true,
       music: getVolume(raw.music, defaults.music), effects: getVolume(raw.effects, defaults.effects),
       mystic: raw.mystic === true, track: typeof raw.track === 'string' ? raw.track : defaults.track,
+      alertSiren: raw.alertSiren === true, alertVolume: getVolume(raw.alertVolume, defaults.alertVolume),
       rockstarTrack: typeof raw.rockstarTrack === 'string' ? raw.rockstarTrack : '',
       mode: raw.mode && modes.includes(raw.mode) ? raw.mode : defaults.mode,
       intensity: raw.intensity && intensity.includes(raw.intensity) ? raw.intensity : defaults.intensity,
@@ -59,6 +66,9 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
   const [settings, setSettings] = useState(() => readSettings(storageKey));
   const [local, setLocal] = useState<LocalTrack[]>([]);
   const [playing, setPlaying] = useState(false);
+  const [alertPlaying, setAlertPlaying] = useState(false);
+  const alertTone = useRef<{ oscillator:OscillatorNode; volume:GainNode }>();
+  const playRequest = useRef(0);
   const [trackId, setTrackId] = useState<string>();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<Feedback>();
@@ -100,6 +110,15 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
     privateVoices.current.clear();
   }, []);
 
+  const stopAlert = useCallback(() => {
+    const tone = alertTone.current;
+    if (!tone) return;
+    alertTone.current = undefined;
+    tone.oscillator.stop();
+    tone.volume.disconnect();
+    setAlertPlaying(false);
+  }, []);
+
   function stopFade() {
     if (!fade.current) return;
     const transition = fade.current;
@@ -123,6 +142,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
     void listLocalTracks(owner).then((tracks) => { if (mounted.current) setLocal(tracks); }).catch(() => undefined);
     return () => {
       mounted.current = false;
+      stopAlert();
       stopFade();
       window.clearTimeout(duckTimer.current);
       if (source.current) URL.revokeObjectURL(source.current.url);
@@ -133,7 +153,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
       playingUntil.current = 0;
       resume.current = undefined;
     };
-  }, [owner]);
+  }, [owner, stopAlert]);
 
   useEffect(() => {
     const element = dock.current;
@@ -159,9 +179,11 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
     }
     if (fade.current) fade.current.outgoing.muted = settings.muted || settings.focus || settings.mode === 'off';
     if (settings.focus || settings.mode === 'off') stopFade();
+    if (settings.muted || settings.focus || !settings.alertSiren || settings.alertVolume === 0) stopAlert();
+    if (alertTone.current) alertTone.current.volume.gain.value = settings.alertVolume / 100;
     updateMusicVolume();
     if (output.current) output.current.gain.value = settings.muted || settings.focus ? 0 : settings.effects / 100;
-  }, [settings, storageKey]);
+  }, [settings, storageKey, stopAlert]);
 
   useEffect(() => {
     if (!notice) return;
@@ -181,6 +203,42 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
         resume.current = context.current.resume().catch(() => undefined).finally(() => { resume.current = undefined; });
       }
     } catch { /* A missing or restricted audio system does not interrupt gameplay. */ }
+  }
+
+  function playAlert() {
+    const options = latest.current;
+    if (!options.alertSiren || options.muted || options.focus || options.alertVolume === 0) return;
+    unlock();
+    const engine = context.current;
+    if (!engine) return;
+    stopAlert();
+    const start = engine.currentTime;
+    const oscillator = engine.createOscillator();
+    const envelope = engine.createGain();
+    const volume = engine.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(330, start);
+    oscillator.frequency.linearRampToValueAtTime(610, start + .35);
+    oscillator.frequency.linearRampToValueAtTime(380, start + .8);
+    envelope.gain.setValueAtTime(0, start);
+    envelope.gain.linearRampToValueAtTime(.17, start + .10);
+    envelope.gain.linearRampToValueAtTime(0, start + .85);
+    volume.gain.value = options.alertVolume / 100;
+    oscillator.connect(envelope).connect(volume).connect(engine.destination);
+    const tone = {oscillator,volume};
+    alertTone.current = tone;
+    oscillator.onended = () => {
+      oscillator.disconnect();
+      envelope.disconnect();
+      volume.disconnect();
+      if (alertTone.current === tone) {
+        alertTone.current = undefined;
+        setAlertPlaying(false);
+      }
+    };
+    oscillator.start(start);
+    oscillator.stop(start + .85);
+    setAlertPlaying(true);
   }
 
   function playEffects(names: Effect[], priority = false) {
@@ -259,18 +317,21 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
     if (manual) setSettings((state) => ({ ...state, track:id, mode:'fixed' }));
     try {
       if (source.current?.id !== id) {
-        let blob = 'blob' in track ? track.blob : blobs.current.get(id);
+        let blob = 'blob' in track ? localAudioBlob(track.name, track.blob) : blobs.current.get(id);
         if (!blob && !('blob' in track)) {
           blob = synthesizeMusic(track);
           blobs.current.set(id, blob);
         }
-        if (!blob) return;
+        if (!blob) { setError('Soubor je prázdný nebo jeho audio formát chybí.'); return; }
         const url = URL.createObjectURL(blob);
         const previous = source.current;
         stopFade();
         if (previous && start && !element.paused && !latest.current.muted && !latest.current.focus) {
           const outgoing = new Audio(previous.url);
-          outgoing.currentTime = element.currentTime;
+          const previousTime = element.currentTime;
+          outgoing.addEventListener('loadedmetadata', () => {
+            if (fade.current?.outgoing === outgoing && Number.isFinite(previousTime)) outgoing.currentTime = previousTime;
+          }, { once:true });
           outgoing.loop = latest.current.loop;
           outgoing.volume = latest.current.music / 100 * musicGain.current;
           const transition = {outgoing,frame:0,timer:0,url:previous.url,progress:0};
@@ -294,12 +355,13 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
         setTrackId(id);
         updateMusicVolume();
       }
-      if (start && !latest.current.focus) void element.play().catch((failure: unknown) => {
-        if (!(failure instanceof Error && failure.name === 'AbortError')) {
+      const request = ++playRequest.current;
+      if (start && !latest.current.focus && latest.current.mode !== 'off') void element.play().catch((failure: unknown) => {
+        const message = playbackMessage(failure, element.error?.code);
+        if (request === playRequest.current && message) {
           stopFade();
           setPlaying(false);
-          setError(failure instanceof Error && failure.name === 'NotAllowedError'
-            ? 'Prohlížeč čeká na tvoji volbu. Stiskni Přehrát.' : 'Hudbu se nepodařilo přehrát.');
+          setError(message);
         }
       });
     } catch {
@@ -316,6 +378,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
   }, [selected.id, settings.mode, playing]);
 
   function pauseMusic() {
+    playRequest.current++;
     resumeOnGesture.current = false;
     rememberEntry('seen');
     stopFade();
@@ -348,9 +411,12 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
 
   async function importFiles(files: FileList) {
     setError('');
-    const tracks = Array.from(files, (file) => ({ id: crypto.randomUUID(), name: file.name, blob: file, owner }));
-    if (tracks.some(({ blob, name }) => !blob.type.startsWith('audio/') && !/\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i.test(name))) {
-      setError('Vyberte podporované audio soubory.');
+    const tracks = Array.from(files).flatMap((file) => {
+      const blob = localAudioBlob(file.name, file);
+      return blob ? [{ id: crypto.randomUUID(), name: file.name, blob, owner }] : [];
+    });
+    if (tracks.length !== files.length) {
+      setError('Vyberte neprázdné audio soubory, například MP3, OGG nebo WAV.');
       return;
     }
     setLibraryBusy(true);
@@ -374,6 +440,9 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
   }
 
   return <AudioContextValue.Provider value={{ effect, feedback, silencePrivate, audio:settings,
+    openLibrary:()=>library.current?.showModal(),
+    alert:{ enabled:settings.alertSiren, volume:settings.alertVolume, playing:alertPlaying, silent:settings.muted || settings.focus,
+      configure:(enabled,volume)=>setSettings(state=>({...state,alertSiren:enabled,alertVolume:volume})), play:playAlert, stop:stopAlert },
     configure:(patch)=>setSettings((state)=>({...state,...patch,track:patch.mode==='fixed'?selected.id:state.track})),
     preview:()=>feedback({effect:'quest',title:'Náhled oslavy',preview:true}),
     previewSoundtrack:()=>{ if (playing) pauseMusic(); else select(selected.id,true,false); },
@@ -410,7 +479,11 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
             if (!settings.loop && settings.mode === 'fixed') skip(1,true);
             else { setPlaying(false); rememberEntry('seen'); }
           }}
-          onError={() => { setPlaying(false); setError('Skladbu se nepodařilo přehrát.'); }} />
+          onError={(event) => {
+            setPlaying(false);
+            stopFade();
+            setError(playbackMessage(undefined, event.currentTarget.error?.code));
+          }} />
         <div className="audio-transport">
           <button type="button" onClick={() => skip(-1)} aria-label="Předchozí skladba">‹</button>
           <button type="button" disabled={settings.focus || settings.mode === 'off'} onClick={() => {
