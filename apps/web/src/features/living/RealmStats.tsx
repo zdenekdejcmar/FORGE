@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { careerSkills, type RealmEntry, type RealmId } from '@forge/domain';
 import { displayDate } from './WarriorPage';
 
@@ -73,15 +74,18 @@ export default function RealmStats({ id, entries, allEntries }: {
   switch (id) {
     case 'mystic':
       return <p>Záznamy snů {byKind('dream').length} · Meditace {sum(byKind('meditation'), 'minutes')} min · Reflexe {byKind('reflection').length}</p>;
-    case 'warrior':
+    case 'warrior': {
+      const exercises = byKind('exercise');
+      const knownSets = exercises.filter(({ values }) => typeof values.sets === 'number');
       return <>
-        <p>Série {sum(byKind('exercise'), 'sets')} · Regenerace {byKind('recovery').length} záznamů</p>
-        <details><summary>Vývoj váhy u cviků</summary><NamedTrend entries={byKind('exercise')} metrics={[[ 'weight', 'Váha v kg' ]]} itemLabel="Cvik" /></details>
+        <p>Tréninky {byKind('training').length} · Série {knownSets.length ? sum(knownSets, 'sets') : 'nezapsány'} · Regenerace {byKind('recovery').length} záznamů</p>
+        <details><summary>Vývoj váhy u cviků</summary><NamedTrend entries={exercises.filter(({ values }) => typeof values.weight === 'number')} metrics={[[ 'weight', 'Váha v kg' ]]} itemLabel="Cvik" /></details>
         <details><summary>Vývoj tělesné hmotnosti</summary><Trend entries={byKind('bodyweight')} metric="weight" label="Tělesná hmotnost v kg" /></details>
       </>;
+    }
     case 'developer': {
-      const outputs = allEntries.filter((entry) => entry.kind === 'output');
-      const evidenced = new Set(outputs.map((entry) => entry.values.skill));
+      const outputs = allEntries.filter(({ kind }) => kind === 'output' || kind === 'milestone');
+      const evidenced = new Set(outputs.filter(({ values }) => values.status !== 'pending').map(({ values }) => values.skill));
       const complete = new Set<string>();
       return <>
         <p>Dokončené výstupy v období {byKind('output').length}</p>
@@ -89,11 +93,17 @@ export default function RealmStats({ id, entries, allEntries }: {
         <ul className="realm-history">{careerSkills.map((skill) => {
           const requirements = skill.requires.filter((needed) => !complete.has(needed));
           if (!requirements.length && evidenced.has(skill.value)) complete.add(skill.value);
-          const evidenceCount = outputs.filter(({ values }) => values.skill === skill.value).length;
-          return <li key={skill.value}><strong>{skill.label}</strong> · {evidenceCount} výstupů
+          const evidence = outputs.filter(({ values }) => values.skill === skill.value);
+          return <li key={skill.value}><strong>{skill.label}</strong>
             {requirements.length > 0 ? <span> · Předpoklady {requirements.map((needed) =>
               careerSkills.find((candidate) => candidate.value === needed)?.label).join(', ')}</span>
-              : complete.has(skill.value) ? <span> · Doloženo</span> : <span> · Připraveno k doložení</span>}
+              : complete.has(skill.value) ? <span> · Doloženo vlastním záznamem</span> : <span> · Zatím bez dokončené činnosti</span>}
+            {evidence.length > 0 && <ul>{evidence.map((entry) => <li key={entry.id}>
+              <Link to={`?focus=${entry.id}`}>{entry.title}</Link>
+              {entry.values.status === 'pending' && <span> · Čeká na ověření nebo dokončení</span>}
+              {entry.values.next && <span> · Další krok {entry.values.next}</span>}
+            </li>)}</ul>}
+            <div><Link to={`?new=milestone&skill=${skill.value}#zaznam`}>Přidat milník</Link></div>
           </li>;
         })}</ul>
       </>;

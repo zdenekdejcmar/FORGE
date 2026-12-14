@@ -129,7 +129,17 @@ export const realmEntries = pgTable('realm_entries', {
   title: text('title').notNull(),
   entryDate: date('entry_date').notNull(),
   values: jsonb('values').$type<Record<string, string | number>>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
 });
+
+export const treasuryEntries = pgTable('treasury_entries', {
+  userId: uuid('user_id').notNull().references(() => users.id),
+  id: uuid('id').notNull(),
+  data: jsonb('data').$type<Record<string, unknown>>(),
+  revision: integer('revision').notNull().default(1),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({ pk: primaryKey({ columns: [table.userId, table.id] }) }));
 
 export const characterEquipment = pgTable('character_equipment', {
   userId: uuid('user_id').notNull().references(() => users.id),

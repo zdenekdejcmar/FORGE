@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import MysticTracker from './MysticTracker';
 import { displayDate, WarriorSummary } from './WarriorPage';
 import RealmStats from './RealmStats';
+import Treasury from './Treasury';
 import { RockstarConnections } from './ConnectedRealms';
 import { usePrivacyMode } from '../journal/ForgeTools';
 import { ActionButton, ActionLink, Icon } from '../shell/ui';
@@ -52,16 +53,19 @@ function RealmJournal({ id, token }: { id: RealmId; token: string }) {
   const focus = params.get('focus');
   const requested = params.get('new');
   const linkedVideo = params.get('video');
+  const requestedSkill = params.get('skill');
   const projectDefaults: Record<string, string | undefined> = { video: linkedVideo ?? undefined, platform: 'youtube' };
   const [snapshot, setSnapshot] = useState<{ entries: RealmEntry[]; today: string }>();
   const [kind, setKind] = useState(() => realm.kinds.find(({key}) => key === requested)?.key ?? realm.kinds[0].key);
   const [edit, setEdit] = useState<RealmEntry>();
+  const [removing, setRemoving] = useState<string>();
   const [submissionId, setSubmissionId] = useState(() => crypto.randomUUID());
   const [period, setPeriod] = useState(() => focus ? 0 : 30);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saveError, setSaveError] = useState('');
   const [saved, setSaved] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   const [reload, setReload] = useState(0);
   const formHeading = useRef<HTMLHeadingElement>(null);
 
@@ -92,6 +96,7 @@ function RealmJournal({ id, token }: { id: RealmId; token: string }) {
   async function save(form: HTMLFormElement) {
     setBusy(true);
     setSaved(false);
+    setDeleted(false);
     setSaveError('');
     const data = new FormData(form);
     const values: RealmEntry['values'] = {};
@@ -117,6 +122,24 @@ function RealmJournal({ id, token }: { id: RealmId; token: string }) {
     }
   }
 
+  async function remove(entry: RealmEntry) {
+    setBusy(true);
+    setSaved(false);
+    setDeleted(false);
+    setSaveError('');
+    try {
+      await api.removeRealmEntry(token, id, entry.id);
+      setSnapshot((previous) => previous && { ...previous, entries: previous.entries.filter((row) => row.id !== entry.id) });
+      if (edit?.id === entry.id) setEdit(undefined);
+      setRemoving(undefined);
+      setDeleted(true);
+    } catch (failure) {
+      setSaveError(failure instanceof Error ? failure.message : 'Záznam se nepodařilo smazat.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!snapshot) return error
     ? <p role="alert">{error} <button onClick={() => setReload((count) => count + 1)}>Načíst znovu</button></p>
     : <p role="status">Načítám arénu…</p>;
@@ -135,13 +158,14 @@ function RealmJournal({ id, token }: { id: RealmId; token: string }) {
           <label>Typ záznamu<select value={kind} onChange={(event) => setKind(event.target.value)}>
             {realm.kinds.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
           </select></label>
-          <div className="realm-form-grid" key={edit?.id ?? (submissionId + kind + (linkedVideo ?? ''))}>
+          <div className="realm-form-grid" key={edit?.id ?? (submissionId + kind + (linkedVideo ?? '') + (requestedSkill ?? ''))}>
             <label>{kind === 'analytics' ? 'Název videa' : 'Název'}<input name="title" defaultValue={edit?.title} maxLength={160} required /></label>
+            {kind === 'milestone' && <p>Název se zobrazí v kronice. Použij obecný popis činnosti.</p>}
             <label>Datum<input name="date" type="date" min="0001-01-01" max={snapshot.today} defaultValue={edit?.entryDate ?? snapshot.today} required /></label>
             {fields.map((field) => <EntryField key={`${kind}:${field.key}`} field={field}
               value={edit?.kind === kind ? edit.values[field.key] :
                 id === 'rockstar' && kind === 'content' && linkedVideo ?
-                  projectDefaults[field.key] : undefined} />)}
+                  projectDefaults[field.key] : field.key === 'skill' ? requestedSkill ?? undefined : undefined} />)}
           </div>
           <ActionButton type="submit" primary>{busy ? 'Ukládám…' : 'Uložit záznam'}</ActionButton>
           {edit && <button type="button" onClick={() => { setEdit(undefined); setSaveError(''); }}>Zrušit úpravu</button>}
@@ -159,6 +183,8 @@ function RealmJournal({ id, token }: { id: RealmId; token: string }) {
     </section>
     <section className="panel">
       <h2>Historie</h2>
+      {deleted && <p role="status">Záznam smazán.</p>}
+      {removing && saveError && <p role="alert">{saveError}</p>}
       {!entries.length && <p>V tomto období nejsou žádné záznamy.</p>}
       <ul className="realm-history">{entries.map((entry) => {
         const entryKind = realm.kinds.find((option) => option.key === entry.kind);
@@ -177,6 +203,10 @@ function RealmJournal({ id, token }: { id: RealmId; token: string }) {
             setSaveError('');
             formHeading.current?.focus();
           }}>Upravit záznam</button>
+          {removing === entry.id ? <div className="living-actions">
+            <button type="button" disabled={busy} onClick={() => void remove(entry)}>Potvrdit smazání</button>
+            <button type="button" onClick={() => setRemoving(undefined)}>Zrušit</button>
+          </div> : <button type="button" disabled={busy} onClick={() => { setRemoving(entry.id); setSaveError(''); }}>Smazat záznam</button>}
         </details></li>;
       })}</ul>
     </section>
@@ -188,7 +218,7 @@ export default function RealmPage() {
   const { token, user } = useAuth();
   if (!realm || !realmIds.includes(realm as RealmId)) return <Navigate to="/arenas" replace />;
   if (!token || !user) return <p role="status">Načítám účet…</p>;
-  return <RealmScreen key={realm} id={realm as RealmId} token={token} userId={user.id} />;
+  return <RealmScreen key={`${user.id}:${realm}`} id={realm as RealmId} token={token} userId={user.id} />;
 }
 
 function RealmScreen({ id, token, userId }: { id: RealmId; token: string; userId: string }) {
@@ -201,16 +231,28 @@ function RealmScreen({ id, token, userId }: { id: RealmId; token: string; userId
     <header className="realm-hero">
       <img src={`/art/${id}.jpg`} alt="" />
       <div className="realm-hero-copy"><p className="dashboard-kicker"><Icon name={art.icon} /> {art.title}</p>
-        <h1>{realm.name}</h1><p>{realm.tagline}</p>
+        <h1>{id === 'sovereign' ? 'Sovereign Treasury' : realm.name}</h1><p>{realm.tagline}</p>
         {realm.private ? <ActionButton primary aria-expanded={open && !privacy} disabled={privacy} onClick={() => setOpen(!open)}>
           {open && !privacy ? 'Skrýt soukromý deník' : art.action}
-        </ActionButton> : <ActionLink primary to="#zaznam">{art.action}</ActionLink>}
+        </ActionButton> : <ActionLink primary to={id === 'warrior' ? '?new=training#zaznam' : '#zaznam'}>{art.action}</ActionLink>}
       </div>
     </header>
     {id === 'warrior' && <WarriorSummary token={token} userId={userId} />}
     {id === 'rockstar' && <RockstarConnections token={token} />}
     {id === 'mystic' && <MysticTracker token={token} />}
     {id === 'discipline' && <div className="panel living-actions"><Link to="/#daily-checkin-heading">Dnešní check-in</Link><Link to="/checkins">Historie check-inů</Link></div>}
-    {!privacy && (!realm.private || open) && <RealmJournal id={id} token={token} />}
+    {!privacy && (!realm.private || open) && (id === 'sovereign' ? <>
+      <Treasury token={token} />
+      <LegacySovereignJournal token={token} />
+    </> : <RealmJournal id={id} token={token} />)}
   </main>;
+}
+
+function LegacySovereignJournal({ token }: { token: string }) {
+  const [open, setOpen] = useState(false);
+  return <details className="panel" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>Dřívější finanční deník</summary>
+    <p>Tyto záznamy mají vlastní přehled podle měn.</p>
+    {open && <RealmJournal id="sovereign" token={token} />}
+  </details>;
 }

@@ -43,6 +43,10 @@ function LiftDetail({ lift, token, userId }: { lift: Lift; token: string; userId
   const [submissionId, setSubmissionId] = useState(() => crypto.randomUUID());
   const [notice, setNotice] = useState('');
   const query = useQuery({ queryKey: ['warrior', userId, lift], queryFn: () => api.warriorLift(token, lift) });
+  const baseline = useMutation({
+    mutationFn: (grams: number) => api.addBaseline(token, lift, grams),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['warrior', userId] }),
+  });
   useEffect(() => {
     if (focus && query.data?.some(({ id }) => id === focus)) document.getElementById(`performance-${focus}`)?.focus();
   }, [focus, query.data]);
@@ -90,6 +94,17 @@ function LiftDetail({ lift, token, userId }: { lift: Lift; token: string; userId
       </form>
       {notice && <p role="status">{notice}</p>}
       {save.isError && <p role="alert">{save.error.message}</p>}
+      {query.data?.length === 0 && <details>
+        <summary>Zapsat dřívější rekord bez data</summary>
+        <form className="living-form" onSubmit={(event) => {
+          event.preventDefault();
+          baseline.mutate(Math.round(Number(new FormData(event.currentTarget).get('baselineKg')) * 1000));
+        }}>
+          <label>Potvrzený rekord v kg<input name="baselineKg" type="number" min="0.001" max="1000" step="0.001" required /></label>
+          <button type="submit" disabled={baseline.isPending}>Uložit dřívější rekord</button>
+          {baseline.isError && <p role="alert">{baseline.error.message}</p>}
+        </form>
+      </details>}
     </section>
     <section className="panel">
       <h2>Historie výkonů</h2>

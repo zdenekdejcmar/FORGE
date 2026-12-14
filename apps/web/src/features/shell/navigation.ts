@@ -21,7 +21,7 @@ export const quickActions = [
   { title: 'Nový quest', path: '/quests?new=1', icon: 'quest' },
   { title: 'Denní check-in', path: '/#daily-checkin-heading', icon: 'check' },
   { title: 'Zapsat silový výkon', path: '/warrior/bench#vykon', icon: 'weight' },
-  { title: 'Zaznamenat trénink', path: '/realms/warrior?new=exercise#zaznam', icon: 'arena' },
+  { title: 'Zaznamenat trénink', path: '/realms/warrior?new=training#zaznam', icon: 'arena' },
   { title: 'Zapsat sen', path: '/realms/mystic?new=dream', icon: 'moon' },
   { title: 'Přidat reflexi', path: '/journal?open=private#denik', icon: 'journal' },
   { title: 'Zaznamenat výdaj', path: '/realms/sovereign?new=expense', icon: 'inventory' },

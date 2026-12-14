@@ -16,6 +16,13 @@ export const careerSkills = [
   { value: 'testing', label: 'Testování', requires: ['programming'] },
   { value: 'api', label: 'API integrace', requires: ['programming'] },
   { value: 'automation', label: 'Automatizace', requires: ['testing', 'api'] },
+  { value: 'logs', label: 'Analýza logů', requires: [] },
+  { value: 'backend', label: 'Backendová diagnostika', requires: [] },
+  { value: 'ai', label: 'AI engineering', requires: [] },
+  { value: 'security', label: 'Security Awareness', requires: [] },
+  { value: 'communication', label: 'Profesní komunikace', requires: [] },
+  { value: 'networking', label: 'Spolupráce napříč rolemi', requires: [] },
+  { value: 'strategy', label: 'Strategické myšlení', requires: [] },
 ] as const;
 
 export const realmIds = ['mystic', 'warrior', 'developer', 'rockstar', 'sovereign', 'discipline'] as const;
@@ -36,9 +43,12 @@ export const realms: Record<RealmId, Realm> = {
   ] },
   warrior: { name: 'Warrior', tagline: 'Trénink, rekordy a regenerace', accent: '#efb178', private: false, kinds: [
     { key: 'exercise', label: 'Tréninkový cvik', fields: [
-      { key: 'sets', label: 'Série', type: 'number', min: 1, max: 100, step: 1, required: true },
-      { key: 'reps', label: 'Opakování v sérii', type: 'number', min: 1, max: 1000, step: 1, required: true },
-      { key: 'weight', label: 'Váha v kg', type: 'number', min: 0, max: 1000, step: 0.001, required: true }, note,
+      { key: 'sets', label: 'Série', type: 'number', min: 1, max: 100, step: 1 },
+      { key: 'reps', label: 'Opakování v sérii', type: 'number', min: 1, max: 1000, step: 1 },
+      { key: 'weight', label: 'Váha v kg', type: 'number', min: 0, max: 1000, step: 0.001 }, note,
+    ] },
+    { key: 'training', label: 'Trénink', fields: [
+      { key: 'exercises', label: 'Cviky a zátěže', type: 'note' }, note,
     ] },
     { key: 'bodyweight', label: 'Tělesná hmotnost', fields: [
       { key: 'weight', label: 'Hmotnost v kg', type: 'number', min: 1, max: 1000, step: 0.001, required: true },
@@ -49,6 +59,15 @@ export const realms: Record<RealmId, Realm> = {
     { key: 'output', label: 'Dokončený výstup', fields: [
       { key: 'skill', label: 'Kompetence', type: 'select', options: careerSkills, required: true },
       { key: 'evidence', label: 'Co bylo dokončeno nebo kde je výstup', type: 'note', required: true },
+    ] },
+    { key: 'milestone', label: 'Profesní milník', fields: [
+      { key: 'skill', label: 'Kompetence', type: 'select', options: careerSkills, required: true },
+      { key: 'status', label: 'Stav', type: 'select', required: true, options: [
+        { value: 'reported', label: 'Vlastní záznam dokončené činnosti' },
+        { value: 'pending', label: 'Čeká na ověření nebo dokončení' },
+      ] },
+      { key: 'evidence', label: 'Jak činnost souvisí s kompetencí', type: 'note', required: true },
+      { key: 'next', label: 'Další krok', type: 'text' },
     ] },
     { key: 'project', label: 'Osobní projekt', fields: [note] },
     { key: 'career', label: 'Profesní cíl', fields: [note] },
@@ -92,6 +111,7 @@ export const realms: Record<RealmId, Realm> = {
     { key: 'order', label: 'Pořádek', fields: [note] },
     { key: 'routine', label: 'Rutina a režim', fields: [note] },
     { key: 'commitment', label: 'Osobní závazek', fields: [note] },
+    { key: 'milestone', label: 'Osobní milník v kronice', fields: [note] },
   ] },
 };
 

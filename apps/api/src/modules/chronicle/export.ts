@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   arenas, attributes, campaignSettings, characterEquipment, characterEras, characters, dailyCheckins, dailyHuntSections, fairEnemies, journalEntries,
@@ -20,7 +20,7 @@ function exportAccount(db: FastifyInstance['db'], userId: string, privateData: b
       tx.select().from(dailyCheckins).where(eq(dailyCheckins.userId, userId)),
       tx.select().from(warriorPerformances).where(eq(warriorPerformances.userId, userId)),
       tx.select().from(warriorRecords).where(eq(warriorRecords.userId, userId)),
-      tx.select().from(realmEntries).where(and(eq(realmEntries.userId, userId),
+      tx.select().from(realmEntries).where(and(eq(realmEntries.userId, userId), isNull(realmEntries.deletedAt),
         privateData ? undefined : inArray(realmEntries.realm, ['developer', 'rockstar', 'warrior', 'discipline']))),
       tx.select({ slot: characterEquipment.slot, itemId: characterEquipment.itemId }).from(characterEquipment)
         .where(eq(characterEquipment.userId, userId)),

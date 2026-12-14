@@ -54,12 +54,21 @@ async function diagnose() {
         to_regclass('public.character_eras') is not null as identity,
         to_regclass('public.realm_connections') is not null as connected_realms,
         to_regclass('public.daily_hunt_sections') is not null and to_regclass('public.personal_world_arenas') is not null as living_world,
-        exists(select 1 from pg_constraint where conrelid=to_regclass('public.character_equipment') and conname='character_equipment_kingdom_slot_check') as living_kingdom
+        exists(select 1 from pg_constraint where conrelid=to_regclass('public.character_equipment') and conname='character_equipment_kingdom_slot_check') as living_kingdom,
+        to_regclass('public.treasury_entries') is not null as treasury,
+        (select count(*) = 2 from information_schema.columns where table_schema='public' and table_name='realm_entries'
+          and column_name in ('created_at', 'deleted_at')) as realm_history
     `);
     if (!schema.core || !schema.campaign) {
       console.error(schema.core
         ? 'PostgreSQL odpovídá. Na ověřené databázi chybí migrace kampaně. Spusťte pnpm db:migrate --campaign-only.'
         : 'PostgreSQL odpovídá. Ověřte v .env vybranou databázi před spuštěním pnpm db:migrate.');
+      process.exitCode = 1;
+      return;
+    }
+    if (!schema.treasury || !schema.realm_history) {
+      if (!schema.treasury) console.error('Chybí schéma Treasury. Po záloze spusťte pnpm db:migrate --treasury-only.');
+      if (!schema.realm_history) console.error('Chybí historie záznamů arén. Po záloze spusťte pnpm db:migrate --realm-history-only.');
       process.exitCode = 1;
       return;
     }

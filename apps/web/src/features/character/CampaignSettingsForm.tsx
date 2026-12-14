@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { DAILY_DOMAINS, type CampaignSettings } from '@forge/domain';
+import { DAILY_DOMAINS, type CampaignSettings, type CampaignView } from '@forge/domain';
 import { api } from '../../lib/api';
 import { checkinLabels } from './checkin-labels';
 
 export default function CampaignSettingsForm({ settings, token, userId, expanded }: {
-  settings: CampaignSettings;
+  settings: CampaignView;
   token: string;
   userId: string;
   expanded?: boolean;
@@ -19,7 +19,7 @@ export default function CampaignSettingsForm({ settings, token, userId, expanded
   const [timeZone, setTimeZone] = useState(settings.timeZone);
   const [favorites, setFavorites] = useState(settings.favoriteDomains);
   const save = useMutation({
-    mutationFn: (payload: CampaignSettings) => api.saveCampaign(token, payload),
+    mutationFn: (payload: CampaignSettings) => api.saveCampaign(token, payload, Boolean(settings.azure)),
     onSuccess: async (result) => {
       qc.setQueryData(['campaign-settings', userId], result);
       if (result.timeZone !== settings.timeZone) {
@@ -49,6 +49,7 @@ export default function CampaignSettingsForm({ settings, token, userId, expanded
           <label>Časové pásmo check-inu<input value={timeZone} onChange={(event) => setTimeZone(event.target.value)} list="campaign-zones" required maxLength={64} /></label>
           <datalist id="campaign-zones"><option value="Europe/Prague" /><option value="UTC" /><option value="America/Los_Angeles" /></datalist>
           <label>Motiv<select value={themeKey} onChange={(event) => setThemeKey(event.target.value as CampaignSettings['themeKey'])}>
+            <option value="azure-dragon">Azure Dragon</option>
             <option value="obsidian-dragon">Obsidian Dragon</option>
             <option value="classic">Klasický FORGE</option>
           </select></label>

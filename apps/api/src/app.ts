@@ -9,6 +9,7 @@ import weeklyRaidRoutes from './modules/hunt/weekly-raids.js';
 import personalRoutes from './modules/hunt/personal-routes.js';
 import wowRoutes from './modules/wow/routes.js';
 import warriorRoutes from './modules/warrior/routes.js';
+import treasuryRoutes from './modules/realms/treasury.js';
 import mysticRoutes from './modules/mystic/routes.js';
 import realmRoutes from './modules/realms/routes.js';
 import chronicleRoutes from './modules/chronicle/routes.js';
@@ -71,6 +72,7 @@ export async function buildApp(connectedRealmOptions?: ConnectedRealmOptions) {
 
   app.register(campaignRoutes, { prefix: '/me' });
   app.register(warriorRoutes, { prefix: '/warrior' });
+  app.register(treasuryRoutes, { prefix: '/private/treasury' });
   app.register(mysticRoutes, { prefix: '/private/mystic' });
   app.register(realmRoutes, { prefix: '/realms', private: false });
   app.register(realmRoutes, { prefix: '/private/realms', private: true });

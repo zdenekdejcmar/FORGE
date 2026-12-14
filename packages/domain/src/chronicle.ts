@@ -1,4 +1,4 @@
-export const chronicleKinds = ['quest', 'xp', 'record', 'opponent', 'checkin', 'era'] as const;
+export const chronicleKinds = ['quest', 'xp', 'record', 'opponent', 'checkin', 'era', 'career', 'milestone'] as const;
 export const chroniclePeriods = ['today', 'week', 'all'] as const;
 export type ChronicleKind = typeof chronicleKinds[number];
 export type ChroniclePeriod = typeof chroniclePeriods[number];
@@ -7,6 +7,7 @@ export type ChronicleEvent = {
   id: string;
   kind: ChronicleKind;
   occurredAt: string;
+  recordedAt?: string | null;
   day: string;
   arenaId: string | null;
   label: string | null;

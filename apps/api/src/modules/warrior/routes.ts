@@ -62,6 +62,20 @@ const warriorRoutes: FastifyPluginAsync = async (app) => {
       .orderBy(warriorPerformances.performedOn, warriorPerformances.id);
   });
 
+  app.post('/baseline', async (request) => {
+    const data = z.object({ lift: z.enum(lifts), grams: performanceInput.shape.grams }).strict().parse(request.body);
+    const userId = request.user!.id;
+    return app.db.transaction(async (tx) => {
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
+      const [existing] = await tx.select(performanceFields).from(warriorPerformances)
+        .where(and(eq(warriorPerformances.userId, userId), eq(warriorPerformances.lift, data.lift)))
+        .orderBy(desc(warriorPerformances.grams)).limit(1);
+      if (existing) return existing;
+      const [saved] = await tx.insert(warriorPerformances).values({ ...data, userId, baseline: true }).returning(performanceFields);
+      return saved;
+    });
+  });
+
   app.post('/performances', async (request, reply) => {
     const data = newPerformance.parse(request.body);
     const userId = request.user!.id;

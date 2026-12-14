@@ -1,8 +1,9 @@
-import type { CampaignSettings, CheckinInput, ConnectedProvider, ConnectionView, DailyState, LiveConnectionMetrics } from '@forge/domain';
+import type { CampaignSettings, CampaignView, CheckinInput, ConnectedProvider, ConnectionView, DailyState, LiveConnectionMetrics } from '@forge/domain';
 import type { BossEncounter, BossStage, EveningExecution, HuntDay, HuntHistory, HuntStored, MorningSummary, MorningVision, WeeklyRaid } from '@forge/domain';
 import type { FeaturedHearthstoneCard } from '@forge/validation';
 import type { AchievementDefinition, PersonalAchievement } from '@forge/domain';
 import type { RaidChange, RaidDefinition, RaidRun } from '@forge/domain';
+import type { TreasuryEntry, TreasuryInput, TreasuryView } from '@forge/domain';
 import { realms, type ChronicleKind, type ChroniclePage, type ChroniclePeriod, type EquipmentSlot, type Inventory, type Lift, type RealmEntry, type RealmId, type SearchResult } from '@forge/domain';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001').replace(/\/+$/, '');
@@ -200,7 +201,22 @@ export const api = {
     request<RealmEntry>(realmPath(realm), { method: 'POST', body: JSON.stringify({ id, entry }) }, token),
   editRealmEntry: (token: string, realm: RealmId, id: string, entry: Omit<RealmEntry, 'id'>) =>
     request<RealmEntry>(`${realmPath(realm)}/${id}`, { method: 'PUT', body: JSON.stringify(entry) }, token),
+  removeRealmEntry: (token: string, realm: RealmId, id: string) =>
+    request<void>(`${realmPath(realm)}/${id}`, { method: 'DELETE' }, token),
   warriorSummary: (token: string) => request<WarriorSummary>('/warrior/summary', {}, token),
+  treasury: (token: string, signal: AbortSignal) => request<TreasuryView>('/private/treasury', { signal, cache: 'no-store' }, token),
+  addTreasuryEntry: (token: string, id: string, entry: TreasuryInput) => request<TreasuryEntry>('/private/treasury/entries', {
+    method: 'POST', body: JSON.stringify({ id, entry }),
+  }, token),
+  editTreasuryEntry: (token: string, { id, revision }: TreasuryEntry, entry: TreasuryInput) => request<TreasuryEntry>(`/private/treasury/entries/${id}`, {
+    method: 'PUT', body: JSON.stringify({ revision, entry }),
+  }, token),
+  removeTreasuryEntry: (token: string, { id, revision }: TreasuryEntry) => request<void>(`/private/treasury/entries/${id}`, {
+    method: 'DELETE', body: JSON.stringify({ revision }),
+  }, token),
+  addBaseline: (token: string, lift: Lift, grams: number) => request<Performance>('/warrior/baseline', {
+    method: 'POST', body: JSON.stringify({ lift, grams }),
+  }, token),
   warriorRecords: (token: string) => request<WarriorRecord[]>('/warrior/records', {}, token),
   warriorLift: (token: string, lift: Lift) => request<Performance[]>(`/warrior/lifts/${lift}`, {}, token),
   addPerformance: (token: string, payload: { id: string; lift: Lift; grams: number; performedOn: string }) =>
@@ -215,8 +231,11 @@ export const api = {
     request<MysticSnapshot>('/private/mystic/tracker/reset', { method: 'POST', body: JSON.stringify(payload), cache: 'no-store' }, token),
   getHearthstoneCard: (token: string) => request<FeaturedHearthstoneCard>('/hearthstone/featured-card', {}, token),
   refreshHearthstoneCard: (token: string) => request<FeaturedHearthstoneCard>('/hearthstone/refresh', { method: 'POST' }, token),
-  getCampaign: (token: string) => request<CampaignSettings>('/me/life-phase', {}, token),
-  saveCampaign: (token: string, payload: CampaignSettings) => request<CampaignSettings>('/me/life-phase', { method: 'PUT', body: JSON.stringify(payload) }, token),
+  getCampaign: (token: string) => request<CampaignView>('/me/life-phase', {}, token),
+  saveCampaign: (token: string, payload: CampaignSettings, azureApplied: boolean) => request<CampaignView>('/me/life-phase', { method: 'PUT', body: JSON.stringify({ ...payload, azureApplied }) }, token),
+  ascendAzure: (token: string, activeEraId: string | null, adoptDisplayName: boolean) => request<CampaignView>('/me/life-phase/azure', {
+    method: 'POST', body: JSON.stringify({ activeEraId, adoptDisplayName }),
+  }, token),
   register: (payload: { email: string; password: string }) => request<{ token: string; user: User }>('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   login: (payload: { email: string; password: string }) => request<{ token: string; user: User }>('/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
   me: (token: string) => request<{ user: User }>('/auth/me', { method: 'GET' }, token),

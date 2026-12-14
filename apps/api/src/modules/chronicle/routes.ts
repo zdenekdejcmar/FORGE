@@ -29,7 +29,7 @@ const chronicleRoutes: FastifyPluginAsync = async (app) => {
       events: ChronicleEvent[];
       summary: ChroniclePage['summary'];
     }>(sql`
-      WITH timeline(id, kind, occurred_at, arena_id, label, detail, amount) AS (
+      WITH core(id, kind, occurred_at, arena_id, label, detail, amount) AS (
         SELECT id, 'xp', created_at, arena_id, NULL, source_type, amount FROM xp_transactions WHERE user_id = ${userId}
         UNION ALL
         SELECT id, 'quest', COALESCE(completed_at, updated_at, created_at), arena_id, title, status, NULL FROM quests WHERE user_id = ${userId}
@@ -47,9 +47,17 @@ const chronicleRoutes: FastifyPluginAsync = async (app) => {
         UNION ALL
         SELECT id, 'era', starts_on::timestamp AT TIME ZONE ${zone}, NULL, name, NULL, NULL FROM character_eras
           WHERE user_id = ${userId} AND starts_on IS NOT NULL
+      ), timeline AS (
+        SELECT core.*, NULL::timestamptz AS recorded_at FROM core
+        UNION ALL
+        SELECT id, CASE WHEN realm = 'developer' THEN 'career' ELSE 'milestone' END,
+          entry_date::timestamp AT TIME ZONE ${zone}, NULL, title, "values"->>'status', NULL, created_at
+        FROM realm_entries
+        WHERE user_id = ${userId} AND deleted_at IS NULL
+          AND ((realm = 'developer' AND kind IN ('output', 'milestone')) OR (realm = 'discipline' AND kind = 'milestone'))
       ), filtered AS (
         SELECT id, kind, occurred_at AS "occurredAt", (occurred_at AT TIME ZONE ${zone})::date::text AS day,
-          arena_id AS "arenaId", label, detail, amount
+          arena_id AS "arenaId", label, detail, amount, recorded_at AS "recordedAt"
         FROM timeline
         WHERE true
           ${start ? sql`AND (occurred_at AT TIME ZONE ${zone})::date >= ${start}::date` : sql``}
@@ -90,7 +98,7 @@ const chronicleRoutes: FastifyPluginAsync = async (app) => {
         SELECT id, 'arena', name, NULL FROM arenas WHERE user_id = ${userId} AND deleted_at IS NULL
         UNION ALL
         SELECT id, 'entry', title, realm FROM realm_entries
-          WHERE NOT ${screenShare} AND user_id = ${userId} AND realm IN ('developer', 'rockstar')
+          WHERE NOT ${screenShare} AND user_id = ${userId} AND deleted_at IS NULL AND realm IN ('developer', 'rockstar')
         UNION ALL
         SELECT performance_id, 'record',
           CASE lift WHEN 'bench' THEN 'Bench press' WHEN 'squat' THEN 'Squat' WHEN 'deadlift' THEN 'Deadlift' END,

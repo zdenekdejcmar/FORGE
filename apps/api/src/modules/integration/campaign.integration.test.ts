@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, expect, it } from 'vitest';
-import { calendarDay, defaultCampaign } from '../../../../../packages/domain/src/campaign.js';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { azurePhase, calendarDay, defaultCampaign } from '../../../../../packages/domain/src/campaign.js';
 import { buildApp } from '../../app.js';
 
 let app: Awaited<ReturnType<typeof buildApp>>;
@@ -17,7 +17,7 @@ async function account() {
   const character = await app.inject({ method: 'POST', url: '/character', headers, payload: { name: 'Test character' } });
   expect(character.statusCode).toBe(201);
 
-  return (method: 'GET' | 'PUT' | 'POST', url: string, payload?: object) =>
+  return (method: 'GET' | 'PUT' | 'POST' | 'DELETE', url: string, payload?: object) =>
     app.inject({ method, url, headers, payload });
 }
 
@@ -33,6 +33,133 @@ it('persists campaign settings for the authenticated owner and validates calenda
   expect((await owner('PUT', '/me/life-phase', preferences)).statusCode).toBe(200);
   expect((await owner('GET', '/me/life-phase')).json()).toEqual(preferences);
   expect((await visitor('GET', '/me/life-phase')).json()).toEqual(defaultCampaign);
+});
+
+it('archives the original era and campaign on concurrent Azure requests without touching character progression', async () => {
+  const owner = await account();
+  const visitor = await account();
+  const oldPhase = { name: 'Obsidian Dragon', startsOn: '2026-03-01', checkpointOn: '2026-03-12' };
+  await owner('PUT', '/me/life-phase', { ...defaultCampaign, phase: oldPhase, timeZone: 'UTC', hearthstoneEnabled: false });
+  const created = await owner('PUT', '/character/eras/', { ...oldPhase, activeId: null, mode: 'start', motto: null,
+    reflection: 'Fixture reflection', checkpointOn: undefined });
+  expect(created.statusCode).toBe(200);
+  const arena = await owner('POST', '/arenas', { name: 'Evolution QA', slug: 'evolution-qa' });
+  const quest = await owner('POST', '/quests', { arenaId: arena.json().id, title: 'Recorded progress', type: 'MAIN', difficulty: 'NORMAL', xpReward: 500 });
+  expect((await owner('POST', `/quests/${quest.json().id}/complete`)).statusCode).toBe(200);
+  expect((await owner('PUT', '/inventory/title', { itemId: 'forge-warden' })).statusCode).toBe(204);
+  const mystic = '/private/mystic/tracker';
+  const frozen = '2026-12-13T21:00:00Z';
+  const before = await Promise.all(['/character', '/progress/character', '/inventory'].map(async (url) => (await owner('GET', url)).body));
+  vi.setSystemTime(new Date('2026-12-13T23:00:00Z'));
+  try {
+    const period = await owner('PUT', `${mystic}/start`, { id: randomUUID(), startedAt: frozen, previousStartedAt: null });
+    expect(period.statusCode).toBe(200);
+    const activeEraId = created.json().id;
+    expect((await owner('POST', '/me/life-phase/azure', { activeEraId: randomUUID() })).statusCode).toBe(409);
+    const transition = () => owner('POST', '/me/life-phase/azure', { activeEraId });
+    const [first, retry] = await Promise.all([transition(), transition()]);
+    expect(first.statusCode).toBe(200);
+    expect(retry.json()).toEqual(first.json());
+    expect(first.json()).toMatchObject({ phase: azurePhase, themeKey: 'azure-dragon',
+      azure: { previousPhase: oldPhase }, timeZone: 'UTC', hearthstoneEnabled: false });
+    expect((await owner('PUT', '/me/life-phase', { ...defaultCampaign, azureApplied: false })).statusCode).toBe(409);
+    const eras = (await owner('GET', '/character/eras/private')).json();
+    expect(eras).toHaveLength(2);
+    expect(eras).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: activeEraId, startsOn: oldPhase.startsOn, endsOn: azurePhase.startsOn, reflection: 'Fixture reflection' }),
+      expect.objectContaining({ name: azurePhase.name, startsOn: azurePhase.startsOn, endsOn: null }),
+    ]));
+    expect((await visitor('GET', '/me/life-phase')).json()).toEqual(defaultCampaign);
+    const mysticAfter = (await owner('POST', `${mystic}/reveal`)).json();
+    expect(mysticAfter.active).toEqual(period.json().active);
+    expect(mysticAfter.history).toEqual(period.json().history);
+  } finally {
+    vi.useRealTimers();
+  }
+  const after = await Promise.all(['/character', '/progress/character', '/inventory'].map(async (url) => (await owner('GET', url)).body));
+  expect(after).toEqual(before);
+});
+
+it('keeps new Treasury amounts private and applies recorded movements after the latest checkpoint', async () => {
+  const owner = await account();
+  const visitor = await account();
+  const base = { day: '2025-01-03', category: 'food', assigned: null, confirmed: false };
+  const balance = { ...base, kind: 'checkpoint', title: 'Synthetic opening', day: '2025-01-02', amount: 4510 };
+  const first = randomUUID();
+  const expense = { ...base, kind: 'expense', title: 'Synthetic expense', amount: 11, confirmed: true };
+  const add = (id: string, entry: object) => owner('POST', '/private/treasury/entries', { id, entry });
+  const view = () => owner('GET', '/private/treasury');
+  expect((await app.inject('/private/treasury')).statusCode).toBe(401);
+  expect((await view()).json().estimate).toBeNull();
+  expect((await add(first, balance)).statusCode).toBe(201);
+  const expenseId = randomUUID();
+  const results = await Promise.all([add(expenseId, expense), add(expenseId, expense)]);
+  expect(results.map((response) => response.statusCode).sort()).toEqual([200, 201]);
+  expect((await add(randomUUID(), { ...expense, day: balance.day })).statusCode).toBe(201);
+  expect((await add(randomUUID(), { ...base, kind: 'plan', title: 'Unconfirmed plan', amount: null })).statusCode).toBe(201);
+  expect((await add(randomUUID(), { ...base, kind: 'fund', title: 'Synthetic target', amount: 2200, assigned: 400 })).statusCode).toBe(201);
+  const overview = await view();
+  expect(overview.headers['cache-control']).toBe('no-store');
+  expect(overview.json().estimate).toEqual({ checkpointId: first, halere: '4499', unconfirmed: 1 });
+  expect(overview.json().entries).toContainEqual(expect.objectContaining({ kind: 'plan', amount: null }));
+  expect((await visitor('GET', '/private/treasury')).json().entries).toEqual([]);
+  expect((await visitor('PUT', `/private/treasury/entries/${expenseId}`, { entry: expense, revision: 1 })).statusCode).toBe(404);
+  expect((await visitor('DELETE', `/private/treasury/entries/${expenseId}`, { revision: 1 })).statusCode).toBe(404);
+  const edited = await owner('PUT', `/private/treasury/entries/${expenseId}`, { entry: { ...expense, amount: 12 }, revision: 1 });
+  expect(edited.json()).toMatchObject({ amount: 12, revision: 2 });
+  expect((await view()).json().estimate.halere).toBe('4498');
+  expect((await owner('DELETE', `/private/treasury/entries/${expenseId}`, { revision: 2 })).statusCode).toBe(204);
+  expect((await add(expenseId, expense)).statusCode).toBe(409);
+  expect((await view()).json().estimate.halere).toBe('4510');
+  const newCheckpoint = randomUUID();
+  expect((await add(newCheckpoint, { ...balance, day: '2025-01-03', amount: 9234 })).statusCode).toBe(201);
+  expect((await view()).json().estimate).toMatchObject({ halere: '9234', checkpointId: newCheckpoint });
+  expect((await owner('GET', '/progress/character')).json().totalXp).toBe(0);
+  expect((await owner('GET', '/chronicle/export')).body).not.toContain('Synthetic opening');
+});
+
+it('keeps optional training data, career evidence and private Mystic notes in their original journals', async () => {
+  const owner = await account();
+  const visitor = await account();
+  const lift = await owner('POST', '/warrior/baseline', { lift: 'deadlift', grams: 140000 });
+  expect(lift.statusCode).toBe(200);
+  expect((await owner('POST', '/warrior/baseline', { lift: 'deadlift', grams: 99000 })).json()).toEqual(lift.json());
+  const date = '2025-02-01';
+  const liftId = randomUUID();
+  const training = { kind: 'exercise', title: 'Deadlift QA', entryDate: date, values: { weight: 85 } };
+  const warrior = '/realms/warrior/entries';
+  expect((await owner('POST', warrior, { id: liftId, entry: training })).statusCode).toBe(201);
+  expect((await owner('GET', warrior)).json().entries[0]).toMatchObject({ id: liftId, values: { weight: 85 } });
+  expect((await owner('GET', warrior)).json().entries[0].values).toEqual({ weight: 85 });
+  expect((await owner('GET', '/warrior/summary')).json().records.deadlift.grams).toBe(140000);
+  expect((await owner('PUT', `${warrior}/${liftId}`, { ...training, values: { note: 'Fixture technique' } })).statusCode).toBe(200);
+  expect((await visitor('DELETE', `${warrior}/${liftId}`)).statusCode).toBe(404);
+  expect((await owner('DELETE', `${warrior}/${liftId}`)).statusCode).toBe(204);
+  expect((await owner('POST', warrior, { id: liftId, entry: training })).statusCode).toBe(409);
+  expect((await owner('GET', warrior)).json().entries).toEqual([]);
+
+  const id = randomUUID();
+  const careerEntry = { kind: 'milestone', entryDate: date, title: 'Fixture capability',
+    values: { skill: 'logs', status: 'pending', evidence: 'Fixture evidence stays at the source.', next: 'Review' } };
+  const careerRequest = { id, entry: careerEntry };
+  expect((await owner('POST', '/realms/developer/entries', careerRequest)).statusCode).toBe(201);
+  expect((await owner('POST', '/realms/developer/entries', careerRequest)).statusCode).toBe(200);
+  const career = (await owner('GET', '/chronicle?period=all&kind=career')).json();
+  expect(career.events).toEqual([expect.objectContaining({ id, day: date, detail: 'pending', recordedAt: expect.any(String), amount: null })]);
+  expect(JSON.stringify(career)).not.toContain(careerEntry.values.evidence);
+  expect((await visitor('GET', '/chronicle?period=all&kind=career')).json().events).toEqual([]);
+
+  const note = { id: randomUUID(), entry: { kind: 'reflection', entryDate: date, title: 'Fixture private reflection',
+    values: { note: 'Explicit private text.' } } };
+  const mystic = '/private/realms/mystic/entries';
+  expect((await owner('POST', mystic, note)).statusCode).toBe(201);
+  expect((await owner('GET', mystic)).headers['cache-control']).toBe('no-store');
+  expect((await owner('GET', '/chronicle?period=all')).body).not.toContain(note.entry.title);
+  expect((await owner('GET', '/chronicle/export')).body).not.toContain(note.entry.title);
+  expect((await owner('PUT', `${mystic}/${note.id}`, { ...note.entry, values: { note: 'Updated explicitly.' } })).statusCode).toBe(200);
+  expect((await owner('DELETE', `${mystic}/${note.id}`)).statusCode).toBe(204);
+  expect((await owner('GET', mystic)).json().entries).toEqual([]);
+  expect((await owner('GET', '/progress/character')).json().totalXp).toBe(0);
 });
 
 it('upserts a single local day without XP and rejects a different owner’s quest links', async () => {

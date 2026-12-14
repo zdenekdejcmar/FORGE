@@ -10,6 +10,8 @@ import { ascensionHuntMigration } from './migrations/010-ascension-hunt.js';
 import { huntEncountersMigration } from './migrations/011-hunt-encounters.js';
 import { weeklyRaidMigration } from './migrations/012-weekly-raids.js';
 import { personalAchievementsMigration } from './migrations/013-personal-achievements.js';
+import { treasuryMigration } from './migrations/014-treasury.js';
+import { realmHistoryMigration } from './migrations/015-realm-history.js';
 import { defaultDatabaseUrl, forgeEnvironment } from './environment.js';
 import { Client } from 'pg';
 
@@ -269,7 +271,11 @@ CREATE INDEX IF NOT EXISTS idx_xp_transactions_quest
 
 async function main() {
   await client.connect();
-  if (process.argv.includes('--ascension-hunt-only')) {
+  if (process.argv.includes('--treasury-only')) {
+    await client.query(treasuryMigration);
+  } else if (process.argv.includes('--realm-history-only')) {
+    await client.query(realmHistoryMigration);
+  } else if (process.argv.includes('--ascension-hunt-only')) {
     await client.query(ascensionHuntMigration);
   } else if (process.argv.includes('--hunt-encounters-only')) {
     await client.query(huntEncountersMigration);
@@ -306,6 +312,8 @@ async function main() {
       await client.query(huntEncountersMigration);
       await client.query(weeklyRaidMigration);
       await client.query(personalAchievementsMigration);
+      await client.query(treasuryMigration);
+      await client.query(realmHistoryMigration);
     }
   }
   console.log('Migrations applied.');

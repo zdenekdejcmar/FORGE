@@ -12,6 +12,7 @@ import { Icon } from '../shell/ui';
 
 const labels: Record<ChronicleKind, string> = {
   quest: 'Quest', xp: 'XP', record: 'Silový rekord', opponent: 'Protivník', checkin: 'Check-in', era:'Éra',
+  career: 'Profesní milník', milestone: 'Osobní milník',
 };
 const details: Record<string, string> = {
   ACTIVE: 'Aktivní', COMPLETED: 'Dokončený', ABANDONED: 'Opuštěný', DRAFT: 'Koncept',
@@ -19,7 +20,9 @@ const details: Record<string, string> = {
   REBIRTH: 'Zrození', MOMENTUM: 'Momentum', FAIR_ENEMY: 'Protivník', RECOVERY: 'Regenerace',
 };
 
-function eventText(event: ChronicleEvent) {
+const recordedDate = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeStyle: 'short' });
+
+function eventText(event: ChronicleEvent, privacyMode: boolean) {
   if (event.kind === 'record') {
     const lift = event.label as Lift;
     const text = `Nový rekord · ${liftNames[lift]} · ${kilograms(event.amount!)}`;
@@ -29,6 +32,14 @@ function eventText(event: ChronicleEvent) {
   if (event.kind === 'xp') return <><strong>{event.amount! >= 0 ? '+' : ''}{event.amount} XP</strong><small>{details[event.detail ?? '']}</small></>;
   if (event.kind === 'checkin') return <Link to="/checkins">Uzavřený den</Link>;
   if (event.kind === 'era') return <Link to="/character">Začátek éry · {event.label}</Link>;
+  if (event.kind === 'career' || event.kind === 'milestone') {
+    if (privacyMode) return <strong>{labels[event.kind]}</strong>;
+    const realm = event.kind === 'career' ? 'developer' : 'discipline';
+    return <><Link to={`/realms/${realm}?focus=${event.id}`}>{event.label}</Link>
+      <small>{event.detail === 'pending' ? 'Čeká na ověření nebo dokončení' : 'Vlastní záznam'}
+        {event.recordedAt && <> · Uloženo <time dateTime={event.recordedAt}>{recordedDate.format(new Date(event.recordedAt))}</time></>}</small>
+    </>;
+  }
   return <strong>Protivník poražen</strong>;
 }
 
@@ -156,7 +167,7 @@ export default function ChroniclePage() {
       <div className="chronicle-days">{[...days].map(([day,group]) => <section className="chronicle-day" key={day} aria-label={displayDate(day)}>
         <h3><span aria-hidden="true"><Icon name="brand" size={19}/></span><time dateTime={day}>{displayDate(day)}</time></h3>
         <ul className="chronicle-events">{group.map((event) => <li key={`${event.kind}:${event.id}`} data-kind={event.kind}>
-          <span>{labels[event.kind]}</span><div>{eventText(event)}</div>
+          <span>{labels[event.kind]}</span><div>{eventText(event, privacyMode)}</div>
         </li>)}</ul>
       </section>)}</div>
       {log.hasNextPage && <button disabled={log.isFetchingNextPage} onClick={() => void log.fetchNextPage()}>

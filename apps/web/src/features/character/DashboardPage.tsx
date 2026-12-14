@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { calendarDay, defaultCampaign, equipment, liftNames, phaseDay } from '@forge/domain';
+import { azurePhase, calendarDay, defaultCampaign, equipment, liftNames, phaseDay } from '@forge/domain';
 import { useAuth } from '../auth/AuthContext';
 import { api, ApiError } from '../../lib/api';
 import DailyCheckin from './DailyCheckin';
@@ -44,7 +44,9 @@ export default function DashboardPage() {
   const { settings: experience, variant } = useExperience();
   const enabled = !!token && !!userId;
   const inventory = useInventory(token, userId);
-  const activeEra = useEras(token).data?.find(({ endsOn }) => !endsOn);
+  const eras = useEras(token);
+  const activeEra = eras.data?.find(({ endsOn }) => !endsOn);
+  const legacy = eras.data?.find(({ name, endsOn }) => endsOn && /obsidian|obsidián/i.test(name));
   const records = useQuery({ queryKey: ['warrior', userId, 'records'], queryFn: () => api.warriorRecords(token!), enabled });
 
   const characterQuery = useQuery({ queryKey: ['character'], queryFn: () => api.getCharacter(token!), enabled, retry: false });
@@ -57,6 +59,19 @@ export default function DashboardPage() {
   const attributesQuery = useQuery({ queryKey: ['attributes'], queryFn: () => api.getAttributes(token!), enabled });
   const campaign = useQuery({ queryKey: ['campaign-settings', userId], queryFn: () => api.getCampaign(token!), enabled });
   const settings = campaign.data ?? defaultCampaign;
+  const azure = campaign.data?.azure;
+  const [adoptDisplayName, setAdoptDisplayName] = useState(false);
+  const ascend = useMutation({
+    mutationFn: () => api.ascendAzure(token!, activeEra?.id ?? null, adoptDisplayName),
+    onSuccess: async (result) => {
+      qc.setQueryData(['campaign-settings', userId], result);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['character-eras'] }),
+        qc.invalidateQueries({ queryKey: ['chronicle'] }),
+        qc.invalidateQueries({ queryKey: ['character'] }),
+      ]);
+    },
+  });
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -99,6 +114,8 @@ export default function DashboardPage() {
   }, [character, hash, key]);
   const progress = progressQuery.data;
   const quests = questsQuery.data ?? [];
+  const recent = quests.filter((quest) => quest.status === 'COMPLETED' && quest.completedAt)
+    .sort((a, b) => Date.parse(b.completedAt!) - Date.parse(a.completedAt!)).slice(0, 3);
   const active = quests.filter((quest) => quest.status === 'ACTIVE');
   const pinned = quests.find((quest) => quest.id === todayCheckin.data?.questId &&
     (quest.status === 'ACTIVE' || quest.status === 'COMPLETED'));
@@ -150,12 +167,13 @@ export default function DashboardPage() {
         <div className="hero-identity">
           <div className="obs-hero-meta"><span><Icon name="character" size={17} /> {character.archetype || 'Postava'}</span>
             {activeEra && activeEra.name !== phase?.name && <span>{activeEra.name}</span>}
-            {phase && <span>{phase.name} · {day >= 1 ? `Den ${day} · Europe/Prague` : 'Fáze teprve začne'}</span>}
+            {phase && <span>{phase.name} · {day >= 1 ? `Den ${phase.name === azurePhase.name ? String(day).padStart(2, '0') : day} · Europe/Prague` : 'Fáze teprve začne'}</span>}
             {character.seasonalSymbol && <span>Sezóna · {character.seasonalSymbol}</span>}
             {character.faction && <span>{character.faction}</span>}</div>
           <div className="hero-profile" data-frame={equipped?.frame}>
             {character.avatarUrl && <img src={character.avatarUrl} alt="" referrerPolicy="no-referrer" />}
-            <div><h1 id="hero-name">{character.name}</h1></div>
+            <div><h1 id="hero-name">{character.name}</h1>
+              {phase?.name === azurePhase.name && azure && <p>The Gnostic</p>}</div>
             {emblem && <span className="equipped-emblem" role="img" aria-label={emblem.name}>{emblem.glyph}</span>}
           </div>
           {phase?.checkpointOn && <p className="hero-checkpoint">Checkpoint <time dateTime={phase.checkpointOn}>{dateLabel.format(new Date(phase.checkpointOn))}</time></p>}
@@ -168,6 +186,9 @@ export default function DashboardPage() {
           {rebirth && <p className="dashboard-muted">Zrození · {rebirth}</p>}
           {(character.motto || activeEra?.motto) && <p className="dashboard-kicker hero-motto">{character.motto || activeEra?.motto}</p>}
           {experience.dynamic && <p className="dashboard-muted">{welcome[variant]}</p>}
+          {settings.themeKey === 'azure-dragon' && featured && <p className="hero-checkpoint">
+            <Link to="/#featured-quest">{featured.title}</Link>
+          </p>}
           <div className="obs-progress-links"><ActionLink primary to="/#journey-title">Dnešní cesta <Icon name="arrow" size={16} /></ActionLink>
             <ActionLink to="/hunt">Daily Hunt</ActionLink>
             <ActionLink to="/character?edit=1">Editor postavy</ActionLink>
@@ -182,9 +203,7 @@ export default function DashboardPage() {
         {token && <WarriorSummary token={token} userId={userId} />}
         {token && <MysticTracker key={userId} token={token} detailLink />}
       </div>
-      {entryPrompt}
       <div className="day-column">
-        <Guide auto />
         {token && <DailyJourney token={token} userId={userId} today={today} timeZone={settings.timeZone} record={todayCheckin.data}
           featured={featured} enemy={opponent} quests={quests} pending={todayCheckin.isPending || questsQuery.isPending}
           unavailable={todayCheckin.isError || questsQuery.isError} />}
@@ -202,6 +221,8 @@ export default function DashboardPage() {
           {featured && !pinned && <div className="mission-links"><ActionLink to="/quests?mission=1">Vybrat hlavní misi</ActionLink></div>}
         </section>
 
+        {entryPrompt}
+        <Guide auto />
         {token && <DailyCheckin token={token} userId={userId} record={todayCheckin.data}
           pending={todayCheckin.isPending} unavailable={todayCheckin.isError}
           favorites={settings.favoriteDomains} quests={quests} featured={featured} />}
@@ -230,6 +251,7 @@ export default function DashboardPage() {
         <section className="panel" aria-labelledby="realms-heading">
           <h2 id="realms-heading">Arény</h2>
           <RealmLinks />
+          <ActionLink to="/realms/sovereign">Sovereign Treasury</ActionLink>
         </section>
 
         <details className="panel">
@@ -266,6 +288,14 @@ export default function DashboardPage() {
       </div>
 
       <div className="side-column">
+        {settings.themeKey === 'azure-dragon' && <section className="panel obs-recent">
+          <h2>Poslední questy v kronice</h2>
+          {recent.length ? <ul>{recent.map((quest) => (
+            <li key={quest.id}><Link to={`/quests?focus=${quest.id}`}>{quest.title}</Link>
+              <time dateTime={quest.completedAt!}>{displayPhaseDate(calendarDay(new Date(quest.completedAt!), settings.timeZone))}</time></li>
+          ))}</ul> : <p>{questsQuery.isPending ? 'Načítám questy…' : questsQuery.isError ? 'Questy jsou teď nedostupné.' : 'Dokončené questy se objeví tady.'}</p>}
+          <ActionLink to="/journal?kind=quest">Otevřít kroniku</ActionLink>
+        </section>}
         <section className="panel obs-recent"><h2>Poslední trofeje</h2>
           {records.data?.length ? <ul>{records.data.slice(0,3).map((record) => <li key={record.performanceId}>
             <Icon name="trophy" size={18}/><Link to={`/warrior/${record.lift}?focus=${record.performanceId}`}>{liftNames[record.lift]} · {kilograms(record.grams)}</Link></li>)}</ul>
@@ -274,10 +304,33 @@ export default function DashboardPage() {
         </section>
         {token && campaign.data?.hearthstoneEnabled && <SeasonPanel token={token} />}
         <div id="kampan">
-          {token && campaign.data && <CampaignSettingsForm token={token} userId={userId} settings={campaign.data} />}
+          {campaign.data && (azure ? <section className="panel azure-campaign">
+            <h2>{legacy || azure.previousPhase && /obsidian|obsidián/i.test(azure.previousPhase.name) ? 'Obsidian Legacy' : 'Předchozí kapitola'}</h2>
+            {legacy && <p>{legacy.name} · {displayPhaseDate(legacy.startsOn)}</p>}
+            {azure.previousPhase && (!legacy || legacy.name !== azure.previousPhase.name || legacy.startsOn !== azure.previousPhase.startsOn) &&
+              <p>{azure.previousPhase.name} · {displayPhaseDate(azure.previousPhase.startsOn)}</p>}
+            <ActionLink to="/character#ery">Historie ér postavy</ActionLink>
+          </section> : <details className="panel azure-campaign">
+            <summary>Přejít do Azure Dragon</summary>
+            <p>Začátek {displayPhaseDate(azurePhase.startsOn)} v Europe/Prague. Postava, XP, výbava a osobní historie zůstanou.</p>
+            {activeEra && <p>Aktuální éra {activeEra.name} se uzavře k začátku Azure. Její začátek zůstane {displayPhaseDate(activeEra.startsOn)}.</p>}
+            {character.name !== 'ASIRU' && <label className="inline-check">
+              <input type="checkbox" checked={adoptDisplayName} disabled={ascend.isPending} onChange={(event) => setAdoptDisplayName(event.target.checked)} />
+              Zobrazovat jméno ASIRU místo {character.name}
+            </label>}
+            {eras.isError && <p role="alert">Éru se nepodařilo načíst. <button onClick={() => void eras.refetch()}>Načíst znovu</button></p>}
+            <button type="button" className="primary-button" disabled={!eras.data || ascend.isPending}
+              onClick={() => ascend.mutate()}>Potvrdit přechod do Azure Dragon</button>
+            {ascend.isError && <p role="alert">{ascend.error.message}</p>}
+          </details>)}
+          {token && campaign.data && <CampaignSettingsForm key={String(Boolean(azure))} token={token} userId={userId} settings={campaign.data} />}
           {campaign.isError && <p role="alert">Nastavení kampaně se nepodařilo načíst.</p>}
         </div>
       </div>
     </main>
   );
+}
+
+function displayPhaseDate(value: string | null) {
+  return value ? dateLabel.format(new Date(value)) : 'datum začátku neurčeno';
 }

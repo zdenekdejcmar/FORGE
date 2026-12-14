@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { realmEntries } from '../../../../../packages/db/src/schema.js';
 import { realmIds, realms, type RealmField, type RealmId } from '../../../../../packages/domain/src/realms.js';
@@ -56,11 +56,15 @@ const realmRoutes: FastifyPluginAsync<{ private: boolean }> = async (app, option
     return realm;
   }
 
+  function owner(userId: string, realm: RealmId) {
+    return and(eq(realmEntries.userId, userId), eq(realmEntries.realm, realm));
+  }
+
   app.get('/:realm/entries', async (request) => {
     const realm = getRealm(request.params);
     const userId = request.user!.id;
     const entries = await app.db.select(entryFields).from(realmEntries)
-      .where(and(eq(realmEntries.userId, userId), eq(realmEntries.realm, realm)))
+      .where(and(owner(userId, realm), isNull(realmEntries.deletedAt)))
       .orderBy(desc(realmEntries.entryDate), desc(realmEntries.id));
     return { entries, today: await todayForUser(app.db, userId) };
   });
@@ -74,7 +78,7 @@ const realmRoutes: FastifyPluginAsync<{ private: boolean }> = async (app, option
     const [created] = await app.db.insert(realmEntries).values({ id, userId, realm, ...data }).onConflictDoNothing().returning(entryFields);
     if (created) return reply.code(201).send(created);
     const [existing] = await app.db.select(entryFields).from(realmEntries)
-      .where(and(eq(realmEntries.userId, userId), eq(realmEntries.realm, realm), eq(realmEntries.id, id)));
+      .where(and(owner(userId, realm), eq(realmEntries.id, id), isNull(realmEntries.deletedAt)));
     if (!existing) throw new ConflictError('ENTRY_EXISTS', 'Záznam nelze uložit pod tímto identifikátorem.');
     return existing;
   });
@@ -86,9 +90,23 @@ const realmRoutes: FastifyPluginAsync<{ private: boolean }> = async (app, option
     const data = parseEntry(realm, request.body);
     if (data.entryDate > await todayForUser(app.db, userId)) throw new ValidationError('Zadejte dnešní nebo dřívější datum.');
     const [updated] = await app.db.update(realmEntries).set(data)
-      .where(and(eq(realmEntries.userId, userId), eq(realmEntries.realm, realm), eq(realmEntries.id, id))).returning(entryFields);
+      .where(and(owner(userId, realm), eq(realmEntries.id, id), isNull(realmEntries.deletedAt))).returning(entryFields);
     if (!updated) throw new NotFoundError('ENTRY_NOT_FOUND', 'Záznam nebyl nalezen.');
     return updated;
+  });
+
+  app.delete('/:realm/entries/:id', async (request, reply) => {
+    const realm = getRealm(request.params);
+    const { id } = z.object({ id: uuid }).parse(request.params);
+    const target = and(owner(request.user!.id, realm), eq(realmEntries.id, id));
+    const [removed] = await app.db.update(realmEntries)
+      .set({ deletedAt: new Date(), title: '', kind: 'deleted', entryDate: '0001-01-01', values: {} })
+      .where(and(target, isNull(realmEntries.deletedAt))).returning({ id: realmEntries.id });
+    if (!removed) {
+      const [existing] = await app.db.select({ id: realmEntries.id }).from(realmEntries).where(target);
+      if (!existing) throw new NotFoundError('ENTRY_NOT_FOUND', 'Záznam nebyl nalezen.');
+    }
+    return reply.code(204).send();
   });
 };
 

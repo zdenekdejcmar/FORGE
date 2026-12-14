@@ -12,15 +12,22 @@ export const archetypes = {
 } as const;
 
 export type Archetype = keyof typeof archetypes;
-export const themeKeys = ['obsidian-dragon', 'classic'] as const;
+export const themeKeys = ['obsidian-dragon', 'classic', 'azure-dragon'] as const;
 export type ThemeKey = typeof themeKeys[number];
 
+export const azurePhase = { name: 'Azure Dragon', startsOn: '2026-12-14', checkpointOn: null } as const;
+type CampaignPhase = { name: string; startsOn: string; checkpointOn: string | null };
+
 export type CampaignSettings = {
-  phase: { name: string; startsOn: string; checkpointOn: string | null } | null;
+  phase: CampaignPhase | null;
   themeKey: ThemeKey;
   timeZone: string;
   hearthstoneEnabled: boolean;
   favoriteDomains: DailyDomainName[];
+};
+
+export type CampaignView = CampaignSettings & {
+  azure?: { previousPhase: CampaignPhase | null };
 };
 
 export type CheckinInput = {
@@ -48,5 +55,6 @@ export function calendarDay(now: Date, timeZone: string) {
 
 export function phaseDay(startsOn: string, now: Date) {
   const localDate = calendarDay(now, phaseTimeZone);
+  // Both strings are calendar dates. UTC is used only to compare their day indices.
   return Math.floor((Date.parse(localDate) - Date.parse(startsOn)) / 86_400_000) + 1;
 }

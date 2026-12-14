@@ -30,6 +30,35 @@
   --accent-2: #73adbf;
 }
 
+.obs-workspace .page-shell.dashboard.obsidian-dashboard[data-theme='azure-dragon'] {
+  --bg: #0c111a;
+  --panel: #132031;
+  --panel-soft: #1b2c43;
+  --line: #566d86;
+  --text: #edf5ff;
+  --muted: #c3d4e5;
+  --accent: #9adeff;
+  --accent-2: #a6bfe6;
+  --scene-surface: #1b2c43;
+  --scene-shade: #132031;
+  background: radial-gradient(ellipse at 86% 0%, #1c3e60, transparent 46rem), var(--bg);
+}
+.obs-workspace .obsidian-dashboard[data-theme='azure-dragon'] .dragon-hero {
+  border-color: #659dc5;
+  background: linear-gradient(90deg, #0c1729 5%, #102035ee 44%, #12314b8c 100%),
+    var(--profile-art, url('/art/living-world/dragon-wallpaper.jpg')) center 43% / cover no-repeat, var(--panel);
+  box-shadow: inset 0 0 0 3px #8cd8ff25, 0 15px 34px #060e1a9c;
+  padding-block: clamp(1.05rem, 2.45vw, 2.25rem);
+}
+.obs-workspace .obsidian-dashboard[data-theme='azure-dragon'] .dragon-hero .living-character-compact { width: min(100%, 16rem); }
+.obs-workspace .obsidian-dashboard[data-theme='azure-dragon'] .obs-hero-metrics a { color: #d3ecff; }
+.obsidian-dashboard[data-theme='azure-dragon'] .obs-hero-meta span { color: #cbeeff; background: #13213b; border-color: #53738d; }
+.obsidian-dashboard[data-theme='azure-dragon'] .obs-journey ol { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); }
+.obsidian-dashboard[data-theme='azure-dragon'] .realm-links { margin-block-end: 1rem; }
+.obsidian-dashboard[data-theme='azure-dragon'] :focus-visible { outline-color: var(--accent); }
+.obsidian-dashboard[data-theme='azure-dragon'] .hero-profile p { color: #d3e2f5; }
+.azure-campaign { margin-bottom: 1.1rem; }
+
 .obsidian-dashboard .dashboard-header,
 .obsidian-dashboard .dragon-hero,
 .obsidian-dashboard .profile-refresh {
@@ -170,6 +199,10 @@
     background-size: cover, auto 235px;
   }
   .obsidian-dashboard[data-theme='classic'] .dragon-hero { padding-top: 1.2rem; }
+  .obsidian-dashboard[data-theme='azure-dragon'] .living-character-compact button {
+    overflow-wrap: normal;
+    padding-inline: .35rem;
+  }
   .hero-identity { max-width: 100%; }
 }
 
