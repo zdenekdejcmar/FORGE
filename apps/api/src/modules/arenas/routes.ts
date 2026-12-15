@@ -58,6 +58,7 @@ const arenaRoutes: FastifyPluginAsync = async (app) => {
       arenaId: quests.arenaId,
       active: sql<number>`count(*) filter (where ${quests.status} = 'ACTIVE')::int`.as('active_quests'),
       completed: sql<number>`count(${questCompletions.id})::int`.as('completed_quests'),
+      milestones: sql<number>`count(${questCompletions.id}) filter (where ${quests.type} = 'MILESTONE')::int`.as('milestone_quests'),
     }).from(quests).leftJoin(questCompletions, and(eq(questCompletions.questId, quests.id), eq(questCompletions.userId, userId)))
       .where(eq(quests.userId, userId))
       .groupBy(quests.arenaId).as('map_quests');
@@ -76,6 +77,7 @@ const arenaRoutes: FastifyPluginAsync = async (app) => {
         totalXp: sql<number>`coalesce(${ledger.total},0)`,
         activeQuests: sql<number>`coalesce(${questCounts.active},0)`,
         completedQuests: sql<number>`coalesce(${questCounts.completed},0)`,
+        questMilestones: sql<number>`coalesce(${questCounts.milestones},0)`,
         activeBosses: sql<number>`coalesce(${activeBosses.total},0)`,
       }).from(arenas)
         .leftJoin(ledger, eq(arenas.id, ledger.arenaId))
@@ -109,7 +111,7 @@ const arenaRoutes: FastifyPluginAsync = async (app) => {
       const {level, progressPercent} = calculateLevelProgress(arena.totalXp);
       return [{realm, arenaId:arena.id, totalXp:arena.totalXp, level, progressPercent,
         activeQuests:arena.activeQuests, completedQuests:arena.completedQuests, activeBosses:arena.activeBosses,
-        milestones:milestones.rows.find((item) => item.realm === realm)?.total ?? 0,
+        milestones:arena.questMilestones + (milestones.rows.find((item) => item.realm === realm)?.total ?? 0),
         activeCampaigns:campaigns.rows.find((item) => item.arenaId === arena.id)?.total ?? 0}];
     });
   });

@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   arenas, attributes, campaignProjects, campaignSettings, characterEquipment, characterEras, characters, dailyCheckins, dailyHuntSections, fairEnemies, journalEntries,
-  mysticAchievements, mysticPeriods, personalTemplates, questCompletions, quests, realmEntries, rebirths, users,
+  mysticAchievements, mysticPeriods, personalTemplates, questCompletions, quests, realmEntries, rebirths, talentDefinitions, talentEvidence, users,
   warriorPerformances, warriorRecords, xpTransactions,
 } from '../../../../../packages/db/src/schema.js';
 import { publicCheckin } from '../daily/routes.js';
@@ -47,7 +47,7 @@ function exportAccount(db: FastifyInstance['db'], userId: string, privateData: b
     };
     if (!privateData) return base;
 
-    const [account, journal, periods, milestones, opponents, rebirthHistory, attributeValues, eras, hunt, templates, campaigns] = await Promise.all([
+    const [account, journal, periods, milestones, opponents, rebirthHistory, attributeValues, eras, hunt, templates, campaigns, talents, talentProofs] = await Promise.all([
       tx.select({ id: users.id, email: users.email, createdAt: users.createdAt }).from(users).where(eq(users.id, userId)),
       tx.select().from(journalEntries).where(eq(journalEntries.userId, userId)),
       tx.select().from(mysticPeriods).where(eq(mysticPeriods.userId, userId)),
@@ -61,9 +61,13 @@ function exportAccount(db: FastifyInstance['db'], userId: string, privateData: b
       tx.select({ id: campaignProjects.id, plan: campaignProjects.plan, confirmed: campaignProjects.confirmed,
         createdAt: campaignProjects.createdAt, completedAt: campaignProjects.completedAt }).from(campaignProjects)
         .where(eq(campaignProjects.userId, userId)),
+      tx.select({id:talentDefinitions.id,name:talentDefinitions.name,branch:talentDefinitions.branch}).from(talentDefinitions)
+        .where(eq(talentDefinitions.userId,userId)),
+      tx.select({id:talentEvidence.id,talentId:talentEvidence.talentId,questId:talentEvidence.questId,
+        summary:talentEvidence.summary,day:talentEvidence.day}).from(talentEvidence).where(eq(talentEvidence.userId,userId)),
     ]);
     return { ...base, account: account[0], settings: settings[0]?.preferences ?? null, journal, periods, milestones, opponents,
-      rebirths: rebirthHistory, attributes: attributeValues, eras, hunt, templates, campaigns };
+      rebirths: rebirthHistory, attributes: attributeValues, eras, hunt, templates, campaigns, talents, talentEvidence:talentProofs };
   }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 }
 

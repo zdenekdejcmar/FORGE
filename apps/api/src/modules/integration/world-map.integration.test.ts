@@ -31,7 +31,7 @@ test('the world map uses the owner’s assigned arena and returns only aggregate
     expect(active.statusCode).toBe(201);
     const draft = await post('/quests', {arenaId,title:'Rozpracovaný návrh',type:'SIDE',difficulty:'NORMAL',xpReward:50,status:'DRAFT'});
     expect(draft.statusCode).toBe(201);
-    const finished = await post('/quests', {arenaId,title:'Ověřený krok pro mapu',type:'SIDE',difficulty:'NORMAL',xpReward:88,status:'ACTIVE'});
+    const finished = await post('/quests', {arenaId,title:'Ověřený krok pro mapu',type:'MILESTONE',difficulty:'NORMAL',xpReward:88,status:'ACTIVE'});
     expect(finished.statusCode).toBe(201);
     expect((await post('/quests/' + finished.json().id + '/complete', {})).statusCode).toBe(200);
     const today = await todayForUser(app.db, owner.id);
@@ -48,7 +48,7 @@ test('the world map uses the owner’s assigned arena and returns only aggregate
     expect(response.statusCode).toBe(200);
     expect(response.headers['cache-control']).toBe('no-store');
     expect(response.json()).toEqual([{realm:'warrior', arenaId, level:1, totalXp:88, progressPercent:31.21,
-      activeQuests:1, completedQuests:1, activeBosses:1, milestones:0, activeCampaigns:0}]);
+      activeQuests:1, completedQuests:1, activeBosses:1, milestones:1, activeCampaigns:0}]);
 
     const archive = await app.inject({method:'PUT',url:'/arenas/' + arenaId + '/archive',
       headers:owner.headers,payload:{archived:true}});

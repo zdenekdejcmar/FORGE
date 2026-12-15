@@ -16,6 +16,7 @@ const rooms = [
   {id:'sanctuary', name:'Svatyně Mystic', subtitle:'Vnitřní alchymie a soukromá historie', to:'/realms/mystic#tracker', art:'mystic.jpg', icon:'moon'},
   {id:'war-room', name:'Válečná síň', subtitle:'Daily Hunt a týdenní raid', to:'/hunt', art:'living-world/dragon-wallpaper.jpg', icon:'shield'},
   {id:'campaigns', name:'Komnata kampaní', subtitle:'Dlouhodobé cíle, kapitoly a doložené milníky', to:'/campaigns', art:'developer.jpg', icon:'quest'},
+  {id:'talents', name:'Observatoř talentů', subtitle:'Dovednosti a historie doložených výstupů', to:'/talents', art:'mystic.jpg', icon:'stats'},
   {id:'companions', name:'Útočiště společníků', subtitle:'Kolekce společníků v inventáři', to:'/inventory?slot=companion', art:'living-world/moonrise.jpg', icon:'arena'},
 ] as const;
 

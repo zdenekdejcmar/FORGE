@@ -29,6 +29,7 @@ function Campaigns({ token, owner }: { token: string; owner: string }) {
   const quests = useQuery({queryKey: ['quests'], queryFn: () => api.getQuests(token), enabled: !!draft});
   function refresh() {
     void client.invalidateQueries({queryKey: key});
+    void client.invalidateQueries({queryKey: ['private-campaign-overview', owner]});
     void client.invalidateQueries({queryKey: ['arenas', 'map', owner]});
   }
   const create = useMutation({
@@ -38,14 +39,15 @@ function Campaigns({ token, owner }: { token: string; owner: string }) {
   const items = projects.data?.filter((project) => !arena || project.arenaIds.includes(arena)) ?? [];
   return <>
     <div className="obs-progress-links">
-      <ActionButton primary aria-expanded={!!draft} onClick={() => {
+      <ActionButton primary aria-expanded={!!draft} disabled={create.isPending} onClick={() => {
         create.reset();
         setDraft(draft ? undefined : crypto.randomUUID());
       }}>{draft ? 'Zavřít formulář' : 'Nová kampaň'}</ActionButton>
       {arena && <ActionLink to="/campaigns">Všechny kampaně</ActionLink>}
       <ActionLink to="/citadel">Zpět do citadely</ActionLink>
     </div>
-    {draft && <CampaignForm key={draft} arena={arena} arenas={arenas.data ?? []} quests={quests.data ?? []}
+    {draft && <CampaignForm key={draft} arena={arena} arenas={arenas.data ?? []}
+      quests={quests.data?.filter(({status}) => status === 'ACTIVE' || status === 'COMPLETED') ?? []}
       ready={arenas.isSuccess && quests.isSuccess} pending={create.isPending}
       save={(plan) => create.mutate({ id: draft, plan })} />}
     {draft && (arenas.isError || quests.isError) && <p role="alert">Arény nebo questy se nepodařilo načíst.</p>}

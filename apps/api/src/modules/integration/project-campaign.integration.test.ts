@@ -39,6 +39,8 @@ test('campaign chapters require evidence and actual quest completion, with owner
     expect(list.json()).toHaveLength(1);
     expect((await app.inject({url:'/private/campaigns',headers:visitor})).json()).toEqual([]);
     const map = () => app.inject({url:'/arenas/map',headers:owner});
+    const overview = () => app.inject({url:'/me/campaign-overview',headers:owner});
+    expect((await overview()).json()).toEqual({active:1, latestCompletion:null});
     expect((await map()).json()).toEqual([expect.objectContaining({arenaId,activeCampaigns:1})]);
     expect((await put(path + '/chapters/0',{evidence:'Visitor'},visitor)).statusCode).toBe(404);
     expect((await put(path + '/chapters/1',{evidence:'Too early'})).statusCode).toBe(409);
@@ -53,6 +55,7 @@ test('campaign chapters require evidence and actual quest completion, with owner
     expect(replay.statusCode).toBe(200);
     expect(closed.json()).toEqual(replay.json());
     expect(closed.json().completedAt).toEqual(expect.any(String));
+    expect((await overview()).json()).toEqual({active:0, latestCompletion:closed.json().completedAt});
     expect((await map()).json()).toEqual([expect.objectContaining({arenaId,activeCampaigns:0})]);
     const milestones = '/private/achievements/milestones';
     expect((await app.inject({url:milestones,headers:owner})).json()).toEqual([

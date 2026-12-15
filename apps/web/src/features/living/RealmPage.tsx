@@ -180,7 +180,7 @@ function RealmJournal({ id, token }: { id: RealmId; token: string }) {
         <label>Období<select value={period} onChange={(event) => setPeriod(Number(event.target.value))}>
           <option value={30}>30 dní</option><option value={90}>90 dní</option><option value={365}>365 dní</option><option value={0}>Vše</option>
         </select></label></div>
-      <RealmStats id={id} entries={entries} allEntries={snapshot.entries} />
+      <RealmStats id={id} entries={entries} />
     </section>
     <section className="panel">
       <h2>Historie</h2>

@@ -21,6 +21,7 @@ import DailyJourney from './DailyJourney';
 import DashboardHunt from '../hunt/DashboardHunt';
 import { useEras } from '../shell/EraEditor';
 import { useExperience } from '../cinematic/LivingExperience';
+import { usePrivacyMode } from '../journal/ForgeTools';
 import './black-empire.css';
 
 const dateLabel = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -38,6 +39,7 @@ function rebirthLabel(metadata?: string | null) {
 export default function DashboardPage() {
   const { token, user, logout } = useAuth();
   const userId = user?.id ?? '';
+  const privacy = usePrivacyMode();
   const qc = useQueryClient();
   const { hash, key } = useLocation();
   const { feedback, entryPrompt } = useForgeAudio();
@@ -80,6 +82,8 @@ export default function DashboardPage() {
   }, []);
 
   const today = calendarDay(now, settings.timeZone);
+  const campaignOverview = useQuery({queryKey:['private-campaign-overview',userId,today],
+    queryFn:({signal}) => api.projectCampaignOverview(token!, signal),enabled:enabled && !privacy,gcTime:0,retry:false});
   useEffect(() => {
     if (!enabled) return;
     void qc.invalidateQueries({ queryKey: ['daily-today', userId] });
@@ -128,6 +132,9 @@ export default function DashboardPage() {
   const day = phase ? phaseDay(phase.startsOn, now) : 0;
   const equipped = inventory.data?.equipped;
   const emblem = equipment.find((item) => item.id === equipped?.emblem);
+  const lastAcquisition = Object.entries(inventory.data?.acquisitions ?? {})
+    .sort((left,right) => right[1].acquiredAt.localeCompare(left[1].acquiredAt))[0];
+  const lastReward = equipment.find((item) => item.id === lastAcquisition?.[0]);
 
   const characterError = characterQuery.error;
   const sessionExpired = characterError instanceof ApiError && characterError.status === 401;
@@ -191,6 +198,7 @@ export default function DashboardPage() {
           </p>}
           <div className="obs-progress-links"><ActionLink primary to="/#journey-title">Dnešní cesta <Icon name="arrow" size={16} /></ActionLink>
             <ActionLink to="/hunt">Daily Hunt</ActionLink>
+            <ActionLink to="/map">Mapa říše</ActionLink>
             <ActionLink to="/character?edit=1">Editor postavy</ActionLink>
             <ActionLink to="/#tracker"><Icon name="moon" size={16} /> Vnitřní alchymie</ActionLink>
             <ActionLink to="/citadel">Obsidiánová citadela</ActionLink></div>
@@ -297,11 +305,21 @@ export default function DashboardPage() {
           <ActionLink to="/journal?kind=quest">Otevřít kroniku</ActionLink>
         </section>}
         <section className="panel obs-recent"><h2>Poslední trofeje</h2>
+          {!privacy && lastAcquisition && lastReward && <p><Link to={'/inventory?slot=' + lastReward.slot}>Nejnovější odměna · {lastReward.name}</Link>
+            {' · '}<time dateTime={lastAcquisition[1].acquiredAt}>{displayPhaseDate(calendarDay(new Date(lastAcquisition[1].acquiredAt),settings.timeZone))}</time></p>}
           {records.data?.length ? <ul>{records.data.slice(0,3).map((record) => <li key={record.performanceId}>
             <Icon name="trophy" size={18}/><Link to={`/warrior/${record.lift}?focus=${record.performanceId}`}>{liftNames[record.lift]} · {kilograms(record.grams)}</Link></li>)}</ul>
             : <p className="obs-empty">{records.isPending ? 'Načítám trofeje…' : records.isError ? 'Trofeje se nepodařilo načíst.' : 'První silový rekord čeká na překonání.'}</p>}
-          <ActionLink to="/achievements">Síň trofejí</ActionLink>
+          <ActionLink to="/trophies">Síň trofejí</ActionLink>
         </section>
+        {!privacy && campaignOverview.data && <section className="panel obs-recent">
+          <h2>Kampaně</h2>
+          <p>Aktivní kampaně · {campaignOverview.data.active}</p>
+          {campaignOverview.data.latestCompletion && <p>Poslední uzavřená kampaň ·
+            {' '}<time dateTime={campaignOverview.data.latestCompletion}>{displayPhaseDate(calendarDay(
+              new Date(campaignOverview.data.latestCompletion),settings.timeZone))}</time></p>}
+          <ActionLink to="/campaigns">Komnata kampaní</ActionLink>
+        </section>}
         {token && campaign.data?.hearthstoneEnabled && <SeasonPanel token={token} />}
         <div id="kampan">
           {campaign.data && (azure ? <section className="panel azure-campaign">

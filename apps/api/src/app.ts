@@ -14,6 +14,7 @@ import warriorRoutes from './modules/warrior/routes.js';
 import treasuryRoutes from './modules/realms/treasury.js';
 import mysticRoutes from './modules/mystic/routes.js';
 import realmRoutes from './modules/realms/routes.js';
+import talentRoutes from './modules/realms/talents.js';
 import chronicleRoutes from './modules/chronicle/routes.js';
 import exportRoutes from './modules/chronicle/export.js';
 import equipmentRoutes from './modules/character/equipment.js';
@@ -79,6 +80,7 @@ export async function buildApp(connectedRealmOptions?: ConnectedRealmOptions) {
   app.register(mysticRoutes, { prefix: '/private/mystic' });
   app.register(realmRoutes, { prefix: '/realms', private: false });
   app.register(realmRoutes, { prefix: '/private/realms', private: true });
+  app.register(talentRoutes, { prefix: '/private/talents' });
   app.register(chronicleRoutes, { prefix: '/chronicle' });
   app.register(exportRoutes, { prefix: '/chronicle', private: false });
   app.register(exportRoutes, { prefix: '/private', private: true });

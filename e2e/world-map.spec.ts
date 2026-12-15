@@ -91,7 +91,8 @@ test('selects real regions and lights the Citadel gate only after a recorded unl
   await page.getByLabel('Jak byl milník splněn').fill('Postup zkontrolován na QA.');
   await page.getByRole('button', {name:'Potvrdit milník'}).click();
   await expect(page.getByText('1 / 1 uzavřených kapitol')).toBeVisible();
-  await page.screenshot({path:testInfo.outputPath('campaign-desktop.png'), fullPage:true});
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({path:testInfo.outputPath('campaign-desktop.png'), fullPage:true, animations:'disabled'});
   await page.goto('/map');
   await regions.getByRole('button', {name:'Mystic', exact:true}).press('Enter');
   await expect(page).toHaveURL(/\/map\?realm=mystic$/);
@@ -99,6 +100,14 @@ test('selects real regions and lights the Citadel gate only after a recorded unl
   await expect(mystic.getByText('V této oblasti zatím není přiřazená aréna questů.')).toBeVisible();
   await page.setViewportSize({width:375,height:812});
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await regions.locator('img').evaluateAll(async (images) => {
+    await Promise.all(images.map(async (image) => {
+      if (!(image instanceof HTMLImageElement)) return;
+      image.loading = 'eager';
+      await image.decode();
+    }));
+  });
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({path:testInfo.outputPath('world-map-mobile.png'), fullPage:true});
   await page.getByRole('button', {name:'Režim soukromí'}).click();
   await expect(mystic.getByText('Postup a aktivity jsou v režimu soukromí skryté.')).toBeVisible();

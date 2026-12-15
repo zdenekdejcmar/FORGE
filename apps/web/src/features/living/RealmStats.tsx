@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { careerSkills, type RealmEntry, type RealmId } from '@forge/domain';
+import { type RealmEntry, type RealmId } from '@forge/domain';
 import { displayDate } from './WarriorPage';
 
 const formatNumber = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 3 });
@@ -67,8 +67,8 @@ function Finance({ entries }: { entries: RealmEntry[] }) {
   })}</div>;
 }
 
-export default function RealmStats({ id, entries, allEntries }: {
-  id: RealmId; entries: RealmEntry[]; allEntries: RealmEntry[];
+export default function RealmStats({ id, entries }: {
+  id: RealmId; entries: RealmEntry[];
 }) {
   const byKind = (kind: string) => entries.filter((entry) => entry.kind === kind);
   switch (id) {
@@ -83,31 +83,12 @@ export default function RealmStats({ id, entries, allEntries }: {
         <details><summary>Vývoj tělesné hmotnosti</summary><Trend entries={byKind('bodyweight')} metric="weight" label="Tělesná hmotnost v kg" /></details>
       </>;
     }
-    case 'developer': {
-      const outputs = allEntries.filter(({ kind }) => kind === 'output' || kind === 'milestone');
-      const evidenced = new Set(outputs.filter(({ values }) => values.status !== 'pending').map(({ values }) => values.skill));
-      const complete = new Set<string>();
+    case 'developer':
       return <>
         <p>Dokončené výstupy v období {byKind('output').length}</p>
         <h3>Career Skill Tree</h3>
-        <ul className="realm-history">{careerSkills.map((skill) => {
-          const requirements = skill.requires.filter((needed) => !complete.has(needed));
-          if (!requirements.length && evidenced.has(skill.value)) complete.add(skill.value);
-          const evidence = outputs.filter(({ values }) => values.skill === skill.value);
-          return <li key={skill.value}><strong>{skill.label}</strong>
-            {requirements.length > 0 ? <span> · Předpoklady {requirements.map((needed) =>
-              careerSkills.find((candidate) => candidate.value === needed)?.label).join(', ')}</span>
-              : complete.has(skill.value) ? <span> · Doloženo vlastním záznamem</span> : <span> · Zatím bez dokončené činnosti</span>}
-            {evidence.length > 0 && <ul>{evidence.map((entry) => <li key={entry.id}>
-              <Link to={`?focus=${entry.id}`}>{entry.title}</Link>
-              {entry.values.status === 'pending' && <span> · Čeká na ověření nebo dokončení</span>}
-              {entry.values.next && <span> · Další krok {entry.values.next}</span>}
-            </li>)}</ul>}
-            <div><Link to={`?new=milestone&skill=${skill.value}#zaznam`}>Přidat milník</Link></div>
-          </li>;
-        })}</ul>
+        <Link to="/talents">Prohlédnout všechny větve v Observatoři talentů</Link>
       </>;
-    }
     case 'rockstar':
       return <>
         <p>Videa {byKind('video').length} · Náměty {byKind('idea').length} · Hudební projekty {byKind('music').length}</p>

@@ -15,7 +15,12 @@ export type QuestType =
   | 'BOSS'
   | 'MAINTENANCE'
   | 'RECOVERY'
-  | 'EXPLORATION';
+  | 'EXPLORATION'
+  | 'CAMPAIGN'
+  | 'TRAINING'
+  | 'CREATIVE'
+  | 'HABIT'
+  | 'MILESTONE';
 
 export type QuestStatus = 'DRAFT' | 'ACTIVE' | 'COMPLETED' | 'ABANDONED';
 export type Difficulty = 'TRIVIAL' | 'EASY' | 'NORMAL' | 'HARD' | 'EPIC' | 'BOSS';
@@ -198,3 +203,4 @@ export * from './connected-realms.js';
 export * from './daily-hunt.js';
 export * from './weekly-raid.js';
 export * from './personal-achievements.js';
+export * from './talents.js';

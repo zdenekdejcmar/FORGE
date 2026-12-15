@@ -1,42 +1,31 @@
 import { FastifyPluginAsync } from 'fastify';
 import { eq, sql } from 'drizzle-orm';
-import { characters, xpTransactions, attributes } from '../../../../../packages/db/src/schema';
+import { characters, xpTransactions, attributes, users } from '../../../../../packages/db/src/schema';
 import { characterSchema } from '../../../../../packages/validation/src/index';
+import { CORE_ATTRIBUTES } from '@forge/domain';
 import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors/http.js';
 
 const characterRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('onRequest', async (_request, reply) => { reply.header('Cache-Control', 'no-store'); });
   app.post('/', { preHandler: [app.authenticate] }, async (request, reply) => {
     const userId = request.user!.id;
-    const existing = await app.db.select().from(characters).where(eq(characters.userId, userId)).limit(1);
-    if (existing.length > 0) {
-      throw new ConflictError('CHARACTER_ALREADY_EXISTS', 'A character already exists for this user.');
-    }
-
     const parsed = characterSchema.safeParse(request.body);
     if (!parsed.success) throw new ValidationError('Invalid character payload.');
-
-    const created = await app.db.insert(characters).values({
-      userId,
-      name: parsed.data.name,
-      title: parsed.data.title || null,
-      archetype: parsed.data.archetype || null,
-      lore: parsed.data.lore || null,
-      avatarUrl: parsed.data.avatarUrl || null,
-      bannerUrl: parsed.data.bannerUrl || null,
-      faction: parsed.data.faction || null,
-      motto: parsed.data.motto || null,
-      natalSymbol: parsed.data.natalSymbol || null,
-      seasonalSymbol: parsed.data.seasonalSymbol || null,
-    }).returning();
-
-    // create core attributes for the new character
-    const coreAttributes = ['DISCIPLINE','STRENGTH','HEALTH','FOCUS','ORDER','CRAFT','WEALTH','CAREER','CREATION','COURAGE','RELATIONSHIPS','SPIRIT'];
-    for (const a of coreAttributes) {
-      await app.db.insert(attributes).values({ characterId: created[0].id, name: a, value: 0 });
-    }
-
-    reply.code(201).send(created[0]);
+    const data = parsed.data;
+    const character = await app.db.transaction(async (tx) => {
+      await tx.select({id:users.id}).from(users).where(eq(users.id,userId)).for('update');
+      const [existing] = await tx.select({id:characters.id}).from(characters).where(eq(characters.userId,userId)).limit(1);
+      if (existing) throw new ConflictError('CHARACTER_ALREADY_EXISTS', 'A character already exists for this user.');
+      const [created] = await tx.insert(characters).values({
+        userId, name:data.name, title:data.title || null, archetype:data.archetype || null,
+        lore:data.lore || null, avatarUrl:data.avatarUrl || null, bannerUrl:data.bannerUrl || null,
+        faction:data.faction || null, motto:data.motto || null, natalSymbol:data.natalSymbol || null,
+        seasonalSymbol:data.seasonalSymbol || null,
+      }).returning();
+      await tx.insert(attributes).values(CORE_ATTRIBUTES.map((name) => ({characterId:created.id,name,value:0})));
+      return created;
+    });
+    reply.code(201).send(character);
   });
 
   app.get('/', { preHandler: [app.authenticate] }, async (request, reply) => {

@@ -20,6 +20,7 @@ import { AuthProvider, useAuth } from './features/auth/AuthContext';
 const TrophyRoom = lazy(() => import('./features/living/TrophyRoom'));
 const WorldMapPage = lazy(() => import('./features/living/WorldMapPage'));
 const CampaignChamber = lazy(() => import('./features/living/CampaignChamber'));
+const TalentObservatory = lazy(() => import('./features/living/TalentObservatory'));
 const ChroniclePage = lazy(() => import('./features/journal/ChroniclePage'));
 const IntegrationsPage = lazy(() => import('./features/shell/IntegrationsPage'));
 const HuntPage = lazy(() => import('./features/hunt/HuntPage'));
@@ -46,6 +47,7 @@ export default function App() {
             <Route path="/trophies" element={<ProtectedRoute><TrophyRoom /></ProtectedRoute>} />
             <Route path="/map" element={<ProtectedRoute><WorldMapPage /></ProtectedRoute>} />
             <Route path="/campaigns" element={<ProtectedRoute><CampaignChamber /></ProtectedRoute>} />
+            <Route path="/talents" element={<ProtectedRoute><TalentObservatory /></ProtectedRoute>} />
             <Route path="/journal" element={<ProtectedRoute><ChroniclePage /></ProtectedRoute>} />
             <Route path="/warrior/:lift?" element={<ProtectedRoute><WarriorPage /></ProtectedRoute>} />
             <Route path="/checkins" element={<ProtectedRoute><CheckinHistory /></ProtectedRoute>} />

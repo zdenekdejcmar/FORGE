@@ -14,6 +14,8 @@ import { treasuryMigration } from './migrations/014-treasury.js';
 import { realmHistoryMigration } from './migrations/015-realm-history.js';
 import { campaignProjectsMigration } from './migrations/016-campaign-projects.js';
 import { connectedSyncAttemptsMigration } from './migrations/017-connected-sync-attempts.js';
+import { talentsMigration } from './migrations/018-talents.js';
+import { questTypesMigration } from './migrations/019-quest-types.js';
 import { defaultDatabaseUrl, forgeEnvironment } from './environment.js';
 import { Client } from 'pg';
 
@@ -318,6 +320,8 @@ async function main() {
       await client.query(realmHistoryMigration);
       await client.query(campaignProjectsMigration);
       await client.query(connectedSyncAttemptsMigration);
+      await client.query(talentsMigration);
+      await client.query(questTypesMigration);
     }
   }
   console.log('Migrations applied.');

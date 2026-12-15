@@ -203,7 +203,8 @@ export const quests = pgTable('quests', {
   arenaId: uuid('arena_id').notNull().references(() => arenas.id),
   title: text('title').notNull(),
   description: text('description'),
-  type: text('type', { enum: ['DAILY','WEEKLY','SIDE','MAIN','BOSS','MAINTENANCE','RECOVERY','EXPLORATION'] }).notNull(),
+  type: text('type', { enum: ['DAILY','WEEKLY','SIDE','MAIN','BOSS','MAINTENANCE','RECOVERY','EXPLORATION',
+    'CAMPAIGN','TRAINING','CREATIVE','HABIT','MILESTONE'] }).notNull(),
   difficulty: text('difficulty', { enum: ['TRIVIAL','EASY','NORMAL','HARD','EPIC','BOSS'] }).notNull(),
   xpReward: integer('xp_reward').notNull(),
   status: text('status', { enum: ['DRAFT','ACTIVE','COMPLETED','ABANDONED'] }).notNull().default('ACTIVE'),
@@ -221,6 +222,25 @@ export const questCompletions = pgTable('quest_completions', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({
   userQuestUnique: unique('quest_completion_unique').on(table.questId),
+}));
+
+export const talentDefinitions = pgTable('talent_definitions', {
+  userId: uuid('user_id').notNull().references(() => users.id),
+  id: uuid('id').notNull(),
+  name: text('name').notNull(),
+  branch: text('branch').notNull(),
+}, (table) => ({ ownerTalent: primaryKey({ columns: [table.userId, table.id] }) }));
+
+export const talentEvidence = pgTable('talent_evidence', {
+  userId: uuid('user_id').notNull().references(() => users.id),
+  id: uuid('id').notNull(),
+  talentId: text('talent_id').notNull(),
+  questId: uuid('quest_id').references(() => quests.id),
+  summary: text('summary').notNull(),
+  day: date('occurred_on').notNull(),
+}, (table) => ({
+  ownerProof: primaryKey({ columns: [table.userId, table.id] }),
+  ownerQuest: unique().on(table.userId, table.talentId, table.questId),
 }));
 
 export const xpTransactions = pgTable('xp_transactions', {

@@ -9,17 +9,19 @@ import { ActionButton, ActionLink, Icon } from '../shell/ui';
 import { usePrivacyMode } from '../journal/ForgeTools';
 import CreatureCard from '../hunt/CreatureCard';
 
-const categories: Record<string, string> = { MAIN:'Hlavní', DAILY:'Denní', WEEKLY:'Týdenní', SIDE:'Vedlejší', BOSS:'Boss', MAINTENANCE:'Údržba', RECOVERY:'Regenerace', EXPLORATION:'Průzkum' };
+const categories: Record<string, string> = { MAIN:'Hlavní', DAILY:'Denní', WEEKLY:'Týdenní', SIDE:'Vedlejší',
+  CAMPAIGN:'Kampaň', TRAINING:'Trénink', CREATIVE:'Tvorba', HABIT:'Návyk', MILESTONE:'Milník',
+  BOSS:'Boss', MAINTENANCE:'Údržba', RECOVERY:'Regenerace', EXPLORATION:'Průzkum' };
 const difficulties: Record<string, string> = { TRIVIAL:'Triviální', EASY:'Snadná', NORMAL:'Normální', HARD:'Těžká', EPIC:'Epická', BOSS:'Boss' };
 const statuses: Record<string, string> = { DRAFT:'Rozpracováno', ACTIVE:'Aktivní', COMPLETED:'Dokončeno', ABANDONED:'Opuštěno' };
 const templates = [
-  { title: 'Silový trénink', type: 'DAILY', outcome: 'Zaznamenat provedený trénink a skutečnou zátěž.' },
+  { title: 'Silový trénink', type: 'TRAINING', outcome: 'Zaznamenat provedený trénink a skutečnou zátěž.' },
   { title: 'Týdenní finanční checkpoint', type: 'WEEKLY', outcome: 'Zkontrolovat evidenci a případné rozdíly uložit v Treasury.' },
-  { title: 'Publikovat video', type: 'SIDE', outcome: 'Zaznamenat odkaz na zveřejněné video.' },
+  { title: 'Publikovat video', type: 'CREATIVE', outcome: 'Zaznamenat odkaz na zveřejněné video.' },
   { title: 'Studium technické dokumentace', type: 'SIDE', outcome: 'Zapsat ověřený poznatek nebo použitelný příklad.' },
   { title: 'Regenerace', type: 'RECOVERY', outcome: 'Vyhradit si čas na regeneraci a zapsat, co pomohlo.' },
-  { title: 'Osobní péče', type: 'MAINTENANCE', outcome: 'Doplnit konkrétní krok, který dnes potřebuji.' },
-  { title: 'Dokončit projekt', type: 'MAIN', outcome: 'Popsat hotový výstup a způsob, jak ověřit jeho dokončení.' },
+  { title: 'Osobní péče', type: 'HABIT', outcome: 'Doplnit konkrétní krok, který dnes potřebuji.' },
+  { title: 'Dokončit projekt', type: 'MILESTONE', outcome: 'Popsat hotový výstup a způsob, jak ověřit jeho dokončení.' },
 ] as const;
 
 export default function QuestsPage() {
@@ -30,6 +32,7 @@ export default function QuestsPage() {
   const [params, setParams] = useSearchParams();
   const showForm = params.get('new') === '1';
   const missionMode = params.get('mission') === '1';
+  const activeOnly = params.get('active') === '1';
   const arenaFilter = params.get('arenaId');
   const focus = params.get('focus');
   const privacy = usePrivacyMode();
@@ -97,10 +100,11 @@ export default function QuestsPage() {
     },
   });
   const completeQuest = useQuestCompletion(token, user?.id);
-  const quests = (questsQuery.data ?? []).filter((quest) => !arenaFilter || quest.arenaId === arenaFilter);
+  const quests = (questsQuery.data ?? []).filter((quest) => (!arenaFilter || quest.arenaId === arenaFilter)
+    && (!activeOnly || quest.status === 'ACTIVE'));
 
   return <main className="page-shell obs-page">
-    <header className="obs-page-title"><h1>{missionMode ? 'Vybrat hlavní misi' : 'Questy'}</h1>
+    <header className="obs-page-title"><h1>{missionMode ? 'Vybrat hlavní misi' : activeOnly ? 'Aktivní questy' : 'Questy'}</h1>
       {missionMode && <p>Vyber aktivní quest nebo vytvoř jeden konkrétní další krok.</p>}
       {scopedArena && <p>{scopedArena.name} · Úroveň {scopedArena.level} · {scopedArena.totalXp} XP</p>}
       {arenaFilter && arenasQuery.isSuccess && !scopedArena && <p>Aréna je archivovaná nebo nedostupná.</p>}
@@ -109,7 +113,7 @@ export default function QuestsPage() {
     <div className="obs-progress-links">
       <ActionButton primary aria-expanded={showForm} onClick={() => { effect('click'); showQuestForm(!showForm); }}>{showForm ? 'Zavřít formulář' : 'Nový quest'}</ActionButton>
       {missionMode && <ActionLink to="/">Zpět na denní cestu</ActionLink>}
-      {arenaFilter && <ActionLink to="/quests">Všechny questy</ActionLink>}
+      {(arenaFilter || activeOnly) && <ActionLink to="/quests">Všechny questy</ActionLink>}
     </div>
     {showForm && <form className="panel obs-quest-form" onSubmit={(event) => {
       event.preventDefault();

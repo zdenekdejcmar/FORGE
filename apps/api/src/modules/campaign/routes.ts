@@ -1,10 +1,11 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { and, desc, eq, isNotNull, isNull } from 'drizzle-orm';
-import { campaignSettings, characterEras, characters, users } from '../../../../../packages/db/src/schema.js';
+import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { campaignProjects, campaignSettings, characterEras, characters, users } from '../../../../../packages/db/src/schema.js';
 import { DAILY_DOMAINS } from '../../../../../packages/domain/src/index.js';
 import { azurePhase, calendarDay, defaultCampaign, phaseTimeZone, themeKeys, type CampaignSettings, type CampaignView } from '../../../../../packages/domain/src/campaign.js';
 import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors/http.js';
+import { todayForUser } from './day.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const date = new Date(value);
@@ -50,6 +51,17 @@ const campaignRoutes: FastifyPluginAsync = async (app) => {
   app.get('/life-phase', { preHandler: [app.authenticate] }, async (request) => {
     const [row] = await app.db.select().from(campaignSettings).where(eq(campaignSettings.userId, request.user!.id));
     return row?.preferences ?? defaultCampaign;
+  });
+
+  app.get('/campaign-overview', { preHandler: [app.authenticate] }, async (request) => {
+    const userId = request.user!.id;
+    const today = await todayForUser(app.db, userId);
+    const [summary] = await app.db.select({
+      active: sql<number>`count(*) filter (where ${campaignProjects.completedAt} is null
+        and ${campaignProjects.plan}->>'startsOn' <= ${today})::int`,
+      latestCompletion: sql<string | null>`max(${campaignProjects.completedAt})`,
+    }).from(campaignProjects).where(eq(campaignProjects.userId,userId));
+    return {active:summary.active, latestCompletion:summary.latestCompletion ? new Date(summary.latestCompletion).toISOString() : null};
   });
 
   app.put('/life-phase', { preHandler: [app.authenticate] }, async (request, reply) => {

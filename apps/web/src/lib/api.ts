@@ -5,6 +5,7 @@ import type { AchievementDefinition, PersonalAchievement } from '@forge/domain';
 import type { RaidChange, RaidDefinition, RaidRun } from '@forge/domain';
 import type { TreasuryEntry, TreasuryInput, TreasuryView } from '@forge/domain';
 import type { ProjectCampaign, ProjectCampaignPlan } from '@forge/domain';
+import type { TalentConstellationView, TalentBranch, TalentDefinition, TalentEvidence } from '@forge/domain';
 import { realms, type ChronicleKind, type ChroniclePage, type ChroniclePeriod, type EquipmentSlot, type Inventory, type Lift, type RealmEntry, type RealmId, type SearchResult } from '@forge/domain';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001').replace(/\/+$/, '');
@@ -260,6 +261,8 @@ export const api = {
     request<WorldMapArena[]>('/arenas/map', { cache: 'no-store', signal }, token),
   projectCampaigns: (token: string, signal?: AbortSignal) =>
     request<ProjectCampaign[]>('/private/campaigns', { cache: 'no-store', signal }, token),
+  projectCampaignOverview: (token: string, signal?: AbortSignal) =>
+    request<{active: number; latestCompletion: string | null}>('/me/campaign-overview', {cache:'no-store',signal}, token),
   createProjectCampaign: (token: string, id: string, plan: ProjectCampaignPlan) =>
     request<ProjectCampaign>('/private/campaigns/' + id, { method: 'PUT', body: JSON.stringify(plan) }, token),
   confirmCampaignChapter: (token: string, id: string, index: number, evidence: string) =>
@@ -268,6 +271,12 @@ export const api = {
   journeyMilestones: (token: string, signal?: AbortSignal) =>
     request<{ kind: 'hunt' | 'campaign' | 'record'; earnedAt: string; day: string | null }[]>(
       '/private/achievements/milestones', { cache: 'no-store', signal }, token),
+  talents: (token: string, signal?: AbortSignal) =>
+    request<TalentConstellationView>('/private/talents', { cache:'no-store', signal }, token),
+  createTalent: (token: string, id: string, input: {name: string; branch: TalentBranch}) =>
+    request<TalentDefinition>('/private/talents/definitions/' + id, {method:'PUT',body:JSON.stringify(input)}, token),
+  recordTalentEvidence: (token: string, id: string, input: {talentId: string; summary: string; questId: string | null}) =>
+    request<TalentEvidence>('/private/talents/evidence/' + id, {method:'PUT',body:JSON.stringify(input)}, token),
   createQuest: (token: string, payload: any) => request<Quest>('/quests', { method: 'POST', body: JSON.stringify(payload) }, token),
   getQuests: (token: string) => request<Quest[]>('/quests', { method: 'GET' }, token),
   completeQuest: (token: string, questId: string) => request<QuestCompletion>(`/quests/${questId}/complete`, { method: 'POST' }, token),

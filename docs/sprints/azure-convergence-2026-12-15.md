@@ -22,4 +22,6 @@
 
 ## Navázání
 
-> Pracuj v `C:\Dev\Freelance\ForgeWoW`. Ověř stav `main`, výchozí Azure checkpoint a lokální tag stabilizační vlny. Testy a případný seed spusť proti ověřenému `FORGE_QA_DATABASE_URL`. Migrace 016 a 017 se ověřily pouze v QA. Dále rozšiř existující Career Skill Tree o vlastní definice, skutečné questové důkazy a stupně. Zachovej kampaně ve stávajícím modulu a používej jednu historii postupu. Před nasazením veřejné alphy vyřeš odvolatelné relace, mazání účtu a samostatnou instanci.
+- Navazující vlna rozšířila Career Skill Tree v Observatoři talentů, přidala pokročilé typy questů, atomické založení postavy a allowlistovaný souhrn kampaní na Domů. Migrace 018 a 019 prošly na novém demoprofilu i opakovaným upgradem QA. Úplná evidence checkpointu a resume prompt jsou ve [finálním reportu](../AZURE_CONVERGENCE_LIVING_KINGDOM.md).
+
+> Pracuj v `C:\Dev\Freelance\ForgeWoW`. Ověř `main` a konečný lokální tag `azure-convergence-living-kingdom-2026-12-15`. Testy a případný seed spusť proti ověřenému `FORGE_QA_DATABASE_URL`. Zachovej jednu historii postupu a stávající XP ledger. Před veřejnou alphou vyřeš odvolatelné relace, mazání účtu a samostatnou instanci.
