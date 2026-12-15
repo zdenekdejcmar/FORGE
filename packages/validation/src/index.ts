@@ -40,7 +40,7 @@ export const questSchema = z.object({
   type: z.enum(['DAILY','WEEKLY','SIDE','MAIN','BOSS','MAINTENANCE','RECOVERY','EXPLORATION']),
   difficulty: z.enum(['TRIVIAL','EASY','NORMAL','HARD','EPIC','BOSS']),
   xpReward: z.number().int().nonnegative().max(10000),
-  status: z.enum(['DRAFT','ACTIVE','COMPLETED','ABANDONED']).optional(),
+  status: z.enum(['DRAFT','ACTIVE','ABANDONED']).optional(),
   dueAt: z.string().datetime({ offset: true }).optional().or(z.literal('')),
 });
 

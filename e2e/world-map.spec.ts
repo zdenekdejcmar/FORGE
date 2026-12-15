@@ -64,6 +64,35 @@ test('selects real regions and lights the Citadel gate only after a recorded unl
   await expect(page.getByText('Soukromý úkol mapové QA')).toHaveCount(0);
   await page.screenshot({path:testInfo.outputPath('world-map-desktop.png'), fullPage:true});
 
+  await warriorDetail.getByRole('link', {name:'Questy arény'}).click();
+  await expect(page).toHaveURL(new RegExp('/quests\\?arenaId=' + arenaId + '$'));
+  await expect(page.getByRole('heading', {name:'Soukromý úkol mapové QA'})).toBeVisible();
+  await page.getByRole('button', {name:'Nový quest'}).click();
+  await expect(page.getByRole('combobox', {name:'Aréna', exact:true})).toHaveValue(arenaId);
+  await page.getByLabel('Název', {exact:true}).focus();
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('dialog', {name:'Hledat ve FORGE'})).toHaveCount(0);
+  await page.getByLabel('Název', {exact:true}).fill('Druhý quest mapové QA');
+  await page.getByRole('button', {name:'Uložit quest'}).click();
+  await expect(page.getByRole('heading', {name:'Druhý quest mapové QA'})).toBeVisible();
+
+  await page.goto('/campaigns?arenaId=' + arenaId);
+  await page.getByRole('button', {name:'Nová kampaň'}).click();
+  await page.getByLabel('Název kampaně').fill('Výprava mapové QA');
+  await page.getByLabel('Cíl', {exact:true}).fill('Zaznamenat skutečný postup');
+  await page.getByLabel('Začátek', {exact:true}).fill('2025-01-01');
+  await page.getByLabel('Název kapitoly').fill('První kapitola QA');
+  await page.getByLabel('Podmínka milníku').fill('Potvrzený postup');
+  await page.getByRole('button', {name:'Uložit kampaň'}).click();
+  await expect(page.getByRole('heading', {name:'Výprava mapové QA'})).toBeVisible();
+  await page.goto('/map');
+  await expect(warriorDetail.getByText('Aktivní kampaně').locator('..').getByText('1', {exact:true})).toBeVisible();
+  await warriorDetail.getByRole('link', {name:'Kampaně arény'}).click();
+  await page.getByLabel('Jak byl milník splněn').fill('Postup zkontrolován na QA.');
+  await page.getByRole('button', {name:'Potvrdit milník'}).click();
+  await expect(page.getByText('1 / 1 uzavřených kapitol')).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath('campaign-desktop.png'), fullPage:true});
+  await page.goto('/map');
   await regions.getByRole('button', {name:'Mystic', exact:true}).press('Enter');
   await expect(page).toHaveURL(/\/map\?realm=mystic$/);
   const mystic = page.getByRole('region', {name:'Mystic', exact:true});

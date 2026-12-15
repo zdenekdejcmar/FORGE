@@ -42,6 +42,7 @@ function Collection({token,userId}: {token:string;userId:string}) {
         : <div className="trophy-pedestal" data-earned={sigil}><Icon name="trophy" size={32}/>
           <strong>První vítězství</strong><span>{sigil ? 'Odemčeno' : 'Potvrď vítězství v prvním střetu'}</span></div>}
       {!privacy && <EarnedPersonalAchievements token={token} userId={userId}/>}
+      {!privacy && <JourneyMilestones token={token} userId={userId}/>}
     </section>
     <section className="panel" aria-labelledby="trophy-artifacts">
       <div className="obs-section-heading"><h2 id="trophy-artifacts">Artefakty a společníci</h2><Link to="/inventory">Zbrojnice</Link></div>
@@ -58,6 +59,28 @@ function Collection({token,userId}: {token:string;userId:string}) {
           : <p>Zatím bez uložené éry.</p>}
     </section>
   </>;
+}
+
+const milestoneDetails = {
+  hunt: { name: 'První uzavřený Daily Hunt', rule: 'Uložený ranní záměr a večerní skutečný výsledek ve stejném dni.', path: '/hunt?tab=evening' },
+  campaign: { name: 'První uzavřená kampaň', rule: 'Doložené všechny kapitoly a dokončené přiřazené questy.', path: '/campaigns' },
+  record: { name: 'První překonaný rekord', rule: 'Potvrzený silový výkon překonal předchozí rekord.', path: '/warrior' },
+};
+
+function JourneyMilestones({ token, userId }: { token: string; userId: string }) {
+  const milestones = useQuery({queryKey:['private-journey-milestones', userId],
+    queryFn:({signal}) => api.journeyMilestones(token, signal), gcTime:0});
+  if (milestones.isError) return <p role="status">Milníky cesty se nepodařilo načíst.</p>;
+  if (!milestones.data?.length) return null;
+  return <ul className="trophy-grid">{milestones.data.map(({kind, earnedAt, day}) => {
+    const item = milestoneDetails[kind];
+    return <li className="trophy-pedestal" data-earned="true" key={kind}>
+      <Icon name="trophy" size={28} />
+      <Link to={item.path + (kind === 'hunt' && day ? '&day=' + encodeURIComponent(day) : '')}>{item.name}</Link>
+      <time dateTime={earnedAt}>{new Date(earnedAt).toLocaleDateString('cs-CZ')}</time>
+      <span>{item.rule}</span>
+    </li>;
+  })}</ul>;
 }
 
 function Victories({token,userId}: {token:string;userId:string}) {

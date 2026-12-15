@@ -13,6 +13,7 @@ export function qaEnvironment() {
     PORT: new URL(qaApiUrl).port,
     FORGE_API_HOST: '127.0.0.1',
     FORGE_WEB_PORT: new URL(qaWebUrl).port,
+    FORGE_WEB_ORIGINS: qaWebUrl,
     VITE_API_BASE_URL: qaApiUrl,
   };
 }

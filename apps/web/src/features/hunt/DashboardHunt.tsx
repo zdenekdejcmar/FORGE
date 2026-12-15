@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { usePrivacyMode } from '../journal/ForgeTools';
 import { ActionLink } from '../shell/ui';
+import { gameMaster } from '../cinematic/gameMaster';
 
 type Props = { token: string; userId: string; today: string };
 
@@ -22,8 +23,8 @@ function MorningSummary({ token, userId, today }: Props) {
     <h2 id="dashboard-morning-plan">Dnešní ranní plán</h2>
     {summary.isPending && <p role="status">Načítám plán…</p>}
     {summary.isError && <p role="status">Plán se nepodařilo načíst.</p>}
-    {plan && (plan.targets.length ? <ul>{plan.targets.map(target => <li key={target.slot}>{target.title}</li>)}</ul>
-      : <p>Na dnešek není uložený ranní plán.</p>)}
+    {plan && <p>{gameMaster({kind:'morning', targets:plan.targets.length})}</p>}
+    {!!plan?.targets.length && <ul>{plan.targets.map(target => <li key={target.slot}>{target.title}</li>)}</ul>}
     <ActionLink to="/hunt">Otevřít ranní plán</ActionLink>
   </section>;
 }

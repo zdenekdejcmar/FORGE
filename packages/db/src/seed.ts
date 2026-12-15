@@ -1,11 +1,12 @@
-import { defaultDatabaseUrl, forgeEnvironment } from './environment.js';
 import bcrypt from 'bcryptjs';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { arenas, characters, journalEntries, questCompletions, quests, users, xpTransactions, attributes, rebirths } from './schema.js';
 import { eq } from 'drizzle-orm';
 
-const pool = new Pool({ connectionString: forgeEnvironment().DATABASE_URL ?? defaultDatabaseUrl });
+const databaseUrl = process.env.FORGE_QA_DATABASE_URL;
+if (!databaseUrl) throw new Error('Set FORGE_QA_DATABASE_URL to your isolated PostgreSQL fixture database.');
+const pool = new Pool({ connectionString: databaseUrl });
 const db = drizzle(pool);
 
 async function seed() {
@@ -20,9 +21,6 @@ async function seed() {
       passwordHash,
     } as any).returning({ id: users.id });
     userId = inserted[0].id;
-  } else {
-    // ensure reproducible dev password for local development
-    await db.update(users).set({ passwordHash } as any).where(eq(users.id, userId));
   }
 
   const existingCharacter = await db.select().from(characters).where(eq(characters.userId, userId)).limit(1);
@@ -30,7 +28,7 @@ async function seed() {
   if (!characterId) {
     const insertedCharacter = await db.insert(characters).values({
       userId,
-      name: 'ASIRU',
+      name: 'Elara QA',
       title: 'The Builder',
       archetype: 'Creator',
       lore: 'A relentless maker who turns effort into structure.',

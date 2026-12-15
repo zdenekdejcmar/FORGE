@@ -6,7 +6,6 @@ import OnboardingPage from './features/character/OnboardingPage';
 import DashboardPage from './features/character/DashboardPage';
 import QuestsPage from './features/quests/QuestsPage';
 import ArenasPage from './features/character/ArenasPage';
-import ChroniclePage from './features/journal/ChroniclePage';
 import ForgeTools from './features/journal/ForgeTools';
 import WarriorPage from './features/living/WarriorPage';
 import CheckinHistory from './features/living/CheckinHistory';
@@ -16,13 +15,15 @@ import { ForgeAudio } from './features/audio/ForgeAudio';
 import { LivingExperience } from './features/cinematic/LivingExperience';
 import InventoryPage from './features/living/InventoryPage';
 import { AchievementsPage, CharacterPage, SettingsPage, StatsPage } from './features/shell/AccountPages';
-import IntegrationsPage from './features/shell/IntegrationsPage';
-import HuntPage from './features/hunt/HuntPage';
-import PersonalWorldPage from './features/hunt/PersonalWorldPage';
 import { AuthProvider, useAuth } from './features/auth/AuthContext';
 
 const TrophyRoom = lazy(() => import('./features/living/TrophyRoom'));
 const WorldMapPage = lazy(() => import('./features/living/WorldMapPage'));
+const CampaignChamber = lazy(() => import('./features/living/CampaignChamber'));
+const ChroniclePage = lazy(() => import('./features/journal/ChroniclePage'));
+const IntegrationsPage = lazy(() => import('./features/shell/IntegrationsPage'));
+const HuntPage = lazy(() => import('./features/hunt/HuntPage'));
+const PersonalWorldPage = lazy(() => import('./features/hunt/PersonalWorldPage'));
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { token } = useAuth();
@@ -44,6 +45,7 @@ export default function App() {
             <Route path="/citadel" element={<ProtectedRoute><CitadelPage /></ProtectedRoute>} />
             <Route path="/trophies" element={<ProtectedRoute><TrophyRoom /></ProtectedRoute>} />
             <Route path="/map" element={<ProtectedRoute><WorldMapPage /></ProtectedRoute>} />
+            <Route path="/campaigns" element={<ProtectedRoute><CampaignChamber /></ProtectedRoute>} />
             <Route path="/journal" element={<ProtectedRoute><ChroniclePage /></ProtectedRoute>} />
             <Route path="/warrior/:lift?" element={<ProtectedRoute><WarriorPage /></ProtectedRoute>} />
             <Route path="/checkins" element={<ProtectedRoute><CheckinHistory /></ProtectedRoute>} />

@@ -24,8 +24,11 @@ export default function BossHunt({day, token, userId}: Props) {
     }
     if (action.kind === 'step') return {encounter:await api.confirmBossStep(token,action.id,action.stage,action.step), newVictory:false, firstVictory:false};
     return api.confirmBossVictory(token,action.id);
-  }, onSuccess:({encounter,newVictory,firstVictory}) => {
+  }, onSuccess:({encounter,newVictory,firstVictory}, action) => {
     client.setQueryData<BossEncounter[]>(key, existing => [...(existing ?? []).filter(boss => boss.id !== encounter.id), encounter]);
+    if (newVictory || action.kind === 'start') {
+      void client.invalidateQueries({queryKey:['arenas']});
+    }
     if (newVictory) {
       feedback({effect:'opponent',title:firstVictory ? 'První vítězství · Pečeť poraženého bosse' : 'Vítězství · ' + encounter.target.title,
         xp:encounter.awardedXp || undefined});
@@ -33,6 +36,7 @@ export default function BossHunt({day, token, userId}: Props) {
       void client.invalidateQueries({queryKey:['progress-character']});
       void client.invalidateQueries({queryKey:['inventory',userId]});
       void client.invalidateQueries({queryKey:['chronicle']});
+      void client.invalidateQueries({queryKey:['private-personal-achievements',userId]});
     }
   }});
   if (bosses.isPending) return <p role="status">Načítám střety…</p>;

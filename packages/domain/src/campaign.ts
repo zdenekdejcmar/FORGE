@@ -58,3 +58,20 @@ export function phaseDay(startsOn: string, now: Date) {
   // Both strings are calendar dates. UTC is used only to compare their day indices.
   return Math.floor((Date.parse(localDate) - Date.parse(startsOn)) / 86_400_000) + 1;
 }
+export type ProjectCampaignPlan = {
+  name: string;
+  story: string;
+  goal: string;
+  startsOn: string;
+  targetOn: string;
+  reward: string;
+  arenaIds: string[];
+  chapters: { name: string; milestone: string; questIds: string[] }[];
+};
+
+export type CampaignProof = { evidence: string; confirmedAt: string };
+export type ProjectCampaign = ProjectCampaignPlan & {
+  id: string;
+  confirmed: Record<number, CampaignProof>;
+  completedAt: string | null;
+};

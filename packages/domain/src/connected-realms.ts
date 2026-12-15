@@ -39,5 +39,6 @@ export type ConnectionView = {
   accountName: string | null;
   accountId?: string | null;
   lastSync: string | null;
+  lastSyncAttempt?: string | null;
   snapshots: { day: string; data: ConnectedSnapshot }[];
 };

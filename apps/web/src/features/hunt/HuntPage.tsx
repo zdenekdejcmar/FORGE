@@ -15,6 +15,7 @@ import BossHunt from './BossHunt';
 import WeeklyRaids from './WeeklyRaids';
 import { morningPayload, useMorningDraft } from './useMorningDraft';
 import { Emblem } from '../cinematic/Emblem';
+import { gameMaster } from '../cinematic/gameMaster';
 import './hunt.css';
 
 type Slot = typeof huntSlots[number];
@@ -149,6 +150,7 @@ function EveningForm({ day, arenas, quests, save, busy }: {
     event.preventDefault();
     save({...values, wins:Object.fromEntries(huntSlots.flatMap((slot) => values.wins[slot]?.result.trim() ? [[slot, values.wins[slot]]] : []))});
   }}>
+    {day.evening && <p>{gameMaster({kind:'evening', results:Object.keys(day.evening.value.wins).length})}</p>}
     <div className="hunt-slots">{huntSlots.map((slot) => {
       const value = values.wins[slot] ?? emptyWin();
       return <fieldset className="hunt-slot" key={slot}><legend>{slotName[slot]} vítězství</legend>

@@ -7,6 +7,7 @@ import MysticTracker from './MysticTracker';
 import { displayDate, WarriorSummary } from './WarriorPage';
 import RealmStats from './RealmStats';
 import Treasury from './Treasury';
+import RealmQuestProgress from './RealmQuestProgress';
 import { RockstarConnections } from './ConnectedRealms';
 import { usePrivacyMode } from '../journal/ForgeTools';
 import { ActionButton, ActionLink, Icon } from '../shell/ui';
@@ -237,6 +238,10 @@ function RealmScreen({ id, token, userId }: { id: RealmId; token: string; userId
         </ActionButton> : <ActionLink primary to={id === 'warrior' ? '?new=training#zaznam' : '#zaznam'}>{art.action}</ActionLink>}
       </div>
     </header>
+    {!privacy && <section className="panel" aria-labelledby="realm-quest-progress">
+      <h2 id="realm-quest-progress">Postup arény questů</h2>
+      <RealmQuestProgress token={token} owner={userId} realm={id} />
+    </section>}
     {id === 'warrior' && <WarriorSummary token={token} userId={userId} />}
     {id === 'rockstar' && <RockstarConnections token={token} />}
     {id === 'mystic' && <MysticTracker token={token} />}

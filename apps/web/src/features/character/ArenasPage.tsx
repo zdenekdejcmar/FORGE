@@ -59,6 +59,7 @@ export default function ArenasPage() {
                 <div className="label-row"><span>{arena.totalXp ?? 0} XP</span><span>Úroveň {arena.level ?? 1}</span></div>
                 {arena.description && <p>{arena.description}</p>}
                 <div className="obs-progress-links">
+                  <ActionLink to={`/quests?arenaId=${arena.id}`}>Questy arény</ActionLink>
                   <ActionButton onClick={() => setEditing(editing === arena.id ? undefined : arena.id)}>{editing === arena.id ? 'Zavřít' : 'Upravit'}</ActionButton>
                   <ActionButton disabled={change.isPending} onClick={() => change.mutate({id:arena.id,archive:!archived})}>{archived ? 'Vrátit z archivu' : 'Archivovat'}</ActionButton>
                   <ActionButton disabled={change.isPending} onClick={() => {

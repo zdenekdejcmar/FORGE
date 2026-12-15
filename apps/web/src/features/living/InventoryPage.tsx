@@ -12,6 +12,12 @@ import CharacterViewer from './CharacterViewer';
 import { useEras } from '../shell/EraEditor';
 import CompanionPortrait from '../hunt/CompanionPortrait';
 const rarityNames = {common:'Běžná', rare:'Vzácná', epic:'Epická', legendary:'Legendární'};
+const origins = {
+  level: { label:'Dosažená úroveň', path:'/journal?kind=xp' },
+  record: { label:'Silový rekord', path:'/warrior' },
+  quest: { label:'Splněný quest', path:'/quests' },
+  boss: { label:'Vítězství v Daily Hunt', path:'/hunt?tab=history' },
+};
 
 export default function InventoryPage() {
   const { token, user } = useAuth();
@@ -57,6 +63,7 @@ export default function InventoryPage() {
         const unlocked = result.unlocked.includes(item.id);
         const worn = result.equipped[item.slot] === item.id;
         const selected = equipment.find((candidate) => candidate.id === result.equipped[item.slot]);
+        const acquired = result.acquisitions?.[item.id];
         return <li className={unlocked ? 'inventory-card earned' : 'inventory-card'} data-rarity={item.rarity} data-item={item.id} key={item.id}>
           {item.slot === 'companion' ? <CompanionPortrait id={item.id}/> : <div className="equipment-illustration" aria-hidden="true">
             <Icon name={item.slot === 'title' ? 'trophy' : item.slot === 'frame' ? 'character' : 'shield'} size={48}/>
@@ -65,6 +72,10 @@ export default function InventoryPage() {
           <span>{slotNames[item.slot]}</span><strong>{item.glyph && <span aria-hidden="true">{item.glyph} </span>}{item.name}</strong>
           <span>{worn ? 'Nasazeno' : unlocked ? 'Odemčeno' : item.requirement}</span>
           <details><summary>Detail předmětu</summary><p>{item.description}</p><p>{item.requirement}</p>
+            {acquired && <p>Získáno <time dateTime={acquired.acquiredAt}>{new Date(acquired.acquiredAt).toLocaleDateString('cs-CZ')}</time>
+              {' · '}<Link to={acquired.questId ? '/quests?focus=' + encodeURIComponent(acquired.questId) : origins[acquired.source].path}>
+                {origins[acquired.source].label}
+              </Link></p>}
             <p>Aktuálně ve slotu · {selected?.name ?? 'Volný slot'}</p></details>
           {unlocked && <button type="button" disabled={equip.isPending}
             aria-label={`${worn ? 'Sundat' : 'Nasadit'} ${item.name}`}

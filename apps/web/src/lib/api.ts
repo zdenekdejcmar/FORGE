@@ -4,6 +4,7 @@ import type { FeaturedHearthstoneCard } from '@forge/validation';
 import type { AchievementDefinition, PersonalAchievement } from '@forge/domain';
 import type { RaidChange, RaidDefinition, RaidRun } from '@forge/domain';
 import type { TreasuryEntry, TreasuryInput, TreasuryView } from '@forge/domain';
+import type { ProjectCampaign, ProjectCampaignPlan } from '@forge/domain';
 import { realms, type ChronicleKind, type ChroniclePage, type ChroniclePeriod, type EquipmentSlot, type Inventory, type Lift, type RealmEntry, type RealmId, type SearchResult } from '@forge/domain';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001').replace(/\/+$/, '');
@@ -72,6 +73,9 @@ export type WorldMapArena = Pick<CharacterProgress, 'level' | 'totalXp' | 'progr
   arenaId: string;
   activeQuests: number;
   activeBosses: number;
+  completedQuests: number;
+  milestones: number;
+  activeCampaigns: number;
 };
 
 export type Checkin = {
@@ -254,6 +258,16 @@ export const api = {
   getArenas: (token: string, archived = false) => request<ArenaProgress[]>('/arenas' + (archived ? '?archived=1' : ''), { method: 'GET' }, token),
   worldMapArenas: (token: string, signal?: AbortSignal) =>
     request<WorldMapArena[]>('/arenas/map', { cache: 'no-store', signal }, token),
+  projectCampaigns: (token: string, signal?: AbortSignal) =>
+    request<ProjectCampaign[]>('/private/campaigns', { cache: 'no-store', signal }, token),
+  createProjectCampaign: (token: string, id: string, plan: ProjectCampaignPlan) =>
+    request<ProjectCampaign>('/private/campaigns/' + id, { method: 'PUT', body: JSON.stringify(plan) }, token),
+  confirmCampaignChapter: (token: string, id: string, index: number, evidence: string) =>
+    request<ProjectCampaign>('/private/campaigns/' + id + '/chapters/' + index,
+      { method: 'PUT', body: JSON.stringify({ evidence }) }, token),
+  journeyMilestones: (token: string, signal?: AbortSignal) =>
+    request<{ kind: 'hunt' | 'campaign' | 'record'; earnedAt: string; day: string | null }[]>(
+      '/private/achievements/milestones', { cache: 'no-store', signal }, token),
   createQuest: (token: string, payload: any) => request<Quest>('/quests', { method: 'POST', body: JSON.stringify(payload) }, token),
   getQuests: (token: string) => request<Quest[]>('/quests', { method: 'GET' }, token),
   completeQuest: (token: string, questId: string) => request<QuestCompletion>(`/quests/${questId}/complete`, { method: 'POST' }, token),

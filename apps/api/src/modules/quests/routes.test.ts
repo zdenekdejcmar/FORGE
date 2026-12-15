@@ -6,6 +6,7 @@ describe('quest routes', () => {
     const calls: string[] = [];
     const app: any = {
       authenticate: vi.fn(),
+      addHook: vi.fn(),
       post: (...args: any[]) => {
         calls.push(args[0]);
       },

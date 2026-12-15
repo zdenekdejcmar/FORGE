@@ -1,14 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 
-test('seeded rebirth, attributes, daily check-in and opponent still work', async ({ page }) => {
+test('a new account starts with its own attributes and daily progress', async ({ page }) => {
   await page.goto('/?autoCreateCharacter=1');
   await page.getByRole('link', { name: 'Vytvořit účet', exact: true }).click();
   await page.locator('input[name=email]').fill(`e2e+${randomUUID()}@example.local`);
   await page.locator('input[name=password]').fill('E2ePass123!');
+  const currentRebirth = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === '/rebirths/current' && response.ok());
   await page.locator('button[type=submit]').click();
 
-  await expect(page.getByText(/Zrození · .*Virgo/)).toBeVisible();
+  expect(await (await currentRebirth).json()).toBeNull();
+  await expect(page.getByText(/Zrození · .*Virgo/)).toHaveCount(0);
   await page.getByText('Atributy a arény', { exact: true }).click();
   await expect(page.locator('.attribute-card').first()).toBeVisible();
   await page.getByText('Zvolit překážku', { exact: true }).click();

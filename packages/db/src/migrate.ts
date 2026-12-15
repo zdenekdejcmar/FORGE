@@ -12,6 +12,8 @@ import { weeklyRaidMigration } from './migrations/012-weekly-raids.js';
 import { personalAchievementsMigration } from './migrations/013-personal-achievements.js';
 import { treasuryMigration } from './migrations/014-treasury.js';
 import { realmHistoryMigration } from './migrations/015-realm-history.js';
+import { campaignProjectsMigration } from './migrations/016-campaign-projects.js';
+import { connectedSyncAttemptsMigration } from './migrations/017-connected-sync-attempts.js';
 import { defaultDatabaseUrl, forgeEnvironment } from './environment.js';
 import { Client } from 'pg';
 
@@ -314,6 +316,8 @@ async function main() {
       await client.query(personalAchievementsMigration);
       await client.query(treasuryMigration);
       await client.query(realmHistoryMigration);
+      await client.query(campaignProjectsMigration);
+      await client.query(connectedSyncAttemptsMigration);
     }
   }
   console.log('Migrations applied.');

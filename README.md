@@ -76,7 +76,7 @@ V inventáři vyber **Nasadit** u odemčeného titulu, rámečku nebo emblému. 
 
 ## Oddělené QA
 
-`pnpm test` a `pnpm exec playwright test` používají explicitní `FORGE_QA_DATABASE_URL` přidělenou izolované databázi, kterou předem migruj a pro scénář zrození vybav syntetickým seedem. QA procesy vynechají osobní soubory prostředí, mají syntetický podpisový klíč a nepoužívají Blizzard credentials. Playwright spouští vlastní web na 15173 a API na 13001.
+`pnpm test`, `pnpm exec playwright test` a `pnpm db:seed` používají explicitní `FORGE_QA_DATABASE_URL` přidělenou izolované databázi. Po migraci lze seedem založit syntetický profil Elara QA. QA procesy vynechají osobní soubory prostředí a testy mají syntetický podpisový klíč. Playwright spouští vlastní web na 15173 a API na 13001.
 
 ## API docs
 

@@ -48,7 +48,7 @@ test('the world map uses the owner’s assigned arena and returns only aggregate
     expect(response.statusCode).toBe(200);
     expect(response.headers['cache-control']).toBe('no-store');
     expect(response.json()).toEqual([{realm:'warrior', arenaId, level:1, totalXp:88, progressPercent:31.21,
-      activeQuests:1, activeBosses:1}]);
+      activeQuests:1, completedQuests:1, activeBosses:1, milestones:0, activeCampaigns:0}]);
 
     const archive = await app.inject({method:'PUT',url:'/arenas/' + arenaId + '/archive',
       headers:owner.headers,payload:{archived:true}});

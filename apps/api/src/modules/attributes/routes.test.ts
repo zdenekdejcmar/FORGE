@@ -6,6 +6,7 @@ describe('attribute routes', () => {
     const calls: string[] = [];
     const app: any = {
       authenticate: vi.fn(),
+      addHook: vi.fn(),
       get: (...args: any[]) => { calls.push(args[0]); },
       post: (...args: any[]) => { calls.push(args[0]); },
       db: {},

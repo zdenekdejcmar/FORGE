@@ -28,7 +28,10 @@ it('scopes chronology and search by owner and excludes private values from ordin
   expect((await owner('POST', `/quests/${quest.json().id}/complete`)).json().levelUp).toMatchObject({ character: true });
   expect((await owner('PUT', '/inventory/title', { itemId: 'forge-warden' })).statusCode).toBe(204);
   expect((await owner('PUT', '/inventory/frame', { itemId: 'forge-warden' })).statusCode).toBe(400);
-  expect((await owner('GET', '/inventory')).json()).toMatchObject({ equipped: { title: 'forge-warden' } });
+  expect((await owner('GET', '/inventory')).json()).toMatchObject({
+    equipped: { title: 'forge-warden' },
+    acquisitions: { 'forge-warden': { source: 'level', acquiredAt: expect.any(String) } },
+  });
   expect((await visitor('GET', '/inventory')).json()).toEqual({ unlocked: [], equipped: {} });
 
   const note = 'sensitive fixture with unique words';

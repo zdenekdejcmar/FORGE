@@ -33,7 +33,16 @@ export const equipment: readonly Reward[] = [
   ...companions,
 ];
 
-export type Inventory = { unlocked: string[]; equipped: Partial<Record<EquipmentSlot, string>> };
+export type RewardAcquisition = {
+  acquiredAt: string;
+  source: 'level' | 'record' | 'quest' | 'boss';
+  questId?: string;
+};
+export type Inventory = {
+  unlocked: string[];
+  equipped: Partial<Record<EquipmentSlot, string>>;
+  acquisitions?: Record<string, RewardAcquisition>;
+};
 
 export function unlockedEquipment(level: number, records: number, completedQuests = 0, bossVictories = 0) {
   return equipment.filter((reward) => level >= (reward.level ?? 0) && records >= (reward.records ?? 0)

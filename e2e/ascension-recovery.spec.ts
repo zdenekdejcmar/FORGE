@@ -62,6 +62,8 @@ test.describe('Character Chamber in Chromium', () => {
     await page.goto('/character');
     const chamber = page.getByRole('region', {name:'Character Chamber'});
     const canvas = chamber.getByRole('img', {name:'Interaktivní trojrozměrná postava'});
+    await expect(canvas).toHaveCount(0);
+    await chamber.getByRole('button', {name:'Zapnout 3D'}).click();
     await expect(canvas).toBeVisible();
     await chamber.getByLabel('Kvalita 3D').selectOption('high');
     await expect(canvas).toHaveAttribute('data-quality','high');
@@ -76,6 +78,7 @@ test.describe('Character Chamber in Chromium', () => {
     await chamber.getByRole('button', {name:'Vzhled'}).click();
     await expect(chamber.getByLabel('Vousy')).not.toBeChecked();
     await expect(chamber.getByLabel('Účes')).toHaveValue('swept');
+    await chamber.getByRole('button', {name:'Zapnout 3D'}).click();
     await canvas.scrollIntoViewIfNeeded();
     await page.screenshot({path:testInfo.outputPath('character-desktop.png')});
     await page.setViewportSize({width:375, height:812});

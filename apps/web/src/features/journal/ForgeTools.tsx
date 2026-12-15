@@ -15,6 +15,8 @@ export const usePrivacyMode = () => usePrivacyControls().privacy;
 const destinations = [
   ...navigation,
   ...quickActions,
+  { title: 'Mapa obsidiánové říše', path: '/map' },
+  { title: 'Komnata kampaní', path: '/campaigns' },
   { title: 'Silové rekordy', path: '/warrior' },
   { title: 'XP transakce', path: '/journal?kind=xp' },
   ...realmIds.map((id) => ({ title: realms[id].name, path: `/realms/${id}` })),
@@ -50,11 +52,14 @@ function AccountTools({ token, userId, children }: { token: string; userId: stri
   }, [privacyKey, privacy, silencePrivate]);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        if (dialog.current?.open) dialog.current.close();
-        else setOpen(true);
-      }
+      if (event.defaultPrevented || event.isComposing || event.repeat
+        || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return;
+      const target = event.target;
+      if (!dialog.current?.open && target instanceof HTMLElement
+        && (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"]'))) return;
+      event.preventDefault();
+      if (dialog.current?.open) dialog.current.close();
+      else setOpen(true);
     };
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);

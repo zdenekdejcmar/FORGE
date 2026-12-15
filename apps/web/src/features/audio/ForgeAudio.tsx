@@ -13,10 +13,10 @@ import './audio.css';
 
 const modes = ['adaptive','fixed','off'] as const;
 const intensity = ['subtle','standard','grandiose'] as const;
-type Settings = { muted: boolean; focus: boolean; loop: boolean; shuffle: boolean; music: number; effects: number;
+type Settings = { muted: boolean; focus: boolean; loop: boolean; shuffle: boolean; master: number; music: number; effects: number;
   mystic: boolean; alertSiren: boolean; alertVolume: number; track: string; mode: typeof modes[number]; intensity: typeof intensity[number];
   favorites: string[]; favoritesOnly: boolean; assignments: Partial<Record<SoundtrackRoom, string>>; preferRecordings: boolean };
-const defaults: Settings = { muted:true, focus:false, loop:true, shuffle:false, music:35, effects:50, mystic:false,
+const defaults: Settings = { muted:true, focus:false, loop:true, shuffle:false, master:100, music:35, effects:50, mystic:false,
   alertSiren:false, alertVolume:25, favorites:[], favoritesOnly:false, assignments:{}, preferRecordings:false,
   track:'obsidian', mode:'adaptive', intensity:'standard' };
 type Feedback = { effect: Effect; title: string; xp?: number; level?: number; extraEffect?: Effect; rewardEffect?: 'rareItem'|'companion';
@@ -43,6 +43,7 @@ function readSettings(key: string): Settings {
     }
     return {
       muted: raw.muted !== false, focus: raw.focus === true, loop: raw.loop !== false, shuffle:raw.shuffle === true,
+      master: getVolume(raw.master, defaults.master),
       music: getVolume(raw.music, defaults.music), effects: getVolume(raw.effects, defaults.effects),
       mystic: raw.mystic === true, track: typeof raw.track === 'string' ? raw.track : defaults.track,
       alertSiren: raw.alertSiren === true, alertVolume: getVolume(raw.alertVolume, defaults.alertVolume),
@@ -163,7 +164,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
   }
 
   function updateMusicVolume() {
-    const volume = latest.current.music / 100 * musicGain.current;
+    const volume = (latest.current.music * latest.current.master) / 10_000 * musicGain.current;
     if (audio.current) audio.current.volume = volume * (fade.current?.progress ?? 1);
     if (fade.current) fade.current.outgoing.volume = volume * (1 - fade.current.progress);
   }
@@ -220,10 +221,10 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
     }
     if (fade.current) fade.current.outgoing.muted = settings.muted || settings.focus || settings.mode === 'off';
     if (settings.focus || settings.mode === 'off') stopFade();
-    if (settings.muted || settings.focus || !settings.alertSiren || settings.alertVolume === 0) stopAlert();
-    if (alertTone.current) alertTone.current.volume.gain.value = settings.alertVolume / 100;
+    if (settings.muted || settings.focus || !settings.alertSiren || settings.alertVolume === 0 || settings.master === 0) stopAlert();
+    if (alertTone.current) alertTone.current.volume.gain.value = (settings.alertVolume * settings.master) / 10_000;
     updateMusicVolume();
-    if (output.current) output.current.gain.value = settings.muted || settings.focus ? 0 : settings.effects / 100;
+    if (output.current) output.current.gain.value = settings.muted || settings.focus ? 0 : (settings.effects * settings.master) / 10_000;
   }, [settings, storageKey, stopAlert]);
 
   useEffect(() => {
@@ -237,7 +238,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
       if (!context.current) {
         context.current = new AudioContext();
         output.current = context.current.createGain();
-        output.current.gain.value = settings.effects / 100;
+        output.current.gain.value = settings.muted || settings.focus ? 0 : (settings.effects * settings.master) / 10_000;
         output.current.connect(context.current.destination);
       }
       if (context.current.state === 'suspended' && !resume.current) {
@@ -248,7 +249,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
 
   function playAlert() {
     const options = latest.current;
-    if (!options.alertSiren || options.muted || options.focus || options.alertVolume === 0) return;
+    if (!options.alertSiren || options.muted || options.focus || options.alertVolume === 0 || options.master === 0) return;
     unlock();
     const engine = context.current;
     if (!engine) return;
@@ -264,7 +265,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
     envelope.gain.setValueAtTime(0, start);
     envelope.gain.linearRampToValueAtTime(.17, start + .10);
     envelope.gain.linearRampToValueAtTime(0, start + .85);
-    volume.gain.value = options.alertVolume / 100;
+    volume.gain.value = (options.alertVolume * options.master) / 10_000;
     oscillator.connect(envelope).connect(volume).connect(engine.destination);
     const tone = {oscillator,volume};
     alertTone.current = tone;
@@ -380,7 +381,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
             if (fade.current?.outgoing === outgoing && Number.isFinite(previousTime)) outgoing.currentTime = previousTime;
           }, { once:true });
           outgoing.loop = latest.current.loop;
-          outgoing.volume = latest.current.music / 100 * musicGain.current;
+          outgoing.volume = (latest.current.music * latest.current.master) / 10_000 * musicGain.current;
           const transition = {outgoing,frame:0,timer:0,url:previous.url,progress:0};
           fade.current = transition;
           void outgoing.play().catch(() => undefined);
@@ -524,7 +525,7 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
 
   return <AudioContextValue.Provider value={{ effect, feedback, silencePrivate, audio:settings,
     openLibrary,
-    alert:{ enabled:settings.alertSiren, volume:settings.alertVolume, playing:alertPlaying, silent:settings.muted || settings.focus,
+    alert:{ enabled:settings.alertSiren, volume:settings.alertVolume, playing:alertPlaying, silent:settings.muted || settings.focus || settings.master === 0,
       configure:(enabled,volume)=>setSettings(state=>({...state,alertSiren:enabled,alertVolume:volume})), play:playAlert, stop:stopAlert },
     configure:(patch)=>setSettings((state)=>({...state,...patch,track:patch.mode==='fixed'?selected.id:state.track})),
     preview:()=>feedback({effect:'quest',title:'Náhled oslavy',preview:true}),
@@ -591,6 +592,11 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
           <details className="audio-settings">
             <summary aria-label={`Nastavení zvuku · ${currentTrack.name}`}>{currentTrack.name}</summary>
             <div className="audio-options">
+              <label>Celková hlasitost<input type="range" min="0" max="100" value={settings.master}
+                onChange={(event) => {
+                  const master = Number(event.target.value);
+                  setSettings((state) => ({...state, master}));
+                }} /></label>
               <label>Režim hudby<select value={settings.mode} onChange={(event) => {
                 const mode = event.target.value as Settings['mode'];
                 setSettings((state) => ({...state,mode,track:mode === 'fixed' ? selected.id : state.track}));
@@ -615,7 +621,8 @@ function AccountAudio({ owner, children }: { owner: string; children: ReactNode 
         <MusicLibrary dialog={library} open={libraryOpen} selected={selected} playlist={playlist} installed={installed}
           favorites={settings.favorites} favoritesOnly={settings.favoritesOnly} assignments={settings.assignments}
           preferRecordings={settings.preferRecordings} initialRoom={libraryRoom} busy={libraryBusy}
-          disabled={settings.muted || settings.focus || settings.mode === 'off'} volume={settings.music} error={error}
+          disabled={settings.muted || settings.focus || settings.mode === 'off'}
+          volume={(settings.music * settings.master) / 100} error={error}
           select={(id) => select(id, playing)} pauseMain={pauseMusic} getUrl={trackUrl}
           toggleFavorite={toggleFavorite}
           changeFavoritesOnly={(enabled) => setSettings((state) => ({...state, favoritesOnly:enabled}))}

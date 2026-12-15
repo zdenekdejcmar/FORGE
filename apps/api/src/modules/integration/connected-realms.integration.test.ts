@@ -187,7 +187,9 @@ test('OAuth binds to the browser, consumes state once, refreshes encrypted crede
     expect((await post('discord/sync')).json()).toMatchObject({ status:'CONNECTED', accountName:'Fixture community' });
     discordFailure = true;
     const failure = await post('discord/sync');
-    expect(failure.json()).toMatchObject({ status: 'RATE_LIMITED', accountName: 'Fixture community' });
+    expect(failure.json()).toMatchObject({ status: 'RATE_LIMITED', accountName: 'Fixture community',
+      lastSync: expect.any(String), lastSyncAttempt: expect.any(String) });
+    expect(Date.parse(failure.json().lastSyncAttempt)).toBeGreaterThanOrEqual(Date.parse(failure.json().lastSync));
     expect(failure.body).not.toContain('fixture error with sensitive text');
     expect((await post('youtube/disconnect')).json()).toMatchObject({ status:'DISCONNECTED', snapshots:[], accountName:null });
     expect((await post('youtube/sync')).json()).toMatchObject({ status:'AUTHORIZATION_REQUIRED' });

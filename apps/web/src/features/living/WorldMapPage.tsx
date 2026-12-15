@@ -1,11 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
 import { realmIds, realms, type RealmId } from '@forge/domain';
 import { type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
 import { usePrivacyMode } from '../journal/ForgeTools';
-import { ActionButton, ActionLink, Icon, Meter } from '../shell/ui';
+import { ActionLink, Icon } from '../shell/ui';
+import RealmQuestProgress from './RealmQuestProgress';
 import './world-map.css';
 
 const regions = {
@@ -18,35 +17,6 @@ const regions = {
 } satisfies Record<RealmId, { position: string; name: string }>;
 
 const accent = (id: RealmId) => ({'--map-accent': realms[id].accent}) as CSSProperties;
-
-function MapProgress({ token, owner, realm }: { token: string; owner: string; realm: RealmId }) {
-  const progress = useQuery({
-    queryKey: ['world-map-progress', owner],
-    queryFn: ({signal}) => api.worldMapArenas(token, signal),
-    gcTime: 0,
-    retry: false,
-  });
-  if (progress.isPending) return <p role="status">Načítám postup arén…</p>;
-  if (progress.isError) return <div>
-    <p role="alert">Postup arén se nepodařilo načíst.</p>
-    <ActionButton onClick={() => void progress.refetch()}>Načíst znovu</ActionButton>
-  </div>;
-  const entry = progress.data.find((item) => item.realm === realm);
-  if (!entry) return <p>V této oblasti zatím není přiřazená aréna questů.</p>;
-  return <>
-    <dl className="world-map-progress">
-      <div><dt>Úroveň arény</dt><dd>{entry.level}</dd></div>
-      <div><dt>XP arény</dt><dd>{entry.totalXp.toLocaleString('cs-CZ')}</dd></div>
-      <div><dt>Aktivní questy</dt><dd>{entry.activeQuests}</dd></div>
-      <div><dt>Dnešní otevřené střety</dt><dd>{entry.activeBosses}</dd></div>
-    </dl>
-    <Meter label={'Postup arény ' + realms[realm].name} value={entry.progressPercent}/>
-    <div className="obs-progress-links">
-      <ActionLink to={'/arenas?focus=' + encodeURIComponent(entry.arenaId)}>Přehled arény questů</ActionLink>
-      {entry.activeBosses > 0 && <ActionLink to="/hunt">Otevřít Daily Hunt</ActionLink>}
-    </div>
-  </>;
-}
 
 export default function WorldMapPage() {
   const {token, user} = useAuth();
@@ -78,7 +48,7 @@ export default function WorldMapPage() {
           <h2 id="world-map-region-name">{realms[selected].name}</h2>
           <p>{region.name}</p>
           {privacy ? <p>Postup a aktivity jsou v režimu soukromí skryté.</p>
-            : token && user && <MapProgress token={token} owner={user.id} realm={selected}/>}
+            : token && user && <RealmQuestProgress token={token} owner={user.id} realm={selected}/>}
           <ActionLink primary to={'/realms/' + selected}>Vstoupit do arény {realms[selected].name}</ActionLink>
         </div>
       </section>

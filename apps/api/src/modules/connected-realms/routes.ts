@@ -67,7 +67,7 @@ function flowCookie(provider: ConnectedProvider, browser: string, secure: boolea
 
 const connectedRealmRoutes: FastifyPluginAsync<ConnectedRealmOptions> = async (app, options) => {
   const env = options.env ?? forgeEnvironment();
-  const ownerEmail = config.jwtSecret.length >= 24 ? env.FORGE_CONNECTED_OWNER_EMAIL?.trim().toLowerCase() : undefined;
+  const ownerEmail = config.jwtSecret.length >= 24 ? env.FORGE_CONNECTED_OWNER_EMAIL?.trim() : undefined;
   const key = encryptionKey(env.FORGE_INTEGRATION_KEY);
   const web = configuredUrl(env.FORGE_CONNECTED_WEB_ORIGIN, '/');
   const instagramWeb = env.FORGE_INSTAGRAM_WEB_ORIGIN ? configuredUrl(env.FORGE_INSTAGRAM_WEB_ORIGIN, '/', true) : web;
@@ -77,7 +77,7 @@ const connectedRealmRoutes: FastifyPluginAsync<ConnectedRealmOptions> = async (a
   const instagramServerMode = !!env.FORGE_INSTAGRAM_SERVER_CREDENTIALS;
   if (instagramServerMode && ownerEmail && key && /^v\d{1,2}\.\d$/.test(env.FORGE_INSTAGRAM_API_VERSION ?? '')) {
     try {
-      const credentials = instagramServerCredentials.parse(JSON.parse(openSealed(key, instagramServerContext(ownerEmail),
+      const credentials = instagramServerCredentials.parse(JSON.parse(openSealed(key, instagramServerContext(ownerEmail.toLowerCase()),
         env.FORGE_INSTAGRAM_SERVER_CREDENTIALS!)));
       available.instagram = instagramServerAdapter(credentials, env.FORGE_INSTAGRAM_API_VERSION!, fetcher);
     } catch { app.log.warn('Instagram server credentials could not be loaded'); }
@@ -87,7 +87,7 @@ const connectedRealmRoutes: FastifyPluginAsync<ConnectedRealmOptions> = async (a
     reply.header('Cache-Control', 'no-store').header('Referrer-Policy', 'no-referrer');
   });
 
-  const owner = (email: string) => !!ownerEmail && email.toLowerCase() === ownerEmail;
+  const owner = (email: string) => !!ownerEmail && email === ownerEmail;
   const connection = (id: string, provider: ConnectedProvider) => and(eq(realmConnections.userId, id), eq(realmConnections.provider, provider));
   const flows = (id: string, provider: ConnectedProvider) => and(eq(realmOauthFlows.userId, id), eq(realmOauthFlows.provider, provider));
   const snapshots = (id: string, provider: ConnectedProvider) => and(eq(realmSnapshots.userId, id), eq(realmSnapshots.provider, provider));
@@ -109,7 +109,7 @@ const connectedRealmRoutes: FastifyPluginAsync<ConnectedRealmOptions> = async (a
 
   async function view(userId: string, provider: ConnectedProvider): Promise<ConnectionView> {
     const [row] = await app.db.select({
-      status: realmConnections.status, lastSync: realmConnections.lastSync,
+      status: realmConnections.status, lastSync: realmConnections.lastSync, lastSyncAttempt: realmConnections.lastSyncAttempt,
       accountName: realmConnections.accountName, accountId: realmConnections.accountId,
     }).from(realmConnections).where(connection(userId, provider));
     const history = row?.accountId ? await app.db.select({ day: realmSnapshots.day, data: realmSnapshots.payload })
@@ -117,7 +117,8 @@ const connectedRealmRoutes: FastifyPluginAsync<ConnectedRealmOptions> = async (a
       .orderBy(desc(realmSnapshots.day)).limit(retentionDays) : [];
     return { provider, status: available[provider] ? (row?.status as ConnectionStatus | undefined) ?? 'DISCONNECTED' : 'NOT_CONFIGURED',
       ...(provider === 'instagram' && instagramServerMode ? { authorization: 'server-token' as const } : {}),
-      accountName: row?.accountName ?? null, accountId:row?.accountId ?? null, lastSync: history.length ? row.lastSync?.toISOString() ?? null : null,
+      accountName: row?.accountName ?? null, accountId:row?.accountId ?? null, lastSync: row?.lastSync?.toISOString() ?? null,
+      lastSyncAttempt: row?.lastSyncAttempt?.toISOString() ?? null,
       snapshots: history.map(({ day, data }) => ({ day, data: data as ConnectedSnapshot })) };
   }
 
@@ -245,9 +246,13 @@ const connectedRealmRoutes: FastifyPluginAsync<ConnectedRealmOptions> = async (a
     const [row] = await app.db.select().from(realmConnections).where(connection(id, provider));
     if (!row || (adapter.oauth && row.status === 'AUTHORIZATION_REQUIRED')) return view(id, provider);
     const revision = randomUUID();
-    const [claimed] = await app.db.update(realmConnections).set({ revision, operationUntil: new Date(Date.now() + 40000) })
+    const attempt = new Date();
+    const [claimed] = await app.db.update(realmConnections).set({
+      revision, operationUntil: new Date(attempt.getTime() + 40000),
+      ...(operation === 'sync' ? { lastSyncAttempt: attempt } : {}),
+    })
       .where(and(connection(id, provider), eq(realmConnections.revision, row.revision),
-        or(isNull(realmConnections.operationUntil), lt(realmConnections.operationUntil, new Date())))).returning();
+        or(isNull(realmConnections.operationUntil), lt(realmConnections.operationUntil, attempt)))).returning();
     if (!claimed) throw new AppError('SYNC_IN_PROGRESS', 'Předchozí kontrola ještě běží. Zkus to za chvíli.', 409);
     const sameRevision = and(connection(id, provider), eq(realmConnections.revision, revision));
     let encrypted = row.credentials;

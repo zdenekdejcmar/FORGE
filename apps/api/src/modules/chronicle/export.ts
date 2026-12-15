@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import {
-  arenas, attributes, campaignSettings, characterEquipment, characterEras, characters, dailyCheckins, dailyHuntSections, fairEnemies, journalEntries,
+  arenas, attributes, campaignProjects, campaignSettings, characterEquipment, characterEras, characters, dailyCheckins, dailyHuntSections, fairEnemies, journalEntries,
   mysticAchievements, mysticPeriods, personalTemplates, questCompletions, quests, realmEntries, rebirths, users,
   warriorPerformances, warriorRecords, xpTransactions,
 } from '../../../../../packages/db/src/schema.js';
@@ -34,18 +34,20 @@ function exportAccount(db: FastifyInstance['db'], userId: string, privateData: b
       arenas: privateData ? arenaRows : arenaRows.map(({ id, name, slug, deletedAt }) => ({ id, name, slug, deletedAt })),
       quests: privateData ? questRows : questRows.map(({ id, arenaId, title, status, type, xpReward, completedAt }) =>
         ({ id, arenaId, title, status, type, xpReward, completedAt })),
-      questCompletions: completions,
+      questCompletions: privateData ? completions : completions.map(({ id, questId, completedAt }) => ({ id, questId, completedAt })),
       xp: privateData ? ledger : ledger.map(({ id, arenaId, questId, amount, sourceType, createdAt }) =>
         ({ id, arenaId, questId, amount, sourceType, createdAt })),
       dailyCheckins: privateData ? checkins : checkins.map(publicCheckin),
-      warriorPerformances: performances,
-      warriorRecords: records,
+      warriorPerformances: privateData ? performances : performances.map(({ id, lift, grams, performedOn, baseline }) =>
+        ({ id, lift, grams, performedOn, baseline })),
+      warriorRecords: privateData ? records : records.map(({ performanceId, lift, grams, performedOn, awardedAt }) =>
+        ({ performanceId, lift, grams, performedOn, awardedAt })),
       equipment,
       realmEntries: privateData ? realms : realms.map(({ id, realm, kind, entryDate }) => ({ id, realm, kind, entryDate })),
     };
     if (!privateData) return base;
 
-    const [account, journal, periods, milestones, opponents, rebirthHistory, attributeValues, eras, hunt, templates] = await Promise.all([
+    const [account, journal, periods, milestones, opponents, rebirthHistory, attributeValues, eras, hunt, templates, campaigns] = await Promise.all([
       tx.select({ id: users.id, email: users.email, createdAt: users.createdAt }).from(users).where(eq(users.id, userId)),
       tx.select().from(journalEntries).where(eq(journalEntries.userId, userId)),
       tx.select().from(mysticPeriods).where(eq(mysticPeriods.userId, userId)),
@@ -56,9 +58,12 @@ function exportAccount(db: FastifyInstance['db'], userId: string, privateData: b
       tx.select().from(characterEras).where(eq(characterEras.userId, userId)),
       tx.select().from(dailyHuntSections).where(eq(dailyHuntSections.userId, userId)),
       tx.select().from(personalTemplates).where(eq(personalTemplates.userId, userId)),
+      tx.select({ id: campaignProjects.id, plan: campaignProjects.plan, confirmed: campaignProjects.confirmed,
+        createdAt: campaignProjects.createdAt, completedAt: campaignProjects.completedAt }).from(campaignProjects)
+        .where(eq(campaignProjects.userId, userId)),
     ]);
     return { ...base, account: account[0], settings: settings[0]?.preferences ?? null, journal, periods, milestones, opponents,
-      rebirths: rebirthHistory, attributes: attributeValues, eras, hunt, templates };
+      rebirths: rebirthHistory, attributes: attributeValues, eras, hunt, templates, campaigns };
   }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 }
 

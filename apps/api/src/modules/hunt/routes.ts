@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { calendarDay, creatureIds, creatureSource, huntDifficulties, huntMoods, huntSlots,
   type CreatureId, type EveningExecution, type HuntDay, type HuntHistory, type HuntStored,
   type MorningSummary, type MorningVision, type WeeklyRaid } from '@forge/domain';
-import { arenas, dailyHuntSections, quests, users } from '../../../../../packages/db/src/schema.js';
+import { arenas, dailyHuntSections, questCompletions, quests, users } from '../../../../../packages/db/src/schema.js';
 import { ConflictError, ValidationError } from '../../shared/errors/http.js';
 import { timeZoneForUser } from '../campaign/day.js';
 
@@ -104,8 +104,10 @@ const huntRoutes: FastifyPluginAsync = async (app) => {
       const questIds = [...new Set(links.flatMap((link) => link?.questId ?? []))];
       const ownedArenas = arenaIds.length ? await tx.select({id: arenas.id}).from(arenas)
         .where(and(eq(arenas.userId, userId), inArray(arenas.id, arenaIds))) : [];
-      const ownedQuests = questIds.length ? await tx.select({id: quests.id}).from(quests).where(and(
-        eq(quests.userId, userId), inArray(quests.id, questIds), section === 'evening' ? eq(quests.status, 'COMPLETED') : undefined)) : [];
+      const ownedQuests = questIds.length === 0 ? [] : section === 'evening'
+        ? await tx.select({id: questCompletions.questId}).from(questCompletions)
+          .where(and(eq(questCompletions.userId, userId), inArray(questCompletions.questId, questIds)))
+        : await tx.select({id: quests.id}).from(quests).where(and(eq(quests.userId, userId), inArray(quests.id, questIds)));
       if (ownedArenas.length !== arenaIds.length || ownedQuests.length !== questIds.length) {
         throw new ValidationError('Vyber vlastní arénu. K vítězství lze připojit pouze dokončený vlastní quest.');
       }

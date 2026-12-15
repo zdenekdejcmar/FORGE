@@ -6,7 +6,7 @@ import { createWowAdapter, gameKinds, profileKinds } from './adapter.js';
 
 const wowRoutes: FastifyPluginAsync = async (app) => {
   const env = forgeEnvironment();
-  const owner = env.FORGE_WOW_OWNER_EMAIL?.trim().toLowerCase();
+  const owner = env.FORGE_WOW_OWNER_EMAIL?.trim();
   const region = env.FORGE_WOW_REGION === 'us' ? 'us' : 'eu';
   const realm = env.FORGE_WOW_REALM?.trim().toLowerCase();
   const name = env.FORGE_WOW_CHARACTER?.trim().toLowerCase();
@@ -20,14 +20,14 @@ const wowRoutes: FastifyPluginAsync = async (app) => {
   app.addHook('preHandler',app.authenticate);
   const message = {state:'NOT_CONFIGURED', source:'blizzard-wow'};
   const refresh = z.object({refresh:z.enum(['1']).optional()});
-  app.get('/',async (request) => ({ enabled:enabled && request.user!.email.toLowerCase() === owner, profileConfigured:!!character && request.user!.email.toLowerCase() === owner }));
+  app.get('/',async (request) => ({ enabled:enabled && request.user!.email === owner, profileConfigured:!!character && request.user!.email === owner }));
   app.get('/game/:kind/:id',async (request) => {
-    if (!enabled || request.user!.email.toLowerCase() !== owner) return message;
+    if (!enabled || request.user!.email !== owner) return message;
     const {kind,id} = z.object({kind:z.enum(gameKinds),id:z.coerce.number().int().positive().max(999999999)}).parse(request.params);
     return adapter.game(kind,id,refresh.parse(request.query).refresh === '1');
   });
   app.get('/profile/:kind',async (request) => {
-    if (!enabled || request.user!.email.toLowerCase() !== owner) return message;
+    if (!enabled || request.user!.email !== owner) return message;
     const {kind} = z.object({kind:z.enum(profileKinds)}).parse(request.params);
     return adapter.profile(kind,refresh.parse(request.query).refresh === '1');
   });

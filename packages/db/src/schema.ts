@@ -61,6 +61,7 @@ export const realmConnections = pgTable('realm_connections', {
   accountName: text('account_name'),
   accountId: text('account_id'),
   lastSync: timestamp('last_sync', { withTimezone: true }),
+  lastSyncAttempt: timestamp('last_sync_attempt', { withTimezone: true }),
 }, (table) => ({ pk: primaryKey({ columns: [table.userId, table.provider] }) }));
 
 export const realmOauthFlows = pgTable('realm_oauth_flows', {
@@ -85,6 +86,15 @@ export const campaignSettings = pgTable('campaign_settings', {
   userId: uuid('user_id').primaryKey().references(() => users.id),
   preferences: jsonb('preferences').notNull(),
 });
+
+export const campaignProjects = pgTable('campaign_projects', {
+  userId: uuid('user_id').notNull().references(() => users.id),
+  id: uuid('id').notNull(),
+  plan: jsonb('plan').notNull(),
+  confirmed: jsonb('confirmed').$type<Record<number, { evidence: string; confirmedAt: string }>>().notNull().default({}),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({ ownerProject: primaryKey({ columns: [table.userId, table.id] }) }));
 
 export const warriorPerformances = pgTable('warrior_performances', {
   id: uuid('id').primaryKey().defaultRandom(),

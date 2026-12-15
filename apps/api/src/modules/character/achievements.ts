@@ -58,6 +58,35 @@ const personalAchievementRoutes:FastifyPluginAsync = async app => {
   app.addHook('preHandler',app.authenticate);
   const ownerId = (userId:string,id:string) => and(eq(definitions.userId,userId),eq(definitions.id,id));
 
+  app.get('/milestones', async (request) => {
+    const userId = request.user!.id;
+    const { rows } = await app.db.execute<{ kind: string; at: Date | string; day: string | null }>(sql`
+      (
+        SELECT 'hunt' AS kind, evening.saved_at AS at, evening.day::text AS day
+        FROM daily_hunt_sections AS evening
+        JOIN daily_hunt_sections AS morning ON morning.user_id = evening.user_id
+          AND morning.day = evening.day AND morning.section = 'morning'
+        WHERE evening.user_id = ${userId} AND evening.section = 'evening'
+          AND evening.saved_at IS NOT NULL AND morning.saved_at IS NOT NULL
+          AND coalesce(evening.body->'wins', '{}'::jsonb) <> '{}'::jsonb AND morning.body <> '{}'::jsonb
+        ORDER BY evening.saved_at, evening.day LIMIT 1
+      )
+      UNION ALL
+      (
+        SELECT 'campaign', completed_at, NULL
+        FROM campaign_projects WHERE user_id = ${userId} AND completed_at IS NOT NULL
+        ORDER BY completed_at, id LIMIT 1
+      )
+      UNION ALL
+      (
+        SELECT 'record', awarded_at, NULL
+        FROM warrior_records WHERE user_id = ${userId}
+        ORDER BY awarded_at, performance_id LIMIT 1
+      )
+    `);
+    return rows.map(({ kind, at, day }) => ({ kind, earnedAt: new Date(at).toISOString(), day }));
+  });
+
   app.get('/',async (request):Promise<PersonalAchievement[]> => {
     const userId = request.user!.id;
     const list = await app.db.select().from(definitions).where(eq(definitions.userId,userId)).orderBy(desc(definitions.createdAt));

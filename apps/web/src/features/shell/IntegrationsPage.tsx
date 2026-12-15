@@ -10,7 +10,7 @@ import { ActionButton, ActionLink, Icon } from './ui';
 import WowIntegration from './WowIntegration';
 
 function ProviderCard({ connection, token }: { connection: ConnectionView; token: string }) {
-  const { provider, status, accountName, accountId, lastSync, snapshots, authorization } = connection;
+  const { provider, status, accountName, accountId, lastSync, lastSyncAttempt, snapshots, authorization } = connection;
   const serverToken = authorization === 'server-token';
   const info = connectionInfo[provider];
   const client = useQueryClient();
@@ -48,7 +48,11 @@ function ProviderCard({ connection, token }: { connection: ConnectionView; token
     {accountName && <p>Účet · {accountName}</p>}
     {provider === 'youtube' && <p>Slot · Rockstar Arc EN</p>}
     {provider.startsWith('youtube') && accountId && <p>Kanál · <code>{accountId}</code></p>}
-    {lastSync && <p>Poslední synchronizace · <time dateTime={lastSync}>{new Date(lastSync).toLocaleString('cs-CZ')}</time></p>}
+    {lastSync && <p>Poslední úspěšná synchronizace · <time dateTime={lastSync}>{new Date(lastSync).toLocaleString('cs-CZ')}</time></p>}
+    {lastSyncAttempt && <p>Poslední pokus o synchronizaci · <time dateTime={lastSyncAttempt}>{new Date(lastSyncAttempt).toLocaleString('cs-CZ')}</time></p>}
+    {lastSync && <p>Stáří statistik · {latest
+      ? Date.now() - Date.parse(lastSync) >= 86400000 ? 'Více než 24 hodin' : 'Méně než 24 hodin'
+      : 'Snímky už nejsou v historii'}</p>}
     <p>Zdroj dat · {serverToken ? 'Meta Graph API · Instagram' : info.source}</p><p>Oprávnění · <code>{serverToken ? 'instagram_basic, instagram_manage_insights' : info.scope}</code></p>
     {lastTest && <p role="status">Poslední test · {connectionStatus[lastTest.status]} <time dateTime={lastTest.at}>{new Date(lastTest.at).toLocaleString('cs-CZ')}</time></p>}
     {latest && <><MetricList values={latest.metrics}/><p>Uložené dny · {snapshots.length}. <ActionLink to="/realms/rockstar">Přehled metrik</ActionLink></p></>}

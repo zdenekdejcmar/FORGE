@@ -1,6 +1,8 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
+import { config } from './config/env.js';
 import campaignRoutes from './modules/campaign/routes.js';
+import projectRoutes from './modules/campaign/projects.js';
 import hearthstoneRoutes from './modules/hearthstone/routes.js';
 import connectedRealmRoutes, { type ConnectedRealmOptions } from './modules/connected-realms/routes.js';
 import huntRoutes from './modules/hunt/routes.js';
@@ -40,7 +42,7 @@ export async function buildApp(connectedRealmOptions?: ConnectedRealmOptions) {
   });
 
   await app.register(cors, {
-    origin: true,
+    origin: config.nodeEnv === 'production' ? config.webOrigins : true,
     credentials: true,
   });
 
@@ -71,6 +73,7 @@ export async function buildApp(connectedRealmOptions?: ConnectedRealmOptions) {
   app.register(wowRoutes, { prefix: '/wow' });
 
   app.register(campaignRoutes, { prefix: '/me' });
+  app.register(projectRoutes, { prefix: '/private/campaigns' });
   app.register(warriorRoutes, { prefix: '/warrior' });
   app.register(treasuryRoutes, { prefix: '/private/treasury' });
   app.register(mysticRoutes, { prefix: '/private/mystic' });

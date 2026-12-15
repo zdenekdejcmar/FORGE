@@ -28,7 +28,7 @@ function RealmBackdrop({ art }: { art: string }) {
 function locationGroup(path: string) {
   if (path.startsWith('/realms')) return '/arenas';
   if (path.startsWith('/warrior') || path === '/checkins') return '/stats';
-  if (path === '/map' || path === '/trophies') return '/citadel';
+  if (path === '/map' || path === '/trophies' || path === '/campaigns') return '/citadel';
   return path;
 }
 
